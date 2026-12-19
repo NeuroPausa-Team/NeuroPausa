@@ -244,24 +244,34 @@ if (menuToggle && nav) {
     });
 }
 
-// Smart hide-on-scroll-down / show-on-scroll-up para el navbar
-if (nav) {
+// Scroll unificado (60fps con rAF): navbar hide/show + barra de progreso de lectura
+document.addEventListener("DOMContentLoaded", () => {
+    const progressBar = document.createElement("div");
+    progressBar.className = "scroll-progress-bar";
+    progressBar.setAttribute("aria-hidden", "true");
+    document.body.prepend(progressBar);
+
     let lastScrollY = window.scrollY || 0;
     let ticking = false;
 
-    const updateNavVisibility = () => {
+    const onScrollFrame = () => {
         const currentScrollY = Math.max(window.scrollY || 0, 0);
         const delta = currentScrollY - lastScrollY;
 
-        nav.classList.toggle("nav--scrolled", currentScrollY > 24);
-
-        if (nav.classList.contains("active") || currentScrollY <= 30) {
-            nav.classList.remove("nav--hidden");
-        } else if (delta > 6 && currentScrollY > 70) {
-            nav.classList.add("nav--hidden");
-        } else if (delta < -4) {
-            nav.classList.remove("nav--hidden");
+        if (nav) {
+            nav.classList.toggle("nav--scrolled", currentScrollY > 24);
+            if (nav.classList.contains("active") || currentScrollY <= 30) {
+                nav.classList.remove("nav--hidden");
+            } else if (delta > 6 && currentScrollY > 70) {
+                nav.classList.add("nav--hidden");
+            } else if (delta < -4) {
+                nav.classList.remove("nav--hidden");
+            }
         }
+
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? Math.min(Math.max(currentScrollY / docHeight, 0), 1) : 0;
+        progressBar.style.transform = `scaleX(${progress})`;
 
         lastScrollY = currentScrollY;
         ticking = false;
@@ -269,11 +279,13 @@ if (nav) {
 
     window.addEventListener("scroll", () => {
         if (!ticking) {
-            window.requestAnimationFrame(updateNavVisibility);
+            window.requestAnimationFrame(onScrollFrame);
             ticking = true;
         }
     }, { passive: true });
-}
+
+    onScrollFrame();
+});
 
 // Modo oscuro / bajo estímulo
 const btnModoOscuro = document.getElementById("btnModoOscuro");
@@ -441,33 +453,6 @@ if (formularioOnboarding) {
 }
 
 /* ===========================================================
-   BARRA DE PROGRESO DE LECTURA (SCROLL)
-   =========================================================== */
-document.addEventListener("DOMContentLoaded", () => {
-    const progressBar = document.createElement("div");
-    progressBar.className = "scroll-progress-bar";
-    progressBar.setAttribute("aria-hidden", "true");
-    document.body.prepend(progressBar);
-
-    let progressTicking = false;
-    const updateProgress = () => {
-        const scrollTop = window.scrollY || document.documentElement.scrollTop;
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
-        progressBar.style.transform = `scaleX(${progress})`;
-        progressTicking = false;
-    };
-
-    window.addEventListener("scroll", () => {
-        if (!progressTicking) {
-            window.requestAnimationFrame(updateProgress);
-            progressTicking = true;
-        }
-    }, { passive: true });
-    updateProgress();
-});
-
-/* ===========================================================
    REVEAL ESCALONADO CON INTERSECTION OBSERVER
    =========================================================== */
 document.addEventListener("DOMContentLoaded", () => {
@@ -494,7 +479,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     targets.forEach((el, idx) => {
         el.classList.add("np-reveal");
-        const stagger = (idx % 4) * 75;
+        const stagger = (idx % 3) * 45;
         el.style.setProperty("--np-delay", `${stagger}ms`);
     });
 
@@ -506,15 +491,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }, {
-        threshold: 0.12,
-        rootMargin: "0px 0px -30px 0px"
+        threshold: 0.08,
+        rootMargin: "0px 0px -15px 0px"
     });
 
     targets.forEach(el => revealObserver.observe(el));
 });
 
 /* ===========================================================
-   MICRO-INTERACCIÓN 3D TILT SUTIL EN TARJETAS (DESKTOP)
+   MICRO-INTERACCIÓN 3D TILT LIGERA CON rAF (DESKTOP)
    =========================================================== */
 document.addEventListener("DOMContentLoaded", () => {
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -524,16 +509,33 @@ document.addEventListener("DOMContentLoaded", () => {
     const tiltCards = document.querySelectorAll(".tarjeta, .card-biblioteca-landing, .card-valor, .mini-card");
     tiltCards.forEach(card => {
         card.classList.add("np-tilt-card");
+        let rafId = null;
+        let rect = null;
+
+        card.addEventListener("mouseenter", () => {
+            rect = card.getBoundingClientRect();
+        });
+
         card.addEventListener("mousemove", (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width - 0.5;
-            const y = (e.clientY - rect.top) / rect.height - 0.5;
-            const rotateX = (-y * 6).toFixed(2);
-            const rotateY = (x * 6).toFixed(2);
-            card.style.transform = `perspective(700px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+            if (rafId || !rect) return;
+            const clientX = e.clientX;
+            const clientY = e.clientY;
+            rafId = requestAnimationFrame(() => {
+                const x = (clientX - rect.left) / rect.width - 0.5;
+                const y = (clientY - rect.top) / rect.height - 0.5;
+                const rotateX = (-y * 4).toFixed(2);
+                const rotateY = (x * 4).toFixed(2);
+                card.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-3px)`;
+                rafId = null;
+            });
         });
 
         card.addEventListener("mouseleave", () => {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            rect = null;
             card.style.transform = "";
         });
     });
