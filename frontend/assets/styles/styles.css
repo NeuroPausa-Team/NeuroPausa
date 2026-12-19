@@ -2385,3 +2385,51 @@ nav{
     pointer-events: none;
     transition: transform 0.08s linear;
 }
+
+/* ===========================================================
+   ANIMACIONES AVANZADAS: REVEAL ESCALONADO AL HACER SCROLL
+   =========================================================== */
+.np-reveal{
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+    transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--np-delay, 0ms),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--np-delay, 0ms);
+    will-change: opacity, transform;
+}
+
+.np-reveal.np-reveal--visible{
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@keyframes heroFadeUp{
+    from{
+        opacity: 0;
+        transform: translateY(22px);
+    }
+    to{
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-texto,
+.proposito-texto,
+.funciones-texto,
+.recursos-texto{
+    animation: heroFadeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce){
+    .np-reveal,
+    .hero-texto,
+    .proposito-texto,
+    .funciones-texto,
+    .recursos-texto{
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
+        transition: none !important;
+    }
+}
