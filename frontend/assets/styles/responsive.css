@@ -1037,11 +1037,24 @@ MOBILE MINI (320px)
         border-top:1px solid rgba(8,85,31,0.1);
         gap:12px;
         align-items:center;
+        animation:menuSlideDown 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     nav.active button{
         display:block !important;
         margin:14px auto 4px auto;
+        animation:menuSlideDown 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+}
+
+@keyframes menuSlideDown{
+    from{
+        opacity:0;
+        transform:translateY(-8px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
     }
 }
 /*Responsive de mobile tarjetas de recursos 2.0*/
