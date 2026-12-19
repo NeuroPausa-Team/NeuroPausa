@@ -804,6 +804,16 @@ MOBILE MINI (320px)
         order:1;
         width:100%;
         margin:0;
+        align-items:center;
+    }
+
+    .recursos-pills{
+        justify-content:center;
+    }
+
+    .recursos-cta-banner{
+        text-align:center;
+        justify-content:center;
     }
 
     .recursos-imagen{

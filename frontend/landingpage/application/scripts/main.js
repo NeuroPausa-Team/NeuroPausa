@@ -468,7 +468,10 @@ document.addEventListener("DOMContentLoaded", () => {
         ".guia-detalle-card",
         ".info-legal-card",
         ".problema-item",
-        ".feature-item"
+        ".feature-item",
+        ".recurso-guia-card",
+        ".faq-item",
+        ".recursos-cta-banner"
     ];
 
     const targets = document.querySelectorAll(selectors.join(", "));
@@ -506,7 +509,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!canHover || reduceMotion) return;
 
-    const tiltCards = document.querySelectorAll(".tarjeta, .card-biblioteca-landing, .card-valor, .mini-card");
+    const tiltCards = document.querySelectorAll(".tarjeta, .card-biblioteca-landing, .card-valor, .mini-card, .recurso-guia-card");
     tiltCards.forEach(card => {
         card.classList.add("np-tilt-card");
         let rafId = null;
