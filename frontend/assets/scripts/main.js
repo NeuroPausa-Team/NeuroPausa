@@ -512,3 +512,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
     targets.forEach(el => revealObserver.observe(el));
 });
+
+/* ===========================================================
+   MICRO-INTERACCIÓN 3D TILT SUTIL EN TARJETAS (DESKTOP)
+   =========================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!canHover || reduceMotion) return;
+
+    const tiltCards = document.querySelectorAll(".tarjeta, .card-biblioteca-landing, .card-valor, .mini-card");
+    tiltCards.forEach(card => {
+        card.classList.add("np-tilt-card");
+        card.addEventListener("mousemove", (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            const rotateX = (-y * 6).toFixed(2);
+            const rotateY = (x * 6).toFixed(2);
+            card.style.transform = `perspective(700px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-4px)`;
+        });
+
+        card.addEventListener("mouseleave", () => {
+            card.style.transform = "";
+        });
+    });
+});
