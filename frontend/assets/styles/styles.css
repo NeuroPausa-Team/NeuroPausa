@@ -125,11 +125,25 @@ transform: scale(1.05);
 }
 
 nav{
+    position: sticky;
+    top: 0;
+    z-index: 1000;
     display: flex; 
     justify-content:space-between; 
     align-items: center; 
     padding: clamp(0.8rem, 1.5vw, 1.2rem) clamp(1.25rem, 4vw, 3rem); 
-    background-color: #FFFFFF; 
+    background-color: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease, background-color 0.3s ease;
+    will-change: transform;
+}
+nav.nav--scrolled{
+    box-shadow: 0 8px 26px rgba(8, 85, 31, 0.09);
+    background-color: rgba(255, 255, 255, 0.98);
+}
+nav.nav--hidden{
+    transform: translateY(-110%);
 }
 nav ul{
     display:flex; 
