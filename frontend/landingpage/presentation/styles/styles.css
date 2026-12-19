@@ -68,14 +68,15 @@ text-shadow: 1px 1px 1px #000000;
     margin: 0 auto;
 }
 .hero-texto p{
-    font-size: clamp(1.05rem, 1.8vw, 1.45rem);
-    line-height: 1.5;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    line-height: 1.6;
     font-weight: 500; 
     color: #7a7272;
 }
 .hero-texto h2{
-    font-size: clamp(1.9rem, 3.8vw, 3.2rem);
+    font-size: clamp(1.9rem, 3.8vw, 3.25rem);
     line-height: 1.15;
+    font-weight: 700;
     color: #451313;
 }
 .hero-texto{
@@ -783,17 +784,17 @@ padding-bottom: 4px;
     max-width:50%; 
 }
 .proposito-texto h2{
-    font-size: 68px; 
+    font-size: clamp(1.9rem, 3.8vw, 3.25rem); 
     color: #451313; 
-    line-height: 1.1; 
-    margin-bottom: 35px; 
-    font-weight: bold; 
+    line-height: 1.15; 
+    margin-bottom: 28px; 
+    font-weight: 700; 
 }
 .proposito-texto p{
-font-size: 24px; 
-color: #1a1a1a; 
-line-height: 1.6; 
-margin-bottom: 25px; 
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem); 
+    color: #1a1a1a; 
+    line-height: 1.6; 
+    margin-bottom: 22px; 
 }
 .proposito-imagen-contenedor{
 flex: 1; 
@@ -1118,16 +1119,16 @@ nav{
 }
 
 .funciones-texto h2{
-    font-size: clamp(2rem, 6vw, 88px);
-    line-height:1.05;
-    margin-bottom:35px;
-    font-weight:bold;
+    font-size: clamp(1.9rem, 3.8vw, 3.25rem);
+    line-height: 1.15;
+    margin-bottom: 28px;
+    font-weight: 700;
     color: #451313; 
 }
 .funciones-texto p{
-    font-size:28px;
-    line-height:1.6;
-    color:#222;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    line-height: 1.6;
+    color: #222;
 }
 
 .funciones-imagen{
@@ -1301,16 +1302,17 @@ nav{
 }
 
 .recursos-texto h2{
-    font-size: clamp(2rem, 6vw, 78px);
-    line-height:1.1;
-    margin-bottom:40px;
+    font-size: clamp(1.9rem, 3.8vw, 3.25rem);
+    line-height: 1.15;
+    margin-bottom: 28px;
+    font-weight: 700;
     color: #451313; 
 }
 
 .recursos-texto p{
-    font-size:28px;
-    line-height:1.6;
-    max-width:600px;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    line-height: 1.6;
+    max-width: 600px;
 }
 
 .recursos-imagen{
@@ -1435,16 +1437,18 @@ nav{
 }
 
 .recursos-texto h2{
-    font-size:95px; 
-    line-height:1.1;
-    margin-bottom:40px;
+    font-size: clamp(1.9rem, 3.8vw, 3.25rem);
+    line-height: 1.15;
+    margin-bottom: 28px;
+    font-weight: 700;
+    color: #451313;
 }
 
 .recursos-texto p{
-    font-size:30px;
-    line-height:1.6;
-    max-width:600px;
-    color:#333;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    line-height: 1.6;
+    max-width: 600px;
+    color: #333;
 }
 
 .recursos-imagen{
