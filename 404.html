@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirigiendo - NeuroPausa</title>
+    <script>
+        (function () {
+            var path = window.location.pathname;
+            var hash = window.location.hash || "";
+            var search = window.location.search || "";
+
+            var landingPages = [
+                "index.html", "proposito.html", "funciones.html", "recursos.html",
+                "biblioteca.html", "cita.html", "contacto.html", "privacidad.html", "terminos.html"
+            ];
+            var authPages = ["login.html", "register.html", "recuperar.html", "onboarding.html"];
+            var dashboardPages = ["dashboard.html", "diario.html", "salud.html", "especialistas.html", "perfil.html"];
+
+            var file = path.split("/").pop() || "index.html";
+            var base = path.indexOf("/NeuroPausa/") !== -1 ? "/NeuroPausa/" : "/";
+
+            if (landingPages.indexOf(file) !== -1) {
+                window.location.replace(base + "frontend/landingpage/presentation/pages/" + file + search + hash);
+            } else if (authPages.indexOf(file) !== -1) {
+                window.location.replace(base + "frontend/auth/presentation/pages/" + file + search + hash);
+            } else if (dashboardPages.indexOf(file) !== -1) {
+                window.location.replace(base + "frontend/dashboard/presentation/pages/" + file + search + hash);
+            } else {
+                window.location.replace(base + "frontend/landingpage/presentation/pages/index.html");
+            }
+        })();
+    </script>
+</head>
+<body>
+    <p>Redirigiendo a <a href="frontend/landingpage/presentation/pages/index.html">NeuroPausa</a>...</p>
+</body>
+</html>
