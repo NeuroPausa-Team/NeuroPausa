@@ -225,6 +225,9 @@ if (menuToggle && nav) {
     menuToggle.addEventListener("click", () => {
         const abierto = nav.classList.toggle("active");
         menuToggle.setAttribute("aria-expanded", String(abierto));
+        if (abierto) {
+            nav.classList.remove("nav--hidden");
+        }
     });
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && nav.classList.contains("active")) {
@@ -233,6 +236,43 @@ if (menuToggle && nav) {
             menuToggle.focus();
         }
     });
+    document.addEventListener("click", (e) => {
+        if (nav.classList.contains("active") && !nav.contains(e.target)) {
+            nav.classList.remove("active");
+            menuToggle.setAttribute("aria-expanded", "false");
+        }
+    });
+}
+
+// Smart hide-on-scroll-down / show-on-scroll-up para el navbar
+if (nav) {
+    let lastScrollY = window.scrollY || 0;
+    let ticking = false;
+
+    const updateNavVisibility = () => {
+        const currentScrollY = Math.max(window.scrollY || 0, 0);
+        const delta = currentScrollY - lastScrollY;
+
+        nav.classList.toggle("nav--scrolled", currentScrollY > 24);
+
+        if (nav.classList.contains("active") || currentScrollY <= 30) {
+            nav.classList.remove("nav--hidden");
+        } else if (delta > 6 && currentScrollY > 70) {
+            nav.classList.add("nav--hidden");
+        } else if (delta < -4) {
+            nav.classList.remove("nav--hidden");
+        }
+
+        lastScrollY = currentScrollY;
+        ticking = false;
+    };
+
+    window.addEventListener("scroll", () => {
+        if (!ticking) {
+            window.requestAnimationFrame(updateNavVisibility);
+            ticking = true;
+        }
+    }, { passive: true });
 }
 
 // Modo oscuro / bajo estímulo
