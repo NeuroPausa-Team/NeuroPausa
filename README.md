@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/images/LogoNeuroGitHub.png" width="150" alt ="Imagen logo principal">
+  <img src="frontend/assets/images/LogoNeuroGitHub.png" width="180" alt="Logo principal de NeuroPausa">
 </p>
 # NeuroPausa
 
@@ -69,56 +69,53 @@ NeuroPausa ofrece:
 ---
 
 ## Tecnologías Utilizadas
-    - HTML5 
-<p align="center">
-  <img src="public/assets/images/logoHTML5.png" width="70">
-</p>
-    - CSS3  
-<p align="center">
-  <img src="public/assets/images/logoCSS.png" width="70">
-</p>
-    - JavaScript  
-<p align="center">
-  <img src="public/assets/images/logoJavascript.png" width="70">
-</p>
-    - Git  
-<p align="center">
-  <img src="public/assets/images/LogoGit1.png" width="70">
-</p>
-    - GitHub 
-<p align="center">
-  <img src="public/assets/images/GitHub.png" width="70">
-</p>  
 
+<p align="center">
+  <img src="frontend/assets/images/logoHTML5.png" width="64" alt="HTML5" />
+  &nbsp;&nbsp;
+  <img src="frontend/assets/images/logoCSS.png" width="64" alt="CSS3" />
+  &nbsp;&nbsp;
+  <img src="frontend/assets/images/logoJavascript.png" width="64" alt="JavaScript" />
+  &nbsp;&nbsp;
+  <img src="frontend/assets/images/LogoGit1.png" width="64" alt="Git" />
+  &nbsp;&nbsp;
+  <img src="frontend/assets/images/GitHub.png" width="64" alt="GitHub" />
+</p>
 
-El proyecto utiliza GitFlow para la gestión de versiones y trabajo colaborativo:
+- HTML5
+- CSS3
+- JavaScript
+- Python / Flask
+- PostgreSQL (Supabase)
+- Git y GitHub
 
-main → rama principal del proyecto
-develop → rama de integración
-feature/responsive-fixes → ramas para nuevas funcionalidades
-gh-pages → rama de despliegue para GitHub Pages
+El proyecto utiliza las siguientes ramas principales:
+
+- `main` → rama principal de producción
+- `develop` → rama de desarrollo e integración
+- `gh-pages` → rama de despliegue para GitHub Pages
 
 ---
 
 ## Arquitectura y Estructura del Proyecto
 
-- `templates/`: Vistas HTML públicas (`index.html`, `proposito.html`, `funciones.html`, `recursos.html`, `cita.html`) y aplicación privada (`login.html`, `register.html`, `onboarding.html`, `dashboard.html`, `diario.html`, `salud.html`, `especialistas.html`, `perfil.html`).
-- `assets/`: Hojas de estilo CSS (`styles/`), lógica de interfaz (`scripts/main.js`) y recursos gráficos (`images/`).
-- `database/`: Módulo de conexión a PostgreSQL / Supabase (`conexion.py`) mediante `psycopg2` y variables de entorno.
-- `servidor/backend/`: API REST en Flask (`app.py`) para autenticación, diario de síntomas, indicadores semanales, citas médicas y envío de correos transaccionales con Brevo.
+- `frontend/templates/`: Vistas HTML públicas (`index.html`, `proposito.html`, `funciones.html`, `recursos.html`, `biblioteca.html`, `cita.html`, `contacto.html`, `privacidad.html`, `terminos.html`) y autenticación/aplicación privada (`login.html`, `register.html`, `recuperar.html`, `onboarding.html`, `dashboard.html`, `diario.html`, `salud.html`, `especialistas.html`, `perfil.html`).
+- `frontend/assets/`: Hojas de estilo CSS (`styles/`), lógica de interfaz (`scripts/main.js`) y recursos gráficos (`images/`).
+- `backend/database/`: Módulo de conexión a PostgreSQL / Supabase (`conexion.py`) mediante `psycopg2` y variables de entorno.
+- `backend/`: API REST en Flask (`app.py`) para autenticación, recuperación de contraseña, diario de síntomas, indicadores semanales, citas médicas y envío de correos transaccionales con Brevo.
 
 ## Configuración y Ejecución Local
 
 1. Instalar dependencias del backend:
    ```bash
-   pip install -r servidor/backend/requirements.txt
+   pip install -r backend/requirements.txt
    ```
-2. Configurar `servidor/backend/.env` con `DATABASE_URL` (Supabase), `SECRET_KEY` y `BREVO_API_KEY`.
+2. Configurar `backend/.env` con `DATABASE_URL` (Supabase), `SECRET_KEY` y `BREVO_API_KEY`.
 3. Probar la conexión a la base de datos:
    ```bash
-   python test_conexion.py
+   python backend/test_conexion.py
    ```
 4. Iniciar el servidor Flask:
    ```bash
-   python servidor/backend/app.py
+   python backend/app.py
    ```

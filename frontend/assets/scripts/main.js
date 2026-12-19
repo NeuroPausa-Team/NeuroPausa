@@ -148,53 +148,75 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // DRAG / SWIPE
+    // DRAG SUAVE CON INERCIA (MOUSE) — en touch se usa el scroll nativo fluido del navegador
     let isDragging = false;
-    let startX;
-    let scrollLeft;
+    let startX = 0;
+    let startScrollLeft = 0;
+    let velocity = 0;
+    let lastX = 0;
+    let lastTime = 0;
+    let momentumId = null;
+
+    const stopMomentum = () => {
+        if (momentumId) {
+            cancelAnimationFrame(momentumId);
+            momentumId = null;
+        }
+    };
+
+    const startMomentum = () => {
+        stopMomentum();
+        const friction = 0.93;
+        const step = () => {
+            if (Math.abs(velocity) < 0.4) {
+                momentumId = null;
+                return;
+            }
+            wrapper.scrollLeft -= velocity;
+            velocity *= friction;
+            momentumId = requestAnimationFrame(step);
+        };
+        momentumId = requestAnimationFrame(step);
+    };
 
     wrapper.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        stopMomentum();
         isDragging = true;
         wrapper.classList.add("dragging");
-
-        startX = e.pageX - wrapper.offsetLeft;
-        scrollLeft = wrapper.scrollLeft;
+        startX = e.pageX;
+        lastX = e.pageX;
+        lastTime = performance.now();
+        startScrollLeft = wrapper.scrollLeft;
+        velocity = 0;
     });
 
-    wrapper.addEventListener("mouseleave", () => {
+    const endDrag = () => {
+        if (!isDragging) return;
         isDragging = false;
         wrapper.classList.remove("dragging");
-    });
+        if (Math.abs(velocity) > 0.8) {
+            startMomentum();
+        }
+    };
 
-    wrapper.addEventListener("mouseup", () => {
-        isDragging = false;
-        wrapper.classList.remove("dragging");
-    });
+    wrapper.addEventListener("mouseleave", endDrag);
+    window.addEventListener("mouseup", endDrag);
 
     wrapper.addEventListener("mousemove", (e) => {
         if (!isDragging) return;
-
         e.preventDefault();
 
-        const x = e.pageX - wrapper.offsetLeft;
-        const walk = (x - startX) * 1.5;
+        const now = performance.now();
+        const dt = Math.max(now - lastTime, 1);
+        const dx = e.pageX - lastX;
+        velocity = (dx / dt) * 16;
 
-        wrapper.scrollLeft = scrollLeft - walk;
+        lastX = e.pageX;
+        lastTime = now;
+
+        wrapper.scrollLeft = startScrollLeft - (e.pageX - startX);
     });
-let touchStartX = 0;
-let touchScrollLeft = 0;
-
-wrapper.addEventListener("touchstart", (e) => {
-    touchStartX = e.touches[0].pageX;
-    touchScrollLeft = wrapper.scrollLeft;
-});
-
-wrapper.addEventListener("touchmove", (e) => {
-    const touchX = e.touches[0].pageX;
-    const walk = (touchX - touchStartX) * 1.2;
-
-    wrapper.scrollLeft = touchScrollLeft - walk;
-});
 });
 const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector("nav");

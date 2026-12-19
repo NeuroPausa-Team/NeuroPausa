@@ -1,10 +1,13 @@
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import traceback
 import os
 import sys
 import datetime
+import secrets
+import hashlib
 
 
 import sib_api_v3_sdk
@@ -104,6 +107,92 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
         return False
     except Exception as ex:
         print(f"Error general en envío de correo: {ex}")
+        return False
+
+
+def get_recovery_serializer():
+    return URLSafeTimedSerializer(app.secret_key)
+
+
+def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_link):
+    try:
+        configuration = sib_api_v3_sdk.Configuration()
+        api_key = os.getenv("BREVO_API_KEY")
+        if not api_key:
+            print("ERROR: La variable BREVO_API_KEY no está configurada en el entorno.")
+            return False
+
+        configuration.api_key["api-key"] = api_key
+
+        api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
+            sib_api_v3_sdk.ApiClient(configuration)
+        )
+
+        html = f"""
+        <html>
+        <body style="margin:0;padding:0;background:#F5F0E8;font-family:Arial, sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:20px 0;">
+        <tr><td align="center">
+        <table width="600" style="background:white;border-radius:10px;overflow:hidden;box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+
+        <tr><td style="background:#6B9E7E;padding:28px;text-align:center;">
+        <img src="https://neuropausa-team.github.io/NeuroPausa/frontend/assets/images/ImagenNeuroPausaLogo.png" width="100" style="display:block;margin:0 auto 12px auto;max-width:100px;height:auto;" alt="NeuroPausa Logo">
+        <h1 style="color:white;margin:0;font-size:26px;">NeuroPausa</h1>
+        <p style="color:#E8F5E9;margin:5px 0 0 0;font-size:14px;">Recuperación de contraseña</p>
+        </td></tr>
+
+        <tr><td style="padding:36px 30px;">
+        <h2 style="color:#2C3E50;margin-top:0;">Hola, {nombre_paciente}</h2>
+        <p style="color:#555;font-size:15px;line-height:1.6;">
+            Recibimos una solicitud para restablecer la contraseña de tu cuenta en <b>NeuroPausa</b>.
+            Usa el siguiente código de verificación (válido por 15 minutos):
+        </p>
+
+        <div style="background:#F3F8F5;border:2px dashed #6B9E7E;padding:18px;margin:22px 0;border-radius:10px;text-align:center;">
+            <span style="font-size:32px;letter-spacing:8px;font-weight:bold;color:#08551F;">{codigo}</span>
+        </div>
+
+        <p style="color:#555;font-size:15px;line-height:1.6;margin-bottom:24px;">
+            También puedes hacer clic directamente en el siguiente botón para cambiar tu contraseña:
+        </p>
+
+        <div style="text-align:center;margin-bottom:24px;">
+            <a href="{reset_link}" style="background:#08551F;color:white;padding:14px 28px;text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;display:inline-block;">Restablecer contraseña</a>
+        </div>
+
+        <p style="color:#888;font-size:13px;line-height:1.5;">
+            Si no solicitaste este cambio, puedes ignorar este correo de forma segura. Tu contraseña actual seguirá sin cambios.
+        </p>
+        </td></tr>
+
+        <tr><td style="background:#F1F4F2;padding:18px;text-align:center;color:#888;font-size:12px;">
+            <p style="margin:0;">© 2026 NeuroPausa. Todos los derechos reservados.</p>
+            <p style="margin:5px 0 0 0;">Lima, Perú</p>
+        </td></tr>
+
+        </table></td></tr></table>
+        </body></html>
+        """
+
+        remitente = {"name": "NeuroPausa", "email": "neuropausa2@gmail.com"}
+        destinatario = [{"email": correo_paciente, "name": nombre_paciente}]
+
+        correo = sib_api_v3_sdk.SendSmtpEmail(
+            sender=remitente,
+            to=destinatario,
+            subject="Código para recuperar tu contraseña - NeuroPausa",
+            html_content=html
+        )
+
+        api_instance.send_transac_email(correo)
+        print(f"¡Correo de recuperación enviado a {correo_paciente}!")
+        return True
+
+    except ApiException as e:
+        print(f"Error de API Brevo en recuperación: {e}")
+        return False
+    except Exception as ex:
+        print(f"Error general en envío de correo de recuperación: {ex}")
         return False
 
 
@@ -218,6 +307,136 @@ def login():
 def logout():
     session.clear()
     return jsonify({"mensaje": "Sesión cerrada"}), 200
+
+
+# ===========================================================
+# RECUPERACIÓN DE CONTRASEÑA
+# ===========================================================
+
+@app.route("/api/solicitar-recuperacion", methods=["POST"])
+def solicitar_recuperacion():
+    try:
+        datos = request.get_json()
+        if not datos:
+            return jsonify({"error": "No se recibieron datos JSON"}), 400
+
+        correo = (datos.get("correo") or "").strip().lower()
+        if not correo:
+            return jsonify({"error": "Ingresa tu correo electrónico"}), 400
+
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT IdUsuario, Nombre, PasswordHash FROM Usuario WHERE LOWER(Correo) = %s",
+            (correo,)
+        )
+        usuario = cursor.fetchone()
+        conn.close()
+
+        if not usuario:
+            return jsonify({"error": "No existe una cuenta registrada con ese correo"}), 404
+
+        _, nombre, password_hash = usuario
+        codigo = f"{secrets.randbelow(900000) + 100000}"
+        code_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
+
+        serializer = get_recovery_serializer()
+        token = serializer.dumps(
+            {
+                "correo": correo,
+                "code_hash": code_hash,
+                "pwd_sig": (password_hash or "")[:24]
+            },
+            salt="recuperar-contrasena"
+        )
+
+        reset_base_url = (datos.get("resetBaseUrl") or "").strip()
+        if not reset_base_url or not (reset_base_url.startswith("http://") or reset_base_url.startswith("https://")):
+            reset_base_url = "https://neuropausa-team.github.io/NeuroPausa/frontend/templates/recuperar.html"
+
+        reset_link = f"{reset_base_url}?token={token}&code={codigo}"
+        enviado = enviar_correo_recuperacion(correo, nombre or "Usuaria", codigo, reset_link)
+
+        if not enviado:
+            return jsonify({"error": "No se pudo enviar el correo de recuperación. Intenta nuevamente en unos minutos."}), 500
+
+        return jsonify({
+            "mensaje": "Te enviamos un código de verificación de 6 dígitos a tu correo electrónico.",
+            "recoveryToken": token
+        }), 200
+
+    except Exception:
+        print("ERROR CRÍTICO EN /api/solicitar-recuperacion:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/restablecer-contrasena", methods=["POST"])
+def restablecer_contrasena():
+    try:
+        datos = request.get_json()
+        if not datos:
+            return jsonify({"error": "No se recibieron datos JSON"}), 400
+
+        token = (datos.get("token") or "").strip()
+        codigo = str(datos.get("codigo") or "").strip()
+        nueva_password = datos.get("nuevaPassword") or ""
+        confirm_password = datos.get("confirmPassword") or ""
+
+        if not token or not codigo or not nueva_password or not confirm_password:
+            return jsonify({"error": "Completa todos los campos obligatorios"}), 400
+
+        if nueva_password != confirm_password:
+            return jsonify({"error": "Las contraseñas no coinciden"}), 400
+
+        if len(nueva_password) < 8 or not any(c.isupper() for c in nueva_password) or not any(c.isdigit() for c in nueva_password):
+            return jsonify({"error": "La contraseña debe tener al menos 8 caracteres, una mayúscula y un número"}), 400
+
+        serializer = get_recovery_serializer()
+        try:
+            payload = serializer.loads(token, salt="recuperar-contrasena", max_age=900)
+        except SignatureExpired:
+            return jsonify({"error": "El código ha expirado. Solicita uno nuevo."}), 400
+        except BadSignature:
+            return jsonify({"error": "Token de recuperación inválido. Solicita un nuevo código."}), 400
+
+        code_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
+        if code_hash != payload.get("code_hash"):
+            return jsonify({"error": "El código de verificación es incorrecto"}), 400
+
+        correo = payload.get("correo")
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT IdUsuario, PasswordHash FROM Usuario WHERE LOWER(Correo) = %s",
+            (correo,)
+        )
+        usuario = cursor.fetchone()
+
+        if not usuario:
+            conn.close()
+            return jsonify({"error": "Cuenta no encontrada"}), 404
+
+        if (usuario[1] or "")[:24] != payload.get("pwd_sig"):
+            conn.close()
+            return jsonify({"error": "Este código ya fue utilizado. Solicita uno nuevo si lo necesitas."}), 400
+
+        nuevo_hash = generate_password_hash(nueva_password)
+        cursor.execute(
+            "UPDATE Usuario SET PasswordHash = %s WHERE IdUsuario = %s",
+            (nuevo_hash, usuario[0])
+        )
+        conn.commit()
+        conn.close()
+
+        return jsonify({
+            "mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."
+        }), 200
+
+    except Exception:
+        print("ERROR CRÍTICO EN /api/restablecer-contrasena:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
 
 
 # ===========================================================

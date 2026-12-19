@@ -1510,10 +1510,17 @@ nav{
     max-width: 1260px;
     overflow-x: auto;
     overflow-y: hidden !important;
-    scroll-behavior: smooth;
-    scroll-snap-type: x mandatory;
+    scroll-behavior: auto;
+    scroll-snap-type: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 20px 6px;
+    padding: 16px 6px 20px 6px;
+    cursor: grab;
+}
+.biblioteca-wrapper.dragging{
+    cursor: grabbing;
+    user-select: none;
 }
 .biblioteca-wrapper::-webkit-scrollbar{
     display: none;
@@ -1523,17 +1530,16 @@ nav{
     display:flex;
     justify-content: flex-start !important;
     align-items: stretch;
-    gap: 28px;
+    gap: 24px;
 }
 .biblioteca-card{
-    flex: 0 0 calc((100% - 56px) / 3);
-    min-width: calc((100% - 56px) / 3);
-    max-width: calc((100% - 56px) / 3);
-    scroll-snap-align: start;
+    flex: 0 0 calc((100% - 48px) / 3);
+    min-width: calc((100% - 48px) / 3);
+    max-width: calc((100% - 48px) / 3);
     background:white;
-    border-radius:28px;
+    border-radius:24px;
     overflow:hidden;
-    box-shadow:0 10px 26px rgba(0,0,0,0.08);
+    box-shadow:0 8px 22px rgba(0,0,0,0.08);
     display:flex;
     flex-direction:column;
     transition: transform 0.3s ease, box-shadow 0.3s ease;

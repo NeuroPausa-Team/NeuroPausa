@@ -22,77 +22,157 @@ body{
     flex-direction:column;
     justify-content:center;
     align-items:center;
-    padding:40px;
+    padding:36px 40px;
+    position:relative;
+}
+
+.auth-top-bar{
+    width:100%;
+    max-width:420px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.btn-volver-auth,
+.btn-inicio-auth{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    color:#08551F;
+    text-decoration:none;
+    font-weight:600;
+    font-size:15px;
+    padding:8px 14px;
+    border-radius:999px;
+    background:#e8f1eb;
+    transition:background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-volver-auth:hover,
+.btn-inicio-auth:hover{
+    background:#d6e8dc;
+    transform:translateX(-2px);
 }
 
 .logo-box{
     text-align:center;
-    margin-bottom:30px;
+    margin-bottom:24px;
 }
 
 .logo-box img{
-    width:160px;
-    height:160px;
+    width:110px;
+    height:110px;
     object-fit:cover;
-    border-radius:30px;
+    border-radius:24px;
 }
 
 .logo-box h1{
-    font-size:52px;
-    margin-top:20px;
+    font-size:36px;
+    margin-top:14px;
     color:#1f1f1f;
 }
 
 .logo-box p{
-    margin-top:10px;
+    margin-top:8px;
     color:#666;
-    font-size:20px;
+    font-size:16px;
+    line-height:1.45;
 }
 
 .login-form{
     width:100%;
-    max-width:450px;
+    max-width:420px;
 }
 
 .input-box{
-    margin-bottom:20px;
+    margin-bottom:16px;
 }
 
 .input-box input{
     width:100%;
-    padding:18px;
+    padding:14px 16px;
     border:none;
     border-radius:14px;
     background:#ddd4cd;
-    font-size:18px;
+    font-size:16px;
 }
 
 .forgot{
     display:block;
     text-align:right;
-    margin-bottom:25px;
-    color:#666;
+    margin-bottom:20px;
+    color:#08551F;
+    font-size:14px;
+    font-weight:600;
     text-decoration:none;
+}
+
+.forgot:hover{
+    text-decoration:underline;
 }
 
 .login-form button{
     width:100%;
-    height:58px;
+    height:50px;
     border:none;
     border-radius:40px;
     background:#7dc79a;
-    font-size:24px;
+    color:#13331d;
+    font-size:18px;
     font-weight:bold;
     cursor:pointer;
+    transition:background 0.2s ease, transform 0.2s ease;
+}
+
+.login-form button:hover{
+    background:#6bb989;
+}
+
+.login-form button:disabled{
+    opacity:0.7;
+    cursor:not-allowed;
+}
+
+.auth-msg{
+    font-size:14px;
+    line-height:1.4;
+    padding:10px 14px;
+    border-radius:10px;
+    margin-bottom:16px;
+}
+
+.auth-msg.error{
+    background:#fdecea;
+    color:#b71c1c;
+}
+
+.auth-msg.success{
+    background:#e8f5e9;
+    color:#1b5e20;
+}
+
+.password-rules{
+    list-style:none;
+    padding:8px 12px;
+    margin:-6px 0 14px 0;
+    font-size:12px;
+    text-align:left;
+    color:#666;
+    background:#f1ece7;
+    border-radius:10px;
+    line-height:1.6;
 }
 
 .register{
     text-align:center;
-    margin-top:25px;
+    margin-top:20px;
+    font-size:15px;
 }
 
 .register a{
-    color:#34a853;
+    color:#08551F;
     text-decoration:none;
     font-weight:bold;
 }
@@ -108,23 +188,24 @@ body{
 }
 
 .overlay{
-    background:rgba(8,85,31,0.7);
-    padding:40px;
+    background:rgba(8,85,31,0.72);
+    padding:36px;
     border-radius:20px;
     color:white;
     text-align:center;
+    max-width:85%;
 }
 
 .overlay h2{
-    font-size:48px;
-    margin-bottom:20px;
+    font-size:38px;
+    margin-bottom:14px;
 }
 
 .overlay p{
-    font-size:20px;
+    font-size:18px;
+    line-height:1.5;
 }
-/* RESPONSIVE MOBILE 
-*/
+/* RESPONSIVE MOBILE */
 @media (max-width:768px){
 
     .login-container{
@@ -138,28 +219,50 @@ body{
     .login-box{
         width:100%;
         min-height:100vh;
-        padding:30px 20px;
+        justify-content:flex-start;
+        padding:20px 18px 32px 18px;
+    }
+
+    .auth-top-bar{
+        margin-bottom:18px;
+    }
+
+    .btn-volver-auth,
+    .btn-inicio-auth{
+        font-size:14px;
+        padding:7px 12px;
+    }
+
+    .logo-box{
+        margin-bottom:18px;
     }
 
     .logo-box img{
-        width:120px;
-        height:120px;
+        width:84px;
+        height:84px;
+        border-radius:18px;
     }
 
     .logo-box h1{
-        font-size:34px;
+        font-size:24px;
+        margin-top:10px;
     }
 
     .logo-box p{
-        font-size:16px;
+        font-size:14px;
     }
 
     .login-form{
         max-width:100%;
     }
 
+    .input-box input{
+        padding:13px 14px;
+        font-size:15px;
+    }
+
     .login-form button{
-        font-size:20px;
-        height:54px;
+        font-size:16px;
+        height:46px;
     }
 }

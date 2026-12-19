@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperar Contraseña - NeuroPausa</title>
+    <link rel="stylesheet" href="../assets/styles/login.css">
+</head>
+<body>
+
+<div class="login-container">
+
+    <!-- Lado izquierdo -->
+    <div class="login-box">
+
+        <div class="auth-top-bar">
+            <a href="login.html" class="btn-volver-auth" aria-label="Volver a iniciar sesión">
+                &#8592; Volver
+            </a>
+            <a href="index.html" class="btn-inicio-auth">Inicio</a>
+        </div>
+
+        <div class="logo-box">
+            <img src="../assets/images/ImagenNeuroPausaLogo.png" alt="NeuroPausa">
+            <h1>Recuperar contraseña</h1>
+            <p id="subtitulo-recuperar">Ingresa tu correo y te enviaremos un código de verificación</p>
+        </div>
+
+        <!-- Paso 1: Solicitar código -->
+        <form id="formulario-solicitar" class="login-form">
+            <div class="input-box">
+                <input type="email" id="correo-recuperar" placeholder="Correo electrónico registrado" required>
+            </div>
+
+            <p id="mensaje-estado" class="auth-msg" style="display: none;"></p>
+
+            <button type="submit" id="btn-solicitar">Enviar código</button>
+
+            <div class="register">
+                ¿Recordaste tu contraseña?
+                <a href="login.html">Inicia sesión</a>
+            </div>
+        </form>
+
+        <!-- Paso 2: Ingresar código y nueva contraseña -->
+        <form id="formulario-restablecer" class="login-form" style="display: none;">
+            <div class="input-box">
+                <input type="text" id="codigo-input" placeholder="Código de 6 dígitos" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required>
+            </div>
+
+            <div class="input-box">
+                <input type="password" id="nueva-password-input" placeholder="Nueva contraseña" required>
+            </div>
+
+            <ul id="password-rules" class="password-rules" style="display: none;">
+                <li id="rule-len">• Mínimo 8 caracteres</li>
+                <li id="rule-upper">• Al menos una letra mayúscula</li>
+                <li id="rule-num">• Al menos un número</li>
+            </ul>
+
+            <div class="input-box">
+                <input type="password" id="confirmar-password-input" placeholder="Confirmar nueva contraseña" required>
+            </div>
+
+            <p id="mensaje-estado-2" class="auth-msg" style="display: none;"></p>
+
+            <button type="submit" id="btn-restablecer">Cambiar contraseña</button>
+
+            <div class="register">
+                <a href="#" id="link-reenviar">Solicitar otro código</a>
+            </div>
+        </form>
+
+    </div>
+
+    <!-- Lado derecho desktop -->
+    <div class="login-side">
+        <div class="overlay">
+            <h2>Tu bienestar es prioridad</h2>
+            <p>Recupera el acceso a tu cuenta de forma rápida y segura.</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
+        ? 'http://127.0.0.1:5000'
+        : 'https://neuropausa-backend.onrender.com';
+
+    let recoveryToken = '';
+
+    const formSolicitar = document.getElementById('formulario-solicitar');
+    const formRestablecer = document.getElementById('formulario-restablecer');
+    const subtitulo = document.getElementById('subtitulo-recuperar');
+    const msg1 = document.getElementById('mensaje-estado');
+    const msg2 = document.getElementById('mensaje-estado-2');
+
+    const nuevaPwdInput = document.getElementById('nueva-password-input');
+    const pwdRules = document.getElementById('password-rules');
+
+    function mostrarMensaje(elemento, texto, tipo) {
+        elemento.textContent = texto;
+        elemento.className = `auth-msg ${tipo}`;
+        elemento.style.display = 'block';
+    }
+
+    function mostrarPaso2(mensajeInfo) {
+        formSolicitar.style.display = 'none';
+        formRestablecer.style.display = 'block';
+        subtitulo.textContent = 'Ingresa el código recibido y tu nueva contraseña';
+        if (mensajeInfo) {
+            mostrarMensaje(msg2, mensajeInfo, 'success');
+        }
+    }
+
+    // Detectar si viene desde el enlace del correo (?token=...&code=...)
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get('token');
+    const urlCode = params.get('code');
+    if (urlToken) {
+        recoveryToken = urlToken;
+        if (urlCode) {
+            document.getElementById('codigo-input').value = urlCode;
+        }
+        mostrarPaso2('Enlace verificado. Ahora crea tu nueva contraseña.');
+    }
+
+    // Validación en tiempo real de contraseña
+    nuevaPwdInput.addEventListener('focus', () => {
+        pwdRules.style.display = 'block';
+    });
+
+    nuevaPwdInput.addEventListener('input', () => {
+        pwdRules.style.display = 'block';
+        const val = nuevaPwdInput.value;
+        document.getElementById('rule-len').style.color = val.length >= 8 ? '#2e7d32' : '#c62828';
+        document.getElementById('rule-upper').style.color = /[A-Z]/.test(val) ? '#2e7d32' : '#c62828';
+        document.getElementById('rule-num').style.color = /[0-9]/.test(val) ? '#2e7d32' : '#c62828';
+    });
+
+    // Paso 1: Solicitar código
+    formSolicitar.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        msg1.style.display = 'none';
+
+        const correo = document.getElementById('correo-recuperar').value.trim();
+        const boton = document.getElementById('btn-solicitar');
+        const textoOriginal = boton.textContent;
+        boton.textContent = 'Enviando...';
+        boton.disabled = true;
+
+        try {
+            const resetBaseUrl = window.location.protocol.startsWith('http')
+                ? `${window.location.origin}${window.location.pathname}`
+                : '';
+
+            const respuesta = await fetch(`${API_URL}/api/solicitar-recuperacion`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ correo, resetBaseUrl })
+            });
+
+            const data = await respuesta.json();
+
+            if (respuesta.ok) {
+                recoveryToken = data.recoveryToken;
+                mostrarPaso2(data.mensaje || 'Te enviamos un código de 6 dígitos a tu correo.');
+            } else {
+                mostrarMensaje(msg1, data.error || 'No se pudo procesar tu solicitud.', 'error');
+            }
+        } catch (error) {
+            console.error('Error al solicitar recuperación:', error);
+            mostrarMensaje(msg1, 'No se pudo conectar con el servidor.', 'error');
+        } finally {
+            boton.textContent = textoOriginal;
+            boton.disabled = false;
+        }
+    });
+
+    // Paso 2: Restablecer contraseña
+    formRestablecer.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        msg2.style.display = 'none';
+
+        const codigo = document.getElementById('codigo-input').value.trim();
+        const nuevaPassword = nuevaPwdInput.value;
+        const confirmPassword = document.getElementById('confirmar-password-input').value;
+
+        if (nuevaPassword !== confirmPassword) {
+            mostrarMensaje(msg2, 'Las contraseñas no coinciden.', 'error');
+            return;
+        }
+
+        if (nuevaPassword.length < 8 || !/[A-Z]/.test(nuevaPassword) || !/[0-9]/.test(nuevaPassword)) {
+            mostrarMensaje(msg2, 'La contraseña debe tener al menos 8 caracteres, una mayúscula y un número.', 'error');
+            return;
+        }
+
+        const boton = document.getElementById('btn-restablecer');
+        const textoOriginal = boton.textContent;
+        boton.textContent = 'Actualizando...';
+        boton.disabled = true;
+
+        try {
+            const respuesta = await fetch(`${API_URL}/api/restablecer-contrasena`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    token: recoveryToken,
+                    codigo,
+                    nuevaPassword,
+                    confirmPassword
+                })
+            });
+
+            const data = await respuesta.json();
+
+            if (respuesta.ok) {
+                mostrarMensaje(msg2, data.mensaje || 'Contraseña actualizada. Redirigiendo...', 'success');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1800);
+            } else {
+                mostrarMensaje(msg2, data.error || 'Error al actualizar la contraseña.', 'error');
+            }
+        } catch (error) {
+            console.error('Error al restablecer contraseña:', error);
+            mostrarMensaje(msg2, 'No se pudo conectar con el servidor.', 'error');
+        } finally {
+            boton.textContent = textoOriginal;
+            boton.disabled = false;
+        }
+    });
+
+    // Volver al paso 1 para pedir otro código
+    document.getElementById('link-reenviar').addEventListener('click', (e) => {
+        e.preventDefault();
+        formRestablecer.style.display = 'none';
+        formSolicitar.style.display = 'block';
+        subtitulo.textContent = 'Ingresa tu correo y te enviaremos un nuevo código';
+        msg1.style.display = 'none';
+        msg2.style.display = 'none';
+    });
+</script>
+
+</body>
+</html>

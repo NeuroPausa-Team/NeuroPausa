@@ -24,72 +24,99 @@ body{
 .register-box{
     width:420px;
     background:#f5f2ef;
-    padding:40px;
-    border-radius:30px;
+    padding:32px 34px;
+    border-radius:26px;
     box-shadow:0 10px 30px rgba(0,0,0,0.12);
     text-align:center;
 }
 
+.auth-top-bar{
+    width:100%;
+    display:flex;
+    justify-content:flex-start;
+    margin-bottom:14px;
+}
+
+.btn-volver-auth{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    color:#08551F;
+    text-decoration:none;
+    font-weight:600;
+    font-size:14px;
+    padding:7px 13px;
+    border-radius:999px;
+    background:#e8f1eb;
+    transition:background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-volver-auth:hover{
+    background:#d6e8dc;
+    transform:translateX(-2px);
+}
+
 .logo{
-    width:140px;
-    height:140px;
+    width:96px;
+    height:96px;
     object-fit:cover;
-    border-radius:25px;
-    margin-bottom:20px;
+    border-radius:20px;
+    margin-bottom:14px;
 }
 
 .register-box h1{
-    font-size:42px;
+    font-size:30px;
     color:#1f1f1f;
-    margin-bottom:10px;
+    margin-bottom:8px;
 }
 
 .register-box p{
     color:#7c7c7c;
-    margin-bottom:30px;
-    font-size:18px;
+    margin-bottom:22px;
+    font-size:15px;
 }
 
 .input-box{
-    margin-bottom:18px;
+    margin-bottom:14px;
 }
 
 .input-box input{
     width:100%;
-    height:55px;
+    height:48px;
     border:none;
     outline:none;
     background:#ddd6d0;
-    border-radius:15px;
-    padding:0 20px;
-    font-size:16px;
+    border-radius:14px;
+    padding:0 16px;
+    font-size:15px;
 }
 
 .register-btn{
     width:100%;
-    height:55px;
+    height:48px;
     border:none;
     border-radius:30px;
     background:#08551F;
     color:white;
-    font-size:20px;
+    font-size:17px;
     font-weight:bold;
     cursor:pointer;
-    margin-top:15px;
+    margin-top:10px;
     transition:0.3s;
 }
 
 .register-btn:hover{
-    transform:scale(1.03);
+    transform:scale(1.02);
     background:#0b6a27;
 }
 
 .extra-links{
-    margin-top:25px;
+    margin-top:20px;
+    font-size:14px;
 }
 
 .extra-links a{
-    color:#38a169;
+    color:#08551F;
     text-decoration:none;
     font-weight:bold;
 }
@@ -100,31 +127,39 @@ body{
 /*Responsive:*/
 @media (max-width:768px){
 
+    .register-container{
+        padding:16px;
+        align-items:flex-start;
+    }
+
     .register-box{
-        width:95%;
-        padding:25px;
+        width:100%;
+        padding:20px 18px 24px 18px;
+        border-radius:20px;
     }
 
     .logo{
-        width:110px;
-        height:110px;
+        width:78px;
+        height:78px;
+        border-radius:16px;
     }
 
     .register-box h1{
-        font-size:34px;
+        font-size:24px;
     }
 
     .register-box p{
-        font-size:15px;
+        font-size:14px;
+        margin-bottom:16px;
     }
 
     .input-box input{
-        height:50px;
-        font-size:15px;
+        height:44px;
+        font-size:14px;
     }
 
     .register-btn{
-        height:50px;
-        font-size:18px;
+        height:46px;
+        font-size:16px;
     }
 }

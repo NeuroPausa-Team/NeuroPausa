@@ -10,6 +10,10 @@ body{
     overflow-x:hidden;
 }
 
+.mobile-back-bar{
+    display:none;
+}
+
 /* ============================
 LAPTOP GRANDE (1400px)
 ============================ */
@@ -236,10 +240,9 @@ TABLET (992px)
     }
 
     .biblioteca-card{
-        flex: 0 0 100% !important;
-        min-width: 100% !important;
-        max-width: 100% !important;
-        scroll-snap-align: center;
+        flex: 0 0 86% !important;
+        min-width: 86% !important;
+        max-width: 86% !important;
     }
 
     .footer-neuro{
@@ -664,23 +667,9 @@ MOBILE MINI (320px)
     }
 }
 @media (max-width:425px){
-    .hero-texto{
-        width:100%;
-    }
-
-    .hero-texto h2{
-        font-size:32px !important;
-    }
-
-    .hero-texto p{
-        font-size:18px !important;
-    }
-}
-@media screen and (max-width: 425px){
-
     .hero{
-        padding: 20px 15px;
-        gap: 20px;
+        padding: 16px 14px;
+        gap: 16px;
     }
 
     .hero-texto{
@@ -688,18 +677,18 @@ MOBILE MINI (320px)
     }
 
     .hero-texto h2{
-        font-size: 36px !important;
-        line-height: 1.2;
+        font-size: 24px !important;
+        line-height: 1.25;
     }
 
     .hero-texto p{
-        font-size: 18px !important;
+        font-size: 14px !important;
         line-height: 1.5;
     }
 
     .LogoNeuroPausa{
-        width: 220px !important;
-        height: 220px !important;
+        width: 165px !important;
+        height: 165px !important;
         margin: 0 auto;
     }
 
@@ -763,61 +752,54 @@ MOBILE MINI (320px)
         padding: 60px 80px;
     }
 }
-/* TABLET */
+/* TABLET & MOBILE RECURSOS */
 @media (max-width: 768px){
 
     .biblioteca-recursos{
-        padding:60px 25px;
+        padding: 28px 16px;
     }
 
     .biblioteca-recursos h2{
-        font-size:42px;
+        font-size: 26px;
+        line-height: 1.25;
+        margin-bottom: 10px;
     }
 
     .biblioteca-recursos > p{
-        font-size:20px;
+        font-size: 15px;
+        margin-bottom: 20px;
     }
 
-    .biblioteca-card{
-        flex: 0 0 100% !important;
-        min-width: 100% !important;
-        max-width: 100% !important;
+    .etiqueta-biblioteca{
+        font-size: 14px;
     }
 
     .biblioteca-card img{
-        height:180px;
+        height: 165px;
     }
 
     .contenido-card h3{
-        font-size:24px;
+        font-size: 18px;
+        margin-bottom: 8px;
     }
 
     .contenido-card p{
-        font-size:17px;
+        font-size: 14px;
+        line-height: 1.5;
     }
 
     .slider-btn{
-        width:50px;
-        height:50px;
-        font-size:24px;
-    }
-
-    .prev{
-        left:5px;
-    }
-
-    .next{
-        right:5px;
+        display: none;
     }
 }
-/*RESPONSIVE para celular parte recursos slider total */
+/*RESPONSIVE para celular parte recursos hero */
 @media screen and (max-width:768px){
 
     .hero-recursos{
         display:flex;
         flex-direction:column;
-        padding:40px 20px;
-        gap:25px;
+        padding:24px 16px;
+        gap:18px;
         min-height:auto;
         text-align:center;
     }
@@ -831,7 +813,7 @@ MOBILE MINI (320px)
     .recursos-imagen{
         order:2;
         width:100%;
-        max-width:320px;
+        max-width:260px;
         height:auto;
         margin:auto;
     }
@@ -844,21 +826,164 @@ MOBILE MINI (320px)
     }
 
     .recursos-texto h2{
-        font-size:40px;
-        line-height:1.2;
-        margin-bottom:18px;
+        font-size:26px;
+        line-height:1.25;
+        margin-bottom:12px;
     }
 
     .recursos-texto p{
-        font-size:18px;
-        line-height:1.6;
+        font-size:15px;
+        line-height:1.55;
         max-width:100%;
     }
 }
-/*En mobile lo escondemos*/
+
+/* ===== MOBILE BACK BAR & COMPACT SIZING ===== */
 @media screen and (max-width:768px){
-    .slider-btn{
-        display:none;
+
+    .mobile-back-bar{
+        display:flex;
+        align-items:center;
+        width:95%;
+        margin:10px auto 0 auto;
+        padding:0 4px;
+    }
+
+    .btn-volver-mobile{
+        display:inline-flex;
+        align-items:center;
+        gap:6px;
+        color:#08551F;
+        text-decoration:none;
+        font-weight:600;
+        font-size:14px;
+        padding:7px 14px;
+        border-radius:999px;
+        background:#ffffff;
+        box-shadow:0 2px 8px rgba(0,0,0,0.06);
+        transition:background 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-volver-mobile:active{
+        transform:scale(0.97);
+    }
+
+    /* Escala compacta y cómoda en pantallas móviles */
+    .hero,
+    .hero-proposito,
+    .hero-funciones{
+        padding:20px 16px !important;
+        gap:18px !important;
+    }
+
+    .hero-texto h2,
+    .proposito-texto h2,
+    .funciones-texto h2{
+        font-size:26px !important;
+        line-height:1.22 !important;
+    }
+
+    .hero-texto p,
+    .proposito-texto p,
+    .funciones-texto p{
+        font-size:15px !important;
+        line-height:1.55 !important;
+    }
+
+    .titulo-bloq2,
+    .titulo-problema,
+    .titulo-valores{
+        font-size:24px !important;
+        line-height:1.25 !important;
+    }
+
+    .descripción,
+    .descripcion-problema,
+    .descripcion-valores{
+        font-size:15px !important;
+        line-height:1.5 !important;
+    }
+
+    .tarjeta{
+        padding:20px 16px !important;
+    }
+
+    .tarjeta h3,
+    .Tarjeta h3,
+    .Articulos h3,
+    .Disenado h3{
+        font-size:20px !important;
+    }
+
+    .tarjeta p,
+    .Tarjeta p,
+    .Articulos p,
+    .Disenado p{
+        font-size:14px !important;
+        line-height:1.5 !important;
+    }
+
+    .enlace-biblioteca{
+        font-size:16px !important;
+    }
+
+    .app-info h2{
+        font-size:24px !important;
+        margin-bottom:16px !important;
+    }
+
+    .feature-item h3{
+        font-size:17px !important;
+    }
+
+    .feature-item p{
+        font-size:14px !important;
+    }
+
+    .qr-text h3{
+        font-size:20px !important;
+    }
+
+    .qr-text p{
+        font-size:14px !important;
+    }
+
+    .stat-card h3{
+        font-size:32px !important;
+    }
+
+    .stat-card p{
+        font-size:14px !important;
+    }
+
+    .btnIniciarsesion,
+    .btnRegistrase{
+        width:165px !important;
+        height:44px !important;
+        font-size:15px !important;
+    }
+
+    .LogoNeuroPausa{
+        width:180px !important;
+        height:180px !important;
+    }
+
+    .LogoNeuroPausa img{
+        width:100% !important;
+        height:100% !important;
+    }
+
+    .footer-neuro{
+        padding:24px 16px !important;
+    }
+
+    .footer-logo{
+        font-size:20px !important;
+    }
+
+    .footer-p,
+    .footer-centro a{
+        font-size:13px !important;
     }
 }
 
@@ -937,23 +1062,24 @@ MOBILE MINI (320px)
     .biblioteca-wrapper{
         width:100%;
         overflow-x:auto;
-        padding: 12px 0 18px 0 !important;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: none !important;
+        padding: 10px 4px 18px 4px !important;
     }
 
     .biblioteca-cards{
         transform:none !important;
-        gap: 16px !important;
+        gap: 14px !important;
     }
 
     .biblioteca-card{
-        flex: 0 0 100% !important;
-        min-width: 100% !important;
-        max-width: 100% !important;
-        scroll-snap-align: center;
+        flex: 0 0 86% !important;
+        min-width: 86% !important;
+        max-width: 86% !important;
     }
 
     .contenido-card{
-        padding: 20px 18px !important;
+        padding: 16px 16px !important;
     }
 
     .slider-btn{
