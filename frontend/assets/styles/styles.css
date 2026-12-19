@@ -2368,3 +2368,20 @@ nav{
         padding: 1.15rem;
     }
 }
+
+/* ===========================================================
+   ANIMACIONES AVANZADAS: BARRA DE PROGRESO DE LECTURA
+   =========================================================== */
+.scroll-progress-bar{
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3.5px;
+    width: 100%;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #08551F, #52B788, #8CB89A);
+    z-index: 1200;
+    pointer-events: none;
+    transition: transform 0.08s linear;
+}

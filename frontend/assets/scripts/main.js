@@ -439,3 +439,30 @@ if (formularioOnboarding) {
         }
     });
 }
+
+/* ===========================================================
+   BARRA DE PROGRESO DE LECTURA (SCROLL)
+   =========================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+    const progressBar = document.createElement("div");
+    progressBar.className = "scroll-progress-bar";
+    progressBar.setAttribute("aria-hidden", "true");
+    document.body.prepend(progressBar);
+
+    let progressTicking = false;
+    const updateProgress = () => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
+        progressBar.style.transform = `scaleX(${progress})`;
+        progressTicking = false;
+    };
+
+    window.addEventListener("scroll", () => {
+        if (!progressTicking) {
+            window.requestAnimationFrame(updateProgress);
+            progressTicking = true;
+        }
+    }, { passive: true });
+    updateProgress();
+});
