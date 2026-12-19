@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/assets/images/LogoNeuroGitHub.png" width="180" alt="Logo principal de NeuroPausa">
+  <img src="frontend/shared/assets/images/LogoNeuroGitHub.png" width="180" alt="Logo principal de NeuroPausa">
 </p>
 # NeuroPausa
 
@@ -71,15 +71,15 @@ NeuroPausa ofrece:
 ## Tecnologías Utilizadas
 
 <p align="center">
-  <img src="frontend/assets/images/logoHTML5.png" width="64" alt="HTML5" />
+  <img src="frontend/shared/assets/images/logoHTML5.png" width="64" alt="HTML5" />
   &nbsp;&nbsp;
-  <img src="frontend/assets/images/logoCSS.png" width="64" alt="CSS3" />
+  <img src="frontend/shared/assets/images/logoCSS.png" width="64" alt="CSS3" />
   &nbsp;&nbsp;
-  <img src="frontend/assets/images/logoJavascript.png" width="64" alt="JavaScript" />
+  <img src="frontend/shared/assets/images/logoJavascript.png" width="64" alt="JavaScript" />
   &nbsp;&nbsp;
-  <img src="frontend/assets/images/LogoGit1.png" width="64" alt="Git" />
+  <img src="frontend/shared/assets/images/LogoGit1.png" width="64" alt="Git" />
   &nbsp;&nbsp;
-  <img src="frontend/assets/images/GitHub.png" width="64" alt="GitHub" />
+  <img src="frontend/shared/assets/images/GitHub.png" width="64" alt="GitHub" />
 </p>
 
 - HTML5
@@ -97,12 +97,18 @@ El proyecto utiliza las siguientes ramas principales:
 
 ---
 
-## Arquitectura y Estructura del Proyecto
+## Arquitectura y Estructura del Proyecto (DDD)
 
-- `frontend/templates/`: Vistas HTML públicas (`index.html`, `proposito.html`, `funciones.html`, `recursos.html`, `biblioteca.html`, `cita.html`, `contacto.html`, `privacidad.html`, `terminos.html`) y autenticación/aplicación privada (`login.html`, `register.html`, `recuperar.html`, `onboarding.html`, `dashboard.html`, `diario.html`, `salud.html`, `especialistas.html`, `perfil.html`).
-- `frontend/assets/`: Hojas de estilo CSS (`styles/`), lógica de interfaz (`scripts/main.js`) y recursos gráficos (`images/`).
-- `backend/database/`: Módulo de conexión a PostgreSQL / Supabase (`conexion.py`) mediante `psycopg2` y variables de entorno.
-- `backend/`: API REST en Flask (`app.py`) para autenticación, recuperación de contraseña, diario de síntomas, indicadores semanales, citas médicas y envío de correos transaccionales con Brevo.
+El frontend está organizado por **Bounded Contexts (Domain-Driven Design)**:
+
+- `frontend/landingpage/`: Dominio público y de marketing.
+  - `presentation/pages/`: `index.html`, `proposito.html`, `funciones.html`, `recursos.html`, `biblioteca.html`, `cita.html`, `contacto.html`, `privacidad.html`, `terminos.html`.
+  - `presentation/styles/`: `styles.css`, `responsive.css`, `cita.css`.
+  - `application/scripts/`: `main.js`.
+- `frontend/auth/`: Dominio de identidad y acceso (`login.html`, `register.html`, `recuperar.html`, `onboarding.html` y sus estilos).
+- `frontend/dashboard/`: Dominio de la aplicación privada de la paciente (`dashboard.html`, `diario.html`, `salud.html`, `especialistas.html`, `perfil.html` y sus estilos).
+- `frontend/shared/assets/images/`: Kernel compartido de recursos gráficos.
+- `backend/`: API REST en Flask (`app.py`), conexión PostgreSQL/Supabase (`database/conexion.py`) y correos transaccionales con Brevo.
 
 ## Configuración y Ejecución Local
 

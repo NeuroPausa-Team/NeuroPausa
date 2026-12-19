@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil - NeuroPausa</title>
-    <link rel="stylesheet" href="../assets/styles/stylesperfil.css">
+    <link rel="stylesheet" href="../styles/stylesperfil.css">
 </head>
 <body>
 
@@ -154,7 +154,7 @@
     async function init() {
         try {
             const respuesta = await fetch(`${API_URL}/api/perfil-datos`, { credentials: 'include' });
-            if (!respuesta.ok) { window.location.href = "login.html"; return; }
+            if (!respuesta.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
 
             const data = await respuesta.json();
 
@@ -174,7 +174,7 @@
 
         } catch (error) {
             console.error(error);
-            window.location.href = "login.html";
+            window.location.href = "../../../auth/presentation/pages/login.html";
         }
     }
 
@@ -220,7 +220,7 @@
 
     async function cerrarSesion() {
         await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "login.html";
+        window.location.href = "../../../auth/presentation/pages/login.html";
     }
 
     document.getElementById('btn-logout-sidebar').addEventListener('click', cerrarSesion);

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inicio - NeuroPausa</title>
-    <link rel="stylesheet" href="../assets/styles/stylesdashboard.css">
+    <link rel="stylesheet" href="../styles/stylesdashboard.css">
 </head>
 <body>
 
@@ -117,7 +117,7 @@
             });
 
             if (!respuesta.ok) {
-                window.location.href = "login.html";
+                window.location.href = "../../../auth/presentation/pages/login.html";
                 return;
             }
 
@@ -126,7 +126,7 @@
 
         } catch (error) {
             console.error("Error al cargar usuario:", error);
-            window.location.href = "login.html";
+            window.location.href = "../../../auth/presentation/pages/login.html";
         }
     }
 
@@ -151,7 +151,7 @@
         } catch (error) {
             console.error(error);
         } finally {
-            window.location.href = "login.html";
+            window.location.href = "../../../auth/presentation/pages/login.html";
         }
     });
 

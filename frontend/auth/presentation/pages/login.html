@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - NeuroPausa</title>
-    <link rel="stylesheet" href="../assets/styles/login.css">
+    <link rel="stylesheet" href="../styles/login.css">
 </head>
 <body>
 
@@ -14,13 +14,13 @@
     <div class="login-box">
 
         <div class="auth-top-bar">
-            <a href="index.html" class="btn-volver-auth" aria-label="Volver al inicio">
+            <a href="../../../landingpage/presentation/pages/index.html" class="btn-volver-auth" aria-label="Volver al inicio">
                 &#8592; Volver al inicio
             </a>
         </div>
 
         <div class="logo-box">
-            <img src="../assets/images/ImagenNeuroPausaLogo.png" alt="NeuroPausa">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="NeuroPausa">
             <h1>NeuroPausa</h1>
             <p>Acompañándote en tu transición hacia el bienestar</p>
         </div>
@@ -92,7 +92,7 @@ if (respuesta.ok) {
     if (!data.onboardingCompleto) {
         window.location.href = "onboarding.html";
     } else {
-        window.location.href = "dashboard.html";
+        window.location.href = "../../../dashboard/presentation/pages/dashboard.html";
     }
 } else {
     errorMsg.textContent = data.error || "Error al iniciar sesión";

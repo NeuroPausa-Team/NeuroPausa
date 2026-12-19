@@ -51,7 +51,7 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
         <table width="600" style="background:white;border-radius:10px;overflow:hidden;box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
 
         <tr><td style="background:#6B9E7E;padding:30px;text-align:center;">
-        <img src="https://neuropausa-team.github.io/NeuroPausa/assets/images/ImagenNeuroPausaLogo.png" width="120" style="display:block;margin:0 auto 15px auto;max-width:120px;height:auto;" alt="NeuroPausa Logo">
+        <img src="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/ImagenNeuroPausaLogo.png" width="120" style="display:block;margin:0 auto 15px auto;max-width:120px;height:auto;" alt="NeuroPausa Logo">
         <h1 style="color:white;margin:0;font-size:28px;">NeuroPausa</h1>
         <p style="color:#E8F5E9;margin:5px 0 0 0;font-size:14px;">Tu camino hacia el bienestar</p>
         </td></tr>
@@ -73,7 +73,7 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
         </p>
 
         <div style="text-align:center;">
-            <a href="https://neuropausa-team.github.io/NeuroPausa/login.html" style="background:#6B9E7E;color:white;padding:14px 28px;text-decoration:none;border-radius:6px;font-weight:bold;font-size:16px;display:inline-block;">Acceder a mi cuenta</a>
+            <a href="https://neuropausa-team.github.io/NeuroPausa/frontend/auth/presentation/pages/login.html" style="background:#6B9E7E;color:white;padding:14px 28px;text-decoration:none;border-radius:6px;font-weight:bold;font-size:16px;display:inline-block;">Acceder a mi cuenta</a>
         </div>
         </td></tr>
 
@@ -136,7 +136,7 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
         <table width="600" style="background:white;border-radius:10px;overflow:hidden;box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
 
         <tr><td style="background:#6B9E7E;padding:28px;text-align:center;">
-        <img src="https://neuropausa-team.github.io/NeuroPausa/frontend/assets/images/ImagenNeuroPausaLogo.png" width="100" style="display:block;margin:0 auto 12px auto;max-width:100px;height:auto;" alt="NeuroPausa Logo">
+        <img src="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/ImagenNeuroPausaLogo.png" width="100" style="display:block;margin:0 auto 12px auto;max-width:100px;height:auto;" alt="NeuroPausa Logo">
         <h1 style="color:white;margin:0;font-size:26px;">NeuroPausa</h1>
         <p style="color:#E8F5E9;margin:5px 0 0 0;font-size:14px;">Recuperación de contraseña</p>
         </td></tr>
@@ -352,7 +352,7 @@ def solicitar_recuperacion():
 
         reset_base_url = (datos.get("resetBaseUrl") or "").strip()
         if not reset_base_url or not (reset_base_url.startswith("http://") or reset_base_url.startswith("https://")):
-            reset_base_url = "https://neuropausa-team.github.io/NeuroPausa/frontend/templates/recuperar.html"
+            reset_base_url = "https://neuropausa-team.github.io/NeuroPausa/frontend/auth/presentation/pages/recuperar.html"
 
         reset_link = f"{reset_base_url}?token={token}&code={codigo}"
         enviado = enviar_correo_recuperacion(correo, nombre or "Usuaria", codigo, reset_link)

@@ -179,7 +179,7 @@ body{
 
 .login-side{
     width:50%;
-    background-image:url('../images/Mujermenopausa1.png');
+    background-image:url('../../../shared/assets/images/Mujermenopausa1.png');
     background-size:cover;
     background-position:center;
     display:flex;

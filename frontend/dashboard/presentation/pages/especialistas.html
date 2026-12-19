@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Especialistas - NeuroPausa</title>
-    <link rel="stylesheet" href="../assets/styles/stylesespecialistas.css">
+    <link rel="stylesheet" href="../styles/stylesespecialistas.css">
 </head>
 <body>
 
@@ -107,14 +107,14 @@
     async function init() {
         try {
             const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
-            if (!resUsuario.ok) { window.location.href = "login.html"; return; }
+            if (!resUsuario.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
 
             await cargarEspecialidades();
             await cargarDoctores();
             await cargarSedes();
         } catch (error) {
             console.error(error);
-            window.location.href = "login.html";
+            window.location.href = "../../../auth/presentation/pages/login.html";
         }
     }
 
@@ -311,7 +311,7 @@ function validarFechaHora() {
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
         await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "login.html";
+        window.location.href = "../../../auth/presentation/pages/login.html";
     });
 
     document.getElementById('menuToggle').addEventListener('click', () => {

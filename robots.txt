@@ -1,11 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /backend/
-Disallow: /frontend/templates/dashboard.html
-Disallow: /frontend/templates/diario.html
-Disallow: /frontend/templates/salud.html
-Disallow: /frontend/templates/especialistas.html
-Disallow: /frontend/templates/perfil.html
-Disallow: /frontend/templates/onboarding.html
+Disallow: /frontend/dashboard/
+Disallow: /frontend/auth/
 
 Sitemap: https://neuropausa-team.github.io/NeuroPausa/sitemap.xml

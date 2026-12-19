@@ -44,16 +44,16 @@ window.addEventListener("load", () => {
 
 // IMÁGENES HÁBITOS
 const imagenesHabitos = [
-    "../assets/images/Hidratacion.jfif",
-    "../assets/images/Sueno1.jpg"
+    "../../../shared/assets/images/Hidratacion.jfif",
+    "../../../shared/assets/images/Sueno1.jpg"
 ];
 
 // IMÁGENES EMOCIONES
 
 const imagenesEmociones = [
-    "../assets/images/AnimoFeliz.jpg",
-    "../assets/images/Animotriste.jpg",
-    "../assets/images/Animoenojado.jpg"
+    "../../../shared/assets/images/AnimoFeliz.jpg",
+    "../../../shared/assets/images/Animotriste.jpg",
+    "../../../shared/assets/images/Animoenojado.jpg"
 ];
 
 // HIDRATACIÓN Y SUEÑO
@@ -335,7 +335,7 @@ const btnLogin = document.getElementById("btnLogin");
 
 if (btnLogin) {
     btnLogin.addEventListener("click", () => {
-        window.location.href = "login.html";
+        window.location.href = "../../../auth/presentation/pages/login.html";
     });
 }
 /*Boton para registrarse*/
@@ -343,7 +343,7 @@ const btnRegister = document.getElementById("btnRegister");
 
 if (btnRegister) {
     btnRegister.addEventListener("click", () => {
-        window.location.href = "register.html";
+        window.location.href = "../../../auth/presentation/pages/register.html";
     });
 }
 /*Funcionalidad agendar cita*/
