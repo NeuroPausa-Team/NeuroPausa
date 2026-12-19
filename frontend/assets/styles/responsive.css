@@ -10,10 +10,6 @@ body{
     overflow-x:hidden;
 }
 
-.mobile-back-bar{
-    display:none;
-}
-
 /* ============================
 LAPTOP GRANDE (1400px)
 ============================ */
@@ -838,35 +834,8 @@ MOBILE MINI (320px)
     }
 }
 
-/* ===== MOBILE BACK BAR & COMPACT SIZING ===== */
+/* ===== COMPACT MOBILE SIZING ===== */
 @media screen and (max-width:768px){
-
-    .mobile-back-bar{
-        display:flex;
-        align-items:center;
-        width:95%;
-        margin:10px auto 0 auto;
-        padding:0 4px;
-    }
-
-    .btn-volver-mobile{
-        display:inline-flex;
-        align-items:center;
-        gap:6px;
-        color:#08551F;
-        text-decoration:none;
-        font-weight:600;
-        font-size:14px;
-        padding:7px 14px;
-        border-radius:999px;
-        background:#ffffff;
-        box-shadow:0 2px 8px rgba(0,0,0,0.06);
-        transition:background 0.2s ease, transform 0.2s ease;
-    }
-
-    .btn-volver-mobile:active{
-        transform:scale(0.97);
-    }
 
     /* Escala compacta y cómoda en pantallas móviles */
     .hero,
