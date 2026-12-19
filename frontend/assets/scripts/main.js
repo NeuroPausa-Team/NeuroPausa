@@ -466,3 +466,49 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: true });
     updateProgress();
 });
+
+/* ===========================================================
+   REVEAL ESCALONADO CON INTERSECTION OBSERVER
+   =========================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+    const selectors = [
+        ".tarjeta",
+        ".Tarjeta",
+        ".Articulos",
+        ".Disenado",
+        ".card-biblioteca-landing",
+        ".stat-card",
+        ".card-valor",
+        ".mini-card",
+        ".guia-detalle-card",
+        ".info-legal-card",
+        ".problema-item",
+        ".feature-item"
+    ];
+
+    const targets = document.querySelectorAll(selectors.join(", "));
+    if (!targets.length) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) return;
+
+    targets.forEach((el, idx) => {
+        el.classList.add("np-reveal");
+        const stagger = (idx % 4) * 75;
+        el.style.setProperty("--np-delay", `${stagger}ms`);
+    });
+
+    const revealObserver = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add("np-reveal--visible");
+                obs.unobserve(entry.target);
+            }
+        });
+    }, {
+        threshold: 0.12,
+        rootMargin: "0px 0px -30px 0px"
+    });
+
+    targets.forEach(el => revealObserver.observe(el));
+});
