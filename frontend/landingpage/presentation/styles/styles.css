@@ -352,19 +352,63 @@ nav button:hover{
 }
 
 .barra-gris-fondo {
-    background-color: #9E9E9E; 
+    background-color: rgba(158, 158, 158, 0.55); 
     width: 80%;               
     height: 20px;             
     border-radius: 10px;
     overflow: hidden;          
     margin-bottom: 6px;
+    position: relative;
 }
 
 .Barra-blanca-Llena {
-    background-color: #FFFFFF; 
+    background: linear-gradient(90deg, #e8f5ec, #ffffff); 
     width: 75%;               
     height: 100%;
     border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.Barra-blanca-Llena.cargando-activa {
+    transform: scaleX(1);
+}
+
+.Barra-blanca-Llena::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        110deg,
+        transparent 20%,
+        rgba(82, 183, 136, 0.38) 50%,
+        transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: barraCargaBrillo 2.2s ease-in-out infinite;
+}
+
+@keyframes barraCargaBrillo {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(120%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .Barra-blanca-Llena {
+        transform: scaleX(1);
+        transition: none;
+    }
+    .Barra-blanca-Llena::after {
+        animation: none;
+        display: none;
+    }
 }
 
 .text-meta {

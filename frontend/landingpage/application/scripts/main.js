@@ -543,3 +543,53 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 });
+
+/* ===========================================================
+   ANIMACIÓN DE CARGA EN BARRA DE HIDRATACIÓN Y SUEÑO (INICIO)
+   =========================================================== */
+document.addEventListener("DOMContentLoaded", () => {
+    const barraLlena = document.querySelector(".Barra-blanca-Llena");
+    const textoMeta = document.querySelector(".Hidratacion .text-meta");
+    const cardHidratacion = document.querySelector(".Tarjeta.Hidratacion");
+    if (!barraLlena || !cardHidratacion) return;
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+        barraLlena.classList.add("cargando-activa");
+        return;
+    }
+
+    let animada = false;
+    const animarCarga = () => {
+        if (animada) return;
+        animada = true;
+        barraLlena.classList.add("cargando-activa");
+
+        if (textoMeta) {
+            const target = 75;
+            const duration = 1400;
+            const start = performance.now();
+            const step = (now) => {
+                const elapsed = now - start;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                textoMeta.textContent = `Meta diaria: ${Math.round(eased * target)}%`;
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                }
+            };
+            requestAnimationFrame(step);
+        }
+    };
+
+    const obs = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                animarCarga();
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.35 });
+
+    obs.observe(cardHidratacion);
+});
