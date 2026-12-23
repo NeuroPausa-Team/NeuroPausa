@@ -1200,3 +1200,70 @@ nav.np-nav.nav--hidden {
     font-weight: 700;
     color: var(--text-main);
     margin-bottom: 0.25rem;
+}
+
+.np-qr-card p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
+
+.np-qr-card .np-btn {
+    width: 100%;
+}
+
+/* ==========================================================================
+   PROPÓSITO: ESTADÍSTICAS, PROBLEMA, VALORES, ENFOQUE CLÍNICO
+   ========================================================================== */
+.np-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.np-stat-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 2rem;
+    box-shadow: var(--shadow-xs);
+}
+
+.np-stat-card h3 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 3.5vw, 2.85rem);
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+}
+
+.np-stat-card--warm h3 {
+    color: var(--accent-warm);
+}
+
+.np-stat-card p {
+    font-size: 0.94rem;
+    color: var(--text-body);
+    line-height: 1.55;
+}
+
+/* Valores con capas tonales suaves y sus imágenes reales */
+.np-values-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.np-value-card {
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.np-value-card--blush { background: var(--bg-blush); }
+.np-value-card--sky { background: var(--bg-sky); }
+.np-value-card--peach { background: var(--bg-peach); }
+
