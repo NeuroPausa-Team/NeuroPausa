@@ -98,26 +98,44 @@
                     </div>
                 </div>
 
-                <label class="label-seccion" style="margin-top:24px;">Síntomas de hoy</label>
-                <div class="chips-grid" id="chips-sintomas"></div>
+                <aside class="diario-col-lateral">
+                    <div class="card card-visual">
+                        <div class="visual-img-wrap">
+                            <img src="../../../shared/assets/images/bienestar.jpg" alt="Bienestar diario en NeuroPausa" loading="lazy">
+                            <span class="visual-badge">Tu pausa diaria</span>
+                        </div>
+                        <div class="visual-body">
+                            <h3>Escuchar tu cuerpo es el primer paso</h3>
+                            <p>Registrar cómo te sientes cada día permite detectar detonantes de insomnio, sofocos o fatiga mental y compartir un historial claro con tu especialista.</p>
+                        </div>
+                    </div>
 
-                <label class="label-seccion" style="margin-top:24px;">Notas (opcional)</label>
-                <textarea id="comentarios-input" placeholder="Cuéntanos algo más sobre tu día..."></textarea>
+                    <div class="card card-tips">
+                        <label class="label-seccion">Micro-hábitos para hoy</label>
+                        <div class="tip-item">
+                            <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Sueño" class="tip-thumb">
+                            <div>
+                                <strong>Descanso consciente</strong>
+                                <p>Evita pantallas 45 min antes de dormir para mejorar la calidad del sueño.</p>
+                            </div>
+                        </div>
+                        <div class="tip-item">
+                            <img src="../../../shared/assets/images/manejoestres.jpg" alt="Calma" class="tip-thumb">
+                            <div>
+                                <strong>Respiración 4-7-8</strong>
+                                <p>Inhala 4 s, sostén 7 s y exhala 8 s para calmar la mente en minutos.</p>
+                            </div>
+                        </div>
+                    </div>
 
-                <p id="diario-error" class="mensaje-error"></p>
-                <p id="diario-exito" class="mensaje-exito"></p>
-
-                <button class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
-
-                <div class="ia-box">
-                    <p class="ia-label">● Tu asistente IA sugiere</p>
-                    <p class="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
-                </div>
-            </div>
-
-            <div class="card">
-                <label class="label-seccion">Registros recientes</label>
-                <div id="lista-registros"></div>
+                    <div class="card">
+                        <label class="label-seccion">Registros recientes</label>
+                        <div id="lista-registros">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line" style="width:80%;"></div>
+                        </div>
+                    </div>
+                </aside>
             </div>
         </div>
 
