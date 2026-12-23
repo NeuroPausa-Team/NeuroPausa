@@ -1867,3 +1867,70 @@ nav.np-nav.nav--hidden {
     font-weight: 700;
     color: var(--text-main);
     margin-bottom: 0.35rem;
+}
+
+.contacto-modal p {
+    margin: 0.15rem 0;
+    font-size: 0.88rem;
+}
+
+/* ==========================================================================
+   PIE DE PÁGINA UNIFICADO
+   ========================================================================== */
+.footer-neuro {
+    background: var(--bg-ivory);
+    border-top: 1px solid var(--border-subtle);
+    padding-block: 2rem;
+}
+
+.np-footer-inner {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding-inline: var(--gutter);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.footer-izquierda {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.footer-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.footer-logo {
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.footer-tagline {
+    font-size: 0.86rem;
+    color: var(--text-muted);
+}
+
+.footer-p {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.footer-centro {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.footer-centro a {
+    font-size: 0.88rem;
+    font-weight: 500;
