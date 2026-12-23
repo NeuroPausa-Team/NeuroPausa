@@ -1,91 +1,36 @@
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
+/* ==========================================================================
+   NEUROPAUSA — PÁGINA DE AGENDAR CITA (SISTEMA EDITORIAL & CLÍNICO)
+   ========================================================================== */
+
+:root {
+    --bg-ivory: #FBF9F6;
+    --bg-sand: #F3EFE9;
+    --bg-surface: #FFFFFF;
+    --bg-sky: #EAF4FC;
+    --primary: #1B3B4B;
+    --primary-hover: #132C39;
+    --accent-warm: #A24D3A;
+    --text-main: #1C252C;
+    --text-body: #4A5560;
+    --text-muted: #66727E;
+    --border-subtle: #E8E2D9;
+    --border-strong: #D6CEC2;
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-body{
-    background:#e8e1dc;
-    font-family:Arial, sans-serif;
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
-.cita-container{
-    min-height:100vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    padding:40px 20px;
+body {
+    background-color: var(--bg-ivory);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.6;
 }
 
-.cita-box{
-    width:700px;
-    background:#f5f2ef;
-    padding:40px;
-    border-radius:30px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.12);
-}
-
-.cita-box h1{
-    font-size:48px;
-    color:#08551F;
-    margin-bottom:10px;
-    text-align:center;
-}
-
-.cita-box p{
-    text-align:center;
-    margin-bottom:30px;
-    color:#666;
-}
-
-form{
-    display:flex;
-    flex-direction:column;
-    gap:18px;
-}
-
-input, select, textarea{
-    width:100%;
-    padding:16px;
-    border:none;
-    border-radius:15px;
-    background:#ddd6d0;
-    font-size:16px;
-}
-
-textarea{
-    height:130px;
-    resize:none;
-}
-
-button{
-    height:55px;
-    border:none;
-    border-radius:30px;
-    background:#08551F;
-    color:white;
-    font-size:20px;
-    cursor:pointer;
-    transition:0.3s;
-}
-
-button:hover{
-    transform:scale(1.02);
-    background:#0b6a27;
-}
-/*Responsive: */
-@media (max-width:768px){
-
-    .cita-box{
-        width:95%;
-        padding:25px;
-    }
-
-    .cita-box h1{
-        font-size:34px;
-    }
-
-    input, select, textarea{
-        font-size:15px;
-    }
-}
