@@ -114,6 +114,12 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 .doctor-avatar {
     width: 48px; height: 48px;
     background: #E8F0E9;
+    color: #1F3326;
+    font-weight: bold;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 50%;
     flex-shrink: 0;
 }
@@ -121,12 +127,18 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 .doctor-info { flex: 1; }
 
 .doctor-nombre { font-weight: bold; color: #2C3E50; margin: 0; font-size: 15px; }
-.doctor-especialidad { color: #888; font-size: 13px; margin: 2px 0 0 0; }
+.doctor-especialidad { color: #6B9E7E; font-weight: 600; font-size: 13px; margin: 2px 0 0 0; }
 
 .btn-agendar {
     background: #1F3326; color: white; border: none;
     padding: 10px 16px; border-radius: 20px;
     font-size: 13px; cursor: pointer; font-weight: bold;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.btn-agendar:hover {
+    background: #2e4b38;
+    transform: translateY(-1px);
 }
 
 .card {
