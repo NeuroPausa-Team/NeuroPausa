@@ -1236,6 +1236,14 @@ def stripe_webhook():
         return jsonify({"error": str(e)}), 400
 
 
+@app.route("/health", methods=["GET"])
+def health_check():
+    return jsonify({
+        "status": "ok",
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
+    }), 200
+
+
 @app.route("/")
 def home():
     return "Backend funcionando"
