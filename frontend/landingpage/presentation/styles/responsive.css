@@ -61,3 +61,35 @@
         align-items: stretch;
         gap: 0.25rem;
         padding: 1.25rem var(--gutter) 1.5rem;
+        display: none;
+    }
+
+    nav.np-nav.active .np-nav-links {
+        display: flex;
+    }
+
+    .np-nav-links a {
+        padding: 0.7rem 0.25rem;
+        font-size: 1rem;
+    }
+
+    .np-nav-links a.activo::after {
+        bottom: 4px;
+        width: 40px;
+        right: auto;
+    }
+
+    .nav-auth-mobile {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        margin-top: 0.9rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    .nav-auth-mobile a {
+        text-align: center;
+        padding: 0.75rem 1.25rem;
+        border-radius: var(--radius-pill);
+        font-weight: 600;
