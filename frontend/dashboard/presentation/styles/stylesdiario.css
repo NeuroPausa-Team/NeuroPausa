@@ -52,17 +52,23 @@ body {
     transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.menu-item:hover { background: rgba(255,255,255,0.08); }
+.menu-item:hover { background: rgba(255,255,255,0.1); color: white; transform: translateX(3px); }
 .menu-item.active { background: #35513F; color: white; font-weight: bold; }
 
 .btn-logout {
-    background: none;
-    border: none;
-    color: #C9D2CB;
-    text-align: left;
-    padding: 12px 14px;
+    margin-top: 16px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    color: #ffffff;
+    text-align: center;
+    padding: 11px 14px;
     cursor: pointer;
     font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .contenido { flex: 1; padding: 40px; max-width: 700px; }
