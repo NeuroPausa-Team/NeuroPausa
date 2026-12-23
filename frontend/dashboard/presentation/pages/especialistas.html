@@ -103,9 +103,24 @@
         const contenedor = document.getElementById('filtros-especialidad');
         const frag = document.createDocumentFragment();
 
-    
+        const btnTodas = document.createElement('button');
+        btnTodas.className = `filtro-chip${especialidadActiva === '' ? ' activo' : ''}`;
+        btnTodas.textContent = 'Todas';
+        btnTodas.dataset.id = '';
+        btnTodas.onclick = () => filtrarPorEspecialidad('', btnTodas);
+        frag.appendChild(btnTodas);
 
+        (especialidades || []).forEach(e => {
+            const btn = document.createElement('button');
+            btn.className = `filtro-chip${String(especialidadActiva) === String(e.id) ? ' activo' : ''}`;
+            btn.textContent = e.nombre;
+            btn.dataset.id = e.id;
+            btn.onclick = () => filtrarPorEspecialidad(e.id, btn);
+            frag.appendChild(btn);
+        });
 
+        contenedor.replaceChildren(frag);
+    }
 
 
 
