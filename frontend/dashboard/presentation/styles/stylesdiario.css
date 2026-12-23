@@ -382,11 +382,69 @@ textarea {
 /* REGISTROS RECIENTES */
 .registro-item {
     display: flex;
-    justify-content: space-between;
-    padding: 12px 0;
+    flex-direction: column;
+    padding: 12px 10px;
+    margin: 0 -10px;
     border-bottom: 1px solid #eee;
+    border-radius: 10px;
     color: #2C3E50;
     font-size: 14px;
+    cursor: pointer;
+    transition: background 0.18s ease;
+}
+
+.registro-item:hover {
+    background: #F6F9F6;
+}
+
+.registro-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.registro-resumen {
+    flex: 1;
+    line-height: 1.4;
+}
+
+.registro-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.registro-nota-badge {
+    font-size: 11.5px;
+    color: #888;
+}
+
+.registro-nota-badge.tiene-nota {
+    color: #1F3326;
+    font-weight: 700;
+    background: #E8F0E9;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.registro-nota-detalle {
+    display: none;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #F1F5F1;
+    border-left: 3px solid #1F3326;
+    border-radius: 8px;
+    font-size: 13.5px;
+    color: #3a4a3f;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.registro-item.abierto .registro-nota-detalle {
+    display: block;
 }
 
 .registro-fecha { color: #999; }
