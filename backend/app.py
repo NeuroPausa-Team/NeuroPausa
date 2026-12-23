@@ -1155,6 +1155,8 @@ def verificar_pago():
 
         if pagado:
             session["plan_activo"] = plan
+            if getattr(checkout_session, "subscription", None):
+                session["stripe_subscription_id"] = checkout_session.subscription
             session.modified = True
 
         return jsonify({
@@ -1176,6 +1178,38 @@ def estado_suscripcion():
         "plan": session.get("plan_activo", "free"),
         "stripeConfigurado": bool(os.getenv("STRIPE_SECRET_KEY"))
     }), 200
+
+
+@app.route("/api/cancelar-suscripcion", methods=["POST"])
+def cancelar_suscripcion():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "Debes iniciar sesión para gestionar tu plan."}), 401
+
+        sub_id = session.get("stripe_subscription_id")
+        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
+
+        if sub_id and stripe_secret:
+            try:
+                import stripe
+                stripe.api_key = stripe_secret
+                stripe.Subscription.cancel(sub_id)
+            except Exception as stripe_err:
+                print("WARN al cancelar suscripción en Stripe:", str(stripe_err))
+
+        session["plan_activo"] = "free"
+        session.pop("stripe_subscription_id", None)
+        session.modified = True
+
+        return jsonify({
+            "cancelado": True,
+            "plan": "free",
+            "mensaje": "Tu suscripción Premium ha sido cancelada. Has vuelto al plan Free."
+        }), 200
+    except Exception as e:
+        print("ERROR EN /api/cancelar-suscripcion:")
+        print(traceback.format_exc())
+        return jsonify({"error": f"No se pudo cancelar el plan: {str(e)}"}), 500
 
 
 @app.route("/api/stripe-webhook", methods=["POST"])
@@ -1200,6 +1234,26 @@ def stripe_webhook():
     except Exception as e:
         print("ERROR EN /api/stripe-webhook:", str(e))
         return jsonify({"error": str(e)}), 400
+
+
+@app.route("/health", methods=["GET"])
+@app.route("/ping", methods=["GET"])
+def health_check():
+    db_ok = False
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT 1;")
+                cursor.fetchone()
+        db_ok = True
+    except Exception as e:
+        print("WARN EN /health (Supabase):", str(e))
+
+    return jsonify({
+        "status": "ok",
+        "database": "ok" if db_ok else "error",
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
+    }), 200
 
 
 @app.route("/")

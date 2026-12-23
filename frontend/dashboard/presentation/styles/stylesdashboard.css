@@ -263,6 +263,7 @@ body {
     border-radius: 10px;
     padding: 20px;
     position: relative;
+    transition: border-color 0.25s ease, background 0.25s ease;
 }
 
 .plan-card.destacado {
@@ -320,7 +321,7 @@ body {
     color: #6B9E7E;
 }
 
-.btn-plan-activo, .btn-plan-upgrade {
+.btn-plan-activo, .btn-plan-inactivo, .btn-plan-upgrade {
     width: 100%;
     padding: 10px;
     border-radius: 20px;
@@ -331,7 +332,13 @@ body {
 }
 
 .btn-plan-activo {
-    background: #eee;
+    background: #E6F4EA;
+    color: #1E6B34;
+    cursor: default;
+}
+
+.btn-plan-inactivo {
+    background: #f2f2f0;
     color: #999;
     cursor: default;
 }
@@ -350,6 +357,50 @@ body {
 
 .btn-plan-upgrade:disabled {
     opacity: 0.7;
+    cursor: wait;
+}
+
+.planes-cancelar-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #f0eee9;
+}
+
+.planes-cancelar-texto {
+    font-size: 13px;
+    color: #7a857e;
+}
+
+.btn-plan-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 15px;
+    border-radius: 20px;
+    border: 1px solid #e3dfda;
+    background: #fcfbf8;
+    color: #7c6f6a;
+    font-weight: 600;
+    font-size: 12.5px;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-plan-cancelar:hover:not(:disabled) {
+    background: #fdf2f1;
+    border-color: #e6bfbc;
+    color: #a64942;
+    box-shadow: 0 2px 8px rgba(166, 73, 66, 0.08);
+}
+
+.btn-plan-cancelar:disabled {
+    opacity: 0.6;
     cursor: wait;
 }
 
