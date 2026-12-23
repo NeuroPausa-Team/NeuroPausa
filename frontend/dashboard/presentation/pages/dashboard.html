@@ -289,9 +289,11 @@
 
     function marcarPlanActivo(plan) {
         const cards = document.querySelectorAll('.planes-grid .plan-card');
-        const botones = document.querySelectorAll('.planes-grid button');
-        if (botones.length < 3) return;
-        const [btnFree, btnMensual, btnAnual] = botones;
+        const btnFree = document.getElementById('btn-plan-free');
+        const btnMensual = document.getElementById('btn-plan-mensual');
+        const btnAnual = document.getElementById('btn-plan-anual');
+        const cancelarBar = document.getElementById('planes-cancelar-bar');
+        if (!btnFree || !btnMensual || !btnAnual) return;
 
         cards.forEach(c => c.classList.remove('destacado'));
 
@@ -309,7 +311,7 @@
             btnAnual.className = 'btn-plan-upgrade';
 
             const idx = plan === 'mensual' ? 1 : 2;
-            const activoBtn = botones[idx];
+            const activoBtn = plan === 'mensual' ? btnMensual : btnAnual;
             activoBtn.textContent = 'Plan actual ✓';
             activoBtn.disabled = true;
             activoBtn.className = 'btn-plan-activo';
