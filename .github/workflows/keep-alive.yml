@@ -12,4 +12,4 @@ jobs:
     steps:
       - name: Ping backend /health (incluye SELECT 1 en Supabase)
         run: |
-          curl --fail --silent --show-error --max-time 60 https://neuropausa-backend.onrender.com/health
+          curl --fail --silent --show-error --max-time 60 https://neuropausa-backend-v2.onrender.com/health
