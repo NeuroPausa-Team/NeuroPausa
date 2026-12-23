@@ -1534,3 +1534,69 @@ nav.np-nav.nav--hidden {
 
 .np-filter-btn:hover {
     border-color: var(--primary);
+    color: var(--primary);
+}
+
+.np-filter-btn.is-active {
+    background: var(--primary);
+    color: var(--text-inverse);
+    border-color: var(--primary);
+}
+
+.np-article-card.is-hidden {
+    display: none;
+}
+
+.np-routines-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.np-routine-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+}
+
+.np-routine-card h3 {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    margin-top: 0.85rem;
+    margin-bottom: 0.6rem;
+    color: var(--text-main);
+}
+
+.np-routine-card p {
+    font-size: 0.94rem;
+    color: var(--text-body);
+    line-height: 1.6;
+}
+
+/* FAQ asimétrico */
+.np-faq-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+}
+
+.np-faq-aside p {
+    color: var(--text-body);
+    margin: 1rem 0 1.75rem;
+    font-size: 0.96rem;
+}
+
+.np-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.faq-item {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.2rem 1.4rem;
+    transition: border-color var(--transition), box-shadow var(--transition);
