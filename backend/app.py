@@ -1117,7 +1117,6 @@ def crear_sesion_pago():
             }
 
         checkout_session = stripe.checkout.Session.create(
-            payment_method_types=["card"],
             mode="subscription",
             line_items=[line_item],
             success_url=f"{dashboard_url}?pago=exito&session_id={{CHECKOUT_SESSION_ID}}",
