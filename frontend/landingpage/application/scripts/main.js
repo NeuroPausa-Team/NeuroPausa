@@ -306,6 +306,21 @@ const btnTamanioTexto = document.getElementById("btnTamanioTexto");
         if (btnTamanioTexto) btnTamanioTexto.setAttribute("aria-pressed", String(activo));
     });
 });
+
+// Selector interactivo de estado en Funciones
+document.addEventListener("DOMContentLoaded", () => {
+    const moodButtons = document.querySelectorAll(".np-mood-btn");
+    const moodLabel = document.getElementById("moodSelectedLabel");
+    if (!moodButtons.length || !moodLabel) return;
+
+    moodButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            moodButtons.forEach(b => b.classList.remove("is-selected"));
+            btn.classList.add("is-selected");
+            moodLabel.textContent = btn.dataset.state || btn.textContent.trim();
+        });
+    });
+});
 /*FUNCION DE ANIMAR NUMEROS EN PROPOSITO:*/ 
 document.addEventListener("DOMContentLoaded", () => {
 
