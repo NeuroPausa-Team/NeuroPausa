@@ -187,19 +187,39 @@
                 ? 'Consulta virtual (online)'
                 : (c.sede ? `${c.sede}${c.direccionSede ? ' · ' + c.direccionSede : ''}` : 'Sede NeuroPausa');
 
+            const card = document.createElement('div');
+            card.className = 'cita-card';
+            card.innerHTML = `
+                <div class="cita-card-top">
+                    <div>
+                        <p class="cita-doctor">${c.doctor}</p>
+                        <p class="cita-especialidad">${c.especialidad}</p>
+                    </div>
+                    <span class="cita-estado ${estadoClase}">${estadoTexto}</span>
+                </div>
+                <div class="cita-detalles">
+                    <div class="cita-detalle-row"><strong>Fecha y hora:</strong> <span>${fechaLegible}</span></div>
+                    <div class="cita-detalle-row"><strong>Modalidad:</strong> <span class="cita-modalidad-badge">${c.modalidad}</span></div>
+                    <div class="cita-detalle-row"><strong>Lugar:</strong> <span>${ubicacion}</span></div>
+                </div>
+            `;
+            frag.appendChild(card);
+        });
+        contenedor.replaceChildren(frag);
+    }
 
+    function aplicarBootstrap(data) {
+        doctoresTodos = data.doctores || [];
+        window.sedesDisponibles = data.sedes || [];
+        renderEspecialidades(data.especialidades || []);
+        const filtrados = especialidadActiva
+            ? doctoresTodos.filter(d => String(d.idEspecialidad) === especialidadActiva)
+            : doctoresTodos;
+        renderDoctores(filtrados);
+        renderMisCitas(data.citas || []);
+    }
 
-
-
-
-
-
-
-
-
-
-    
-
+    // Patrón Stale-While-Revalidate + 1 sola petición bootstrap (antes eran 5)
     async function init() {
         try {
             const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
