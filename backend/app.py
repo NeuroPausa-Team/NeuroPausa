@@ -672,12 +672,13 @@ def diario_reciente():
                 d.IdDiario,
                 d.FechaRegistro,
                 d.CalidadSueno,
-                STRING_AGG(c.NombreSintoma, ', ') AS Sintomas
+                STRING_AGG(c.NombreSintoma, ', ') AS Sintomas,
+                d.ComentariosGenerales
             FROM DiarioSintoma d
             LEFT JOIN DetalleDiarioSintoma dd ON dd.IdDiario = d.IdDiario
             LEFT JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
             WHERE d.DNIPaciente = %s
-            GROUP BY d.IdDiario, d.FechaRegistro, d.CalidadSueno
+            GROUP BY d.IdDiario, d.FechaRegistro, d.CalidadSueno, d.ComentariosGenerales
             ORDER BY d.FechaRegistro DESC, d.IdDiario DESC
             LIMIT 5
             """,
@@ -693,7 +694,8 @@ def diario_reciente():
             registros.append({
                 "fecha": f[1].strftime("%d/%m/%Y") if f[1] else "",
                 "energia": mapa_energia.get(f[2], "Regular"),
-                "sintomas": f[3] if f[3] else "Sin síntomas registrados"
+                "sintomas": f[3] if f[3] else "Sin síntomas registrados",
+                "nota": (f[4] or "").strip()
             })
 
         return jsonify(registros), 200
@@ -1129,6 +1131,74 @@ def crear_sesion_pago():
         print("ERROR EN /api/crear-sesion-pago:")
         print(traceback.format_exc())
         return jsonify({"error": f"Error al iniciar pago con Stripe: {str(e)}"}), 500
+
+
+@app.route("/api/verificar-pago", methods=["GET"])
+def verificar_pago():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        session_id = request.args.get("session_id")
+        if not session_id:
+            return jsonify({"error": "Falta el parámetro session_id"}), 400
+
+        import stripe
+        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
+        if not stripe_secret:
+            return jsonify({"error": "STRIPE_SECRET_KEY no está configurada"}), 503
+
+        stripe.api_key = stripe_secret
+        checkout_session = stripe.checkout.Session.retrieve(session_id)
+        pagado = checkout_session.payment_status == "paid"
+        plan = (checkout_session.metadata or {}).get("plan", "mensual")
+
+        if pagado:
+            session["plan_activo"] = plan
+
+        return jsonify({
+            "pagado": pagado,
+            "plan": plan if pagado else session.get("plan_activo", "free"),
+            "estado": checkout_session.payment_status
+        }), 200
+    except Exception as e:
+        print("ERROR EN /api/verificar-pago:")
+        print(traceback.format_exc())
+        return jsonify({"error": f"No se pudo verificar el pago: {str(e)}"}), 500
+
+
+@app.route("/api/estado-suscripcion", methods=["GET"])
+def estado_suscripcion():
+    if 'user_id' not in session:
+        return jsonify({"error": "No hay sesión activa"}), 401
+    return jsonify({
+        "plan": session.get("plan_activo", "free"),
+        "stripeConfigurado": bool(os.getenv("STRIPE_SECRET_KEY"))
+    }), 200
+
+
+@app.route("/api/stripe-webhook", methods=["POST"])
+def stripe_webhook():
+    payload = request.get_data(as_text=True)
+    sig_header = request.headers.get("Stripe-Signature")
+    webhook_secret = os.getenv("STRIPE_WEBHOOK_SECRET")
+
+    try:
+        import stripe
+        if webhook_secret and sig_header:
+            event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
+        else:
+            event = request.get_json(silent=True) or {}
+
+        if event.get("type") == "checkout.session.completed":
+            data_obj = (event.get("data") or {}).get("object") or {}
+            metadata = data_obj.get("metadata") or {}
+            print(f"[Stripe Webhook] Pago completado para user_id={metadata.get('user_id')} plan={metadata.get('plan')}")
+
+        return jsonify({"recibido": True}), 200
+    except Exception as e:
+        print("ERROR EN /api/stripe-webhook:", str(e))
+        return jsonify({"error": str(e)}), 400
 
 
 @app.route("/")
