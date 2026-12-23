@@ -13,7 +13,7 @@
     <div class="menu-toggle" id="menuToggle">☰</div>
 
     <aside class="sidebar" id="sidebar">
-        <div class="logo-sidebar"><span class="dot"></span> NeuroPausa</div>
+        <div class="logo-sidebar">NeuroPausa</div>
         <nav class="menu-sidebar">
             <a href="dashboard.html" class="menu-item">Inicio</a>
             <a href="diario.html" class="menu-item">Diario</a>
@@ -45,12 +45,24 @@
 
         <div class="card">
             <label class="label-seccion">Bienestar general — últimos 7 días</label>
-            <div class="grafico-barras" id="grafico-bienestar"></div>
+            <div class="grafico-barras" id="grafico-bienestar">
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:40%;"></div><span class="barra-label">·</span></div>
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:65%;"></div><span class="barra-label">·</span></div>
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:50%;"></div><span class="barra-label">·</span></div>
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:80%;"></div><span class="barra-label">·</span></div>
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:55%;"></div><span class="barra-label">·</span></div>
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:70%;"></div><span class="barra-label">·</span></div>
+                <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:45%;"></div><span class="barra-label">·</span></div>
+            </div>
         </div>
 
         <div class="card">
             <label class="label-seccion">Síntomas registrados esta semana</label>
-            <div id="lista-sintomas-salud"></div>
+            <div id="lista-sintomas-salud">
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line" style="width:78%;"></div>
+                <div class="skeleton-line" style="width:62%;"></div>
+            </div>
         </div>
     </main>
 
