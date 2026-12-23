@@ -410,9 +410,7 @@
             const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
-                if (data.plan && data.plan !== 'free') {
-                    marcarPlanActivo(data.plan);
-                }
+                marcarPlanActivo(data.plan || 'free');
             }
         } catch (_) {}
     }
