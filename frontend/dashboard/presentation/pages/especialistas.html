@@ -13,7 +13,7 @@
     <div class="menu-toggle" id="menuToggle">☰</div>
 
     <aside class="sidebar" id="sidebar">
-        <div class="logo-sidebar"><span class="dot"></span> NeuroPausa</div>
+        <div class="logo-sidebar">NeuroPausa</div>
         <nav class="menu-sidebar">
             <a href="dashboard.html" class="menu-item">Inicio</a>
             <a href="diario.html" class="menu-item">Diario</a>
@@ -32,7 +32,12 @@
             <button class="filtro-chip activo" data-id="">Todas</button>
         </div>
 
-        <div class="doctores-grid" id="doctores-grid"></div>
+        <div class="doctores-grid" id="doctores-grid">
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+        </div>
 
         <div class="card" id="panel-agendar" style="display:none;">
             <h2 id="agendar-titulo">Agendar cita</h2>
@@ -67,6 +72,19 @@
 
             <button class="btn-primario" onclick="confirmarCita()">Confirmar cita</button>
         </div>
+
+        <section class="mis-citas-section" id="mis-citas">
+            <div class="mis-citas-header">
+                <div>
+                    <p class="paso-label">Tu agenda médica</p>
+                    <h2>Mis citas agendadas</h2>
+                </div>
+                <span class="citas-contador" id="citas-contador">0 citas</span>
+            </div>
+            <div class="citas-grid" id="lista-mis-citas">
+                <p class="sin-citas">Cargando tus citas...</p>
+            </div>
+        </section>
     </main>
 
 </div>
