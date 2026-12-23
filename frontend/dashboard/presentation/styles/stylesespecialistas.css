@@ -18,11 +18,9 @@ body { margin: 0; font-family: Arial, sans-serif; background: #EFEAE1; }
 }
 
 .logo-sidebar {
-    font-family: 'Georgia', serif; font-size: 18px; font-weight: bold;
-    margin-bottom: 40px; display: flex; align-items: center; gap: 8px;
+    font-family: 'Georgia', serif; font-size: 20px; font-weight: bold;
+    margin-bottom: 40px; display: flex; align-items: center; letter-spacing: 0.3px;
 }
-
-.dot { width: 8px; height: 8px; background: white; border-radius: 50%; }
 
 .menu-sidebar { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 
