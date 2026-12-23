@@ -1149,11 +1149,13 @@ def verificar_pago():
 
         stripe.api_key = stripe_secret
         checkout_session = stripe.checkout.Session.retrieve(session_id)
-        pagado = checkout_session.payment_status == "paid"
-        plan = (checkout_session.metadata or {}).get("plan", "mensual")
+        pagado = checkout_session.payment_status == "paid" or checkout_session.status == "complete"
+        metadata = checkout_session.metadata.to_dict() if checkout_session.metadata else {}
+        plan = metadata.get("plan", "mensual")
 
         if pagado:
             session["plan_activo"] = plan
+            session.modified = True
 
         return jsonify({
             "pagado": pagado,
