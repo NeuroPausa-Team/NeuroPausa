@@ -52,20 +52,47 @@ body {
     transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.menu-item:hover { background: rgba(255,255,255,0.08); }
+.menu-item:hover { background: rgba(255,255,255,0.1); color: white; transform: translateX(3px); }
 .menu-item.active { background: #35513F; color: white; font-weight: bold; }
 
 .btn-logout {
-    background: none;
-    border: none;
-    color: #C9D2CB;
-    text-align: left;
-    padding: 12px 14px;
+    margin-top: 16px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    color: #ffffff;
+    text-align: center;
+    padding: 11px 14px;
     cursor: pointer;
     font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
-.contenido { flex: 1; padding: 40px; max-width: 700px; }
+.btn-logout:hover {
+    background: rgba(217, 83, 79, 0.24);
+    border-color: rgba(231, 111, 107, 0.8);
+    color: #ffecec;
+    transform: translateY(-1px);
+}
+
+.btn-logout:active {
+    transform: scale(0.98);
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.contenido {
+    flex: 1;
+    padding: 40px;
+    max-width: 1000px;
+    animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 .paso-label { color: #888; font-size: 14px; margin: 0; }
 
