@@ -188,3 +188,46 @@ class SaludService:
             }
             self._cache.set(user_id, resultado_vacio)
             return resultado_vacio
+
+        # Índice hash O(1) por fecha para armar la ventana móvil de 7 días en O(7)
+        promedios_por_fecha: Dict[str, float] = {
+            str(item["fecha"]): float(item["promedio"])
+            for item in datos["dias"]
+            if item.get("fecha") is not None and item.get("promedio") is not None
+        }
+
+        bienestar_semana = self._construir_ventana_7_dias(promedios_por_fecha)
+        dias_registrados = len(promedios_por_fecha)
+        valores = list(promedios_por_fecha.values())
+
+        calidad_sueno = self._strategy.evaluar_sueno(valores)
+        energia = self._strategy.evaluar_energia(dias_registrados)
+
+        total_registros = datos["total_registros"]
+        sintomas = []
+        if total_registros > 0:
+            for item in datos["sintomas"]:
+                porcentaje = round((int(item["cantidad"]) / total_registros) * 100)
+                sintomas.append({"nombre": item["nombre"], "porcentaje": porcentaje})
+
+        resultado = {
+            "diasRegistrados": dias_registrados,
+            "calidadSueno": calidad_sueno,
+            "energia": energia,
+            "bienestarSemana": bienestar_semana,
+            "sintomas": sintomas,
+        }
+        self._cache.set(user_id, resultado)
+        return resultado
+
+    def _construir_ventana_7_dias(self, promedios_por_fecha: Dict[str, float]) -> List[Dict[str, Any]]:
+        hoy = datetime.date.today()
+        ventana = []
+        for i in range(6, -1, -1):
+            fecha = hoy - datetime.timedelta(days=i)
+            valor = promedios_por_fecha.get(fecha.isoformat(), 0.0)
+            ventana.append({
+                "dia": self.DIAS_SEMANA[fecha.weekday()],
+                "valor": round(valor, 1) if valor else 0,
+            })
+        return ventana
