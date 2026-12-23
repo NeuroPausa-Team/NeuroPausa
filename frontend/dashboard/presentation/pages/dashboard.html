@@ -298,9 +298,9 @@
         cards.forEach(c => c.classList.remove('destacado'));
 
         if (plan === 'mensual' || plan === 'anual') {
-            btnFree.textContent = 'Plan Free';
+            btnFree.textContent = 'Incluido';
             btnFree.disabled = true;
-            btnFree.className = 'btn-plan-activo';
+            btnFree.className = 'btn-plan-inactivo';
 
             btnMensual.textContent = 'Actualizar a Premium';
             btnMensual.disabled = false;
@@ -316,6 +316,7 @@
             activoBtn.disabled = true;
             activoBtn.className = 'btn-plan-activo';
             if (cards[idx]) cards[idx].classList.add('destacado');
+            if (cancelarBar) cancelarBar.style.display = 'flex';
 
             try { localStorage.setItem('np_plan_activo', plan); } catch (_) {}
         } else {
