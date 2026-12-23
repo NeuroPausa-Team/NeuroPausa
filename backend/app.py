@@ -1180,6 +1180,19 @@ def estado_suscripcion():
     }), 200
 
 
+@app.route("/api/cancelar-suscripcion", methods=["POST"])
+def cancelar_suscripcion():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "Debes iniciar sesión para gestionar tu plan."}), 401
+
+        return jsonify({"cancelado": True, "plan": "free"}), 200
+    except Exception as e:
+        print("ERROR EN /api/cancelar-suscripcion:")
+        print(traceback.format_exc())
+        return jsonify({"error": f"No se pudo cancelar el plan: {str(e)}"}), 500
+
+
 @app.route("/api/stripe-webhook", methods=["POST"])
 def stripe_webhook():
     payload = request.get_data(as_text=True)
