@@ -409,9 +409,38 @@ function validarFechaHora() {
         window.location.href = "../../../auth/presentation/pages/login.html";
     });
 
-    document.getElementById('menuToggle').addEventListener('click', () => {
-        document.getElementById('sidebar').classList.toggle('active');
-    });
+    (function setupMobileSidebar() {
+        const toggle = document.getElementById('menuToggle');
+        const sidebar = document.getElementById('sidebar');
+        if (!toggle || !sidebar) return;
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'sidebar-backdrop';
+        document.body.appendChild(backdrop);
+
+        function setOpen(open) {
+            sidebar.classList.toggle('active', open);
+            backdrop.classList.toggle('active', open);
+            toggle.classList.toggle('hidden', open);
+        }
+
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setOpen(!sidebar.classList.contains('active'));
+        });
+
+        backdrop.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(false);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+                setOpen(false);
+            }
+        });
+    })();
 
     init();
 </script>
