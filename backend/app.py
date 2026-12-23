@@ -930,6 +930,25 @@ def agendar_cita():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# MIS CITAS AGENDADAS
+# ===========================================================
+
+@app.route("/api/mis-citas", methods=["GET"])
+def mis_citas():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        citas = especialistas_service.obtener_citas_usuario(session['user_id'])
+        return jsonify(citas), 200
+
+    except Exception:
+        print("ERROR EN /api/mis-citas:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # RESUMEN PARA EL DASHBOARD (Inicio)
 # ===========================================================
@@ -985,6 +1004,31 @@ def resumen_inicio():
         )
         fila_sintoma = cursor.fetchone()
         sintoma_frecuente = fila_sintoma[0] if fila_sintoma else "Sin datos"
+
+        # Próxima cita programada
+        cursor.execute(
+            """
+            SELECT c.FechaHoraCita, c.TipoCita, d.Nombre, d.Apellidos
+            FROM Cita c
+            JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
+            WHERE c.DNIPaciente = %s
+              AND c.FechaHoraCita >= (NOW() AT TIME ZONE 'America/Lima')
+              AND COALESCE(c.Estado, 'Programada') != 'Cancelada'
+            ORDER BY c.FechaHoraCita ASC
+            LIMIT 1
+            """,
+            (dni_paciente,)
+        )
+        fila_cita = cursor.fetchone()
+        proximo_chequeo = None
+        if fila_cita and fila_cita[0]:
+            nombres_masculinos = {"jorge", "ricardo", "carlos", "luis", "miguel", "diego", "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro"}
+            prefijo = "Dr." if (fila_cita[2] or "").strip().lower() in nombres_masculinos else "Dra."
+            proximo_chequeo = {
+                "fechaHora": fila_cita[0].isoformat(),
+                "modalidad": fila_cita[1] or "Presencial",
+                "doctor": f"{prefijo} {fila_cita[2]} {fila_cita[3]}".strip()
+            }
 
         conn.close()
 
