@@ -840,14 +840,21 @@ def actualizar_perfil():
 # ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
 
+@app.route("/api/especialistas-bootstrap", methods=["GET"])
+def especialistas_bootstrap():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+        return jsonify(especialistas_service.obtener_bootstrap(session['user_id'])), 200
+    except Exception:
+        print("ERROR EN /api/especialistas-bootstrap:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
 @app.route("/api/especialidades", methods=["GET"])
 def especialidades():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT IdEspecialidad, Nombre FROM EspecialidadMedica")
-    filas = cursor.fetchall()
-    conn.close()
-    return jsonify([{"id": f[0], "nombre": f[1]} for f in filas]), 200
+    return jsonify(especialistas_service.obtener_especialidades()), 200
 
 
 # ===========================================================
