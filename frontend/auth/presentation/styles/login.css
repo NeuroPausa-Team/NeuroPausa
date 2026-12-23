@@ -88,6 +88,7 @@ body{
 
 .input-box{
     margin-bottom:16px;
+    position:relative;
 }
 
 .input-box input{
@@ -97,6 +98,51 @@ body{
     border-radius:14px;
     background:#ddd4cd;
     font-size:16px;
+}
+
+.password-box input{
+    padding-right:48px;
+}
+
+.login-form .toggle-password{
+    position:absolute;
+    top:50%;
+    right:12px;
+    transform:translateY(-50%);
+    width:34px;
+    height:34px;
+    border:none;
+    border-radius:50%;
+    background:transparent;
+    color:#526158;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    padding:0;
+    transition:color 0.2s ease, background 0.2s ease;
+}
+
+.login-form .toggle-password:hover{
+    background:rgba(8,85,31,0.1);
+    color:#08551F;
+}
+
+.login-form .toggle-password svg{
+    width:20px;
+    height:20px;
+}
+
+.login-form .toggle-password .icon-eye-off{
+    display:none;
+}
+
+.login-form .toggle-password.is-visible .icon-eye{
+    display:none;
+}
+
+.login-form .toggle-password.is-visible .icon-eye-off{
+    display:block;
 }
 
 .forgot{
@@ -113,7 +159,7 @@ body{
     text-decoration:underline;
 }
 
-.login-form button{
+.login-form button[type="submit"]{
     width:100%;
     height:50px;
     border:none;
@@ -126,11 +172,11 @@ body{
     transition:background 0.2s ease, transform 0.2s ease;
 }
 
-.login-form button:hover{
+.login-form button[type="submit"]:hover{
     background:#6bb989;
 }
 
-.login-form button:disabled{
+.login-form button[type="submit"]:disabled{
     opacity:0.7;
     cursor:not-allowed;
 }
@@ -261,7 +307,11 @@ body{
         font-size:15px;
     }
 
-    .login-form button{
+    .password-box input{
+        padding-right:46px;
+    }
+
+    .login-form button[type="submit"]{
         font-size:16px;
         height:46px;
     }

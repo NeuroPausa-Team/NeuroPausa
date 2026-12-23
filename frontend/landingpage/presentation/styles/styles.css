@@ -388,15 +388,24 @@ nav.np-nav.nav--hidden {
     font-weight: 600;
 }
 
-.np-nav-links a.activo::after {
+.np-nav-links a::after {
     content: "";
     position: absolute;
     left: 0;
     right: 0;
     bottom: -2px;
     height: 2px;
-    background-color: var(--accent-warm);
-    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent-warm), var(--primary));
+    border-radius: 999px;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.np-nav-links a:hover::after,
+.np-nav-links a:focus-visible::after,
+.np-nav-links a.activo::after {
+    transform: scaleX(1);
 }
 
 .np-nav-actions {
