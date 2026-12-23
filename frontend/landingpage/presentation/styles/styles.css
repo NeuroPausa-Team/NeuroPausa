@@ -732,3 +732,70 @@ nav.np-nav.nav--hidden {
    INICIO: BENTO GRID DE HERRAMIENTAS
    ========================================================================== */
 .np-bento-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.np-bento-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5rem;
+    box-shadow: var(--shadow-xs);
+}
+
+.np-bento-card--diario {
+    grid-column: span 5;
+}
+
+.np-bento-card--psico {
+    grid-column: span 7;
+    background: var(--bg-sky);
+    border-color: rgba(27, 59, 75, 0.08);
+}
+
+.np-bento-card--hidra {
+    grid-column: span 5;
+    background: var(--bg-sand);
+    border-color: var(--border-subtle);
+}
+
+.np-bento-card--fatiga {
+    grid-column: span 7;
+    background: var(--bg-peach);
+    border-color: rgba(162, 77, 58, 0.1);
+}
+
+.np-bento-head h3 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+    font-weight: 700;
+    color: var(--text-main);
+    margin-top: 0.85rem;
+    margin-bottom: 0.65rem;
+}
+
+.np-bento-head p {
+    font-size: 0.96rem;
+    color: var(--text-body);
+    line-height: 1.6;
+}
+
+.np-diario-preview {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    background: var(--bg-sand);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+}
+
+.np-diario-gif {
+    width: 72px;
+    height: 72px;
+    border-radius: 14px;
