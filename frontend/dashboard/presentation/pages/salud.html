@@ -122,10 +122,22 @@
     // Patrón Stale-While-Revalidate: pinta en 0 ms desde caché local y actualiza en segundo plano
     async function init() {
         try {
-            const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
-            if (!resUsuario.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
+            const cached = sessionStorage.getItem(CACHE_KEY_SALUD);
+            if (cached) {
+                renderIndicadores(JSON.parse(cached));
+            }
+        } catch (_) {}
 
+        try {
+            // Una sola petición (evita waterfall secuencial con /api/usuario-actual)
             const respuesta = await fetch(`${API_URL}/api/indicadores-salud`, { credentials: 'include' });
+            if (respuesta.status === 401) {
+                sessionStorage.removeItem(CACHE_KEY_SALUD);
+                window.location.href = "../../../auth/presentation/pages/login.html";
+                return;
+            }
+            if (!respuesta.ok) throw new Error('Error al cargar indicadores de salud');
+
             const data = await respuesta.json();
 
             document.getElementById('dias-registrados').textContent = `${data.diasRegistrados} / 7`;
