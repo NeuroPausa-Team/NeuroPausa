@@ -465,3 +465,70 @@ nav.np-nav.nav--hidden {
 /* ==========================================================================
    INICIO: PORTADA ASIMÉTRICA 50/50
    ========================================================================== */
+.np-hero {
+    padding-block: clamp(2.75rem, 6vw, 4.75rem) clamp(3.25rem, 6vw, 5rem);
+    background-color: var(--bg-ivory);
+}
+
+.np-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: center;
+    gap: clamp(2.25rem, 5vw, 4.5rem);
+}
+
+.np-hero-copy .np-heading-xl {
+    margin-top: 1.15rem;
+    margin-bottom: 1.25rem;
+}
+
+.np-hero-copy .np-lead {
+    margin-bottom: 2rem;
+}
+
+.np-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-bottom: 2.5rem;
+}
+
+.np-hero-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.np-metric-value {
+    display: block;
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.2;
+}
+
+.np-metric-label {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+/* Marco editorial para imagen Hero */
+.np-hero-visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.np-visual-frame {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    width: 100%;
+}
