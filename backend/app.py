@@ -15,6 +15,20 @@ from sib_api_v3_sdk.rest import ApiException
 
 sys.path.append(os.path.dirname(__file__))
 from database.conexion import get_connection
+from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
+from services.especialistas_service import EspecialistasRepository, EspecialistasService
+
+salud_service = SaludService(
+    repository=SaludRepository(get_connection),
+    strategy=EvaluadorSaludEstandar(),
+    cache=TTLCache(ttl_seconds=60),
+)
+
+especialistas_service = EspecialistasService(
+    repository=EspecialistasRepository(get_connection),
+    cache_catalogo=TTLCache(ttl_seconds=300),
+    cache_citas=TTLCache(ttl_seconds=60),
+)
 
 from dotenv import load_dotenv
 
@@ -622,6 +636,7 @@ def registrar_diario():
 
         conn.commit()
         conn.close()
+        salud_service.invalidar_cache(session['user_id'])
 
         return jsonify({"mensaje": "Registro guardado correctamente"}), 201
 
