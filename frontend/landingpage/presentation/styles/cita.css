@@ -105,3 +105,39 @@ body {
 
 .cita-field label {
     display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.35rem;
+}
+
+.cita-field input,
+.cita-field select,
+.cita-field textarea {
+    width: 100%;
+    padding: 0.82rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-ivory);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cita-field input:focus,
+.cita-field select:focus,
+.cita-field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--bg-surface);
+}
+
+.cita-field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.cita-submit {
+    margin-top: 0.5rem;
+    height: 50px;
