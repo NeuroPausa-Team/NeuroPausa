@@ -713,106 +713,8 @@ def indicadores_salud():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        paciente_row = cursor.fetchone()
-        if not paciente_row:
-            conn.close()
-            return jsonify({
-                "diasRegistrados": 0,
-                "calidadSueno": "Sin datos",
-                "energia": "Sin datos",
-                "bienestarSemana": [],
-                "sintomas": []
-            }), 200
-        dni_paciente = paciente_row[0]
-
-        # --- Promedio por día (últimos 7 días) ---
-        cursor.execute(
-            """
-            SELECT FechaRegistro::date AS Fecha, AVG(CAST(CalidadSueno AS FLOAT)) AS Promedio
-            FROM DiarioSintoma
-            WHERE DNIPaciente = %s AND FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
-            GROUP BY FechaRegistro::date
-            """,
-            (dni_paciente,)
-        )
-        filas_dias = cursor.fetchall()
-        promedios_por_fecha = {f[0]: f[1] for f in filas_dias}
-
-        # Construir los últimos 7 días con etiqueta Lun/Mar/...
-        import datetime
-        dias_semana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-        hoy = datetime.date.today()
-        bienestar_semana = []
-        for i in range(6, -1, -1):
-            fecha = hoy - datetime.timedelta(days=i)
-            valor = promedios_por_fecha.get(fecha, 0)
-            bienestar_semana.append({
-                "dia": dias_semana[fecha.weekday()],
-                "valor": round(valor, 1) if valor else 0
-            })
-
-        dias_registrados = len(promedios_por_fecha)
-
-        # --- Calidad de sueño promedio (últimos 7 días) ---
-        valores = [v for v in promedios_por_fecha.values() if v]
-        if valores:
-            promedio_general = sum(valores) / len(valores)
-            if promedio_general < 2:
-                calidad_sueno = "Baja"
-            elif promedio_general < 4:
-                calidad_sueno = "Media"
-            else:
-                calidad_sueno = "Alta"
-        else:
-            calidad_sueno = "Sin datos"
-
-        # --- Nivel de energía (heurística simple según consistencia) ---
-        energia = "Estable" if dias_registrados >= 4 else "Variable"
-
-        # --- Síntomas más frecuentes (últimos 7 días) ---
-        cursor.execute(
-            """
-            SELECT c.NombreSintoma, COUNT(DISTINCT dd.IdDiario) AS Cantidad
-            FROM DetalleDiarioSintoma dd
-            JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
-            JOIN DiarioSintoma d ON d.IdDiario = dd.IdDiario
-            WHERE d.DNIPaciente = %s AND d.FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
-            GROUP BY c.NombreSintoma
-            ORDER BY Cantidad DESC
-            LIMIT 1
-            """,
-            (dni_paciente,)
-        )
-        filas_sintomas = cursor.fetchall()
-
-        cursor.execute(
-            """
-            SELECT COUNT(DISTINCT IdDiario) FROM DiarioSintoma
-            WHERE DNIPaciente = %s AND FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
-            """,
-            (dni_paciente,)
-        )
-        total_registros = cursor.fetchone()[0] or 0
-
-        conn.close()
-
-        sintomas = []
-        if total_registros > 0:
-            for f in filas_sintomas:
-                porcentaje = round((f[1] / total_registros) * 100)
-                sintomas.append({"nombre": f[0], "porcentaje": porcentaje})
-
-        return jsonify({
-            "diasRegistrados": dias_registrados,
-            "calidadSueno": calidad_sueno,
-            "energia": energia,
-            "bienestarSemana": bienestar_semana,
-            "sintomas": sintomas
-        }), 200
+        resultado = salud_service.obtener_indicadores(session['user_id'])
+        return jsonify(resultado), 200
 
     except Exception:
         print("ERROR EN /api/indicadores-salud:")
@@ -935,7 +837,7 @@ def actualizar_perfil():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 # ===========================================================
-# ESPECIALIDADES
+# ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
 
 @app.route("/api/especialidades", methods=["GET"])
