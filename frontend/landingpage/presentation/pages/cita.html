@@ -85,3 +85,46 @@
                         <label for="citaEmail">Correo electrónico</label>
                         <input id="citaEmail" type="email" placeholder="tucorreo@ejemplo.com" required>
                     </div>
+                    <div class="cita-field">
+                        <label for="citaTel">Teléfono</label>
+                        <input id="citaTel" type="tel" placeholder="+51 999 999 999" required>
+                    </div>
+                </div>
+
+                <div class="cita-row">
+                    <div class="cita-field">
+                        <label for="citaTipo">Modalidad de cita</label>
+                        <select id="citaTipo" required>
+                            <option value="">Selecciona una modalidad</option>
+                            <option>Virtual</option>
+                            <option>Presencial</option>
+                        </select>
+                    </div>
+                    <div class="cita-field">
+                        <label for="citaSede">Sede (si es presencial)</label>
+                        <select id="citaSede">
+                            <option value="">Selecciona sede en Lima</option>
+                            <option>San Isidro</option>
+                            <option>Miraflores</option>
+                            <option>Surco</option>
+                            <option>Los Olivos</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="cita-field">
+                    <label for="citaDir">Dirección (opcional)</label>
+                    <input id="citaDir" type="text" placeholder="Distrito o referencia">
+                </div>
+
+                <div class="cita-row">
+                    <div class="cita-field">
+                        <label for="citaFecha">Fecha preferida</label>
+                        <input id="citaFecha" type="date">
+                    </div>
+                    <div class="cita-field">
+                        <label for="citaHora">Hora preferida</label>
+                        <input id="citaHora" type="time">
+                    </div>
+                </div>
+
