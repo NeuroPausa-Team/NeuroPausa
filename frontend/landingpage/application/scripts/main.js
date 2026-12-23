@@ -222,6 +222,18 @@ const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector("nav");
 
 if (menuToggle && nav) {
+    // Asegurar botones de Iniciar sesión y Registrarse en el menú hamburguesa en todas las páginas de la landing
+    const navList = nav.querySelector("ul");
+    if (navList && !navList.querySelector(".nav-auth-mobile")) {
+        const authLi = document.createElement("li");
+        authLi.className = "nav-auth-mobile";
+        authLi.innerHTML = `
+            <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+            <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Registrarse</a>
+        `;
+        navList.appendChild(authLi);
+    }
+
     menuToggle.addEventListener("click", () => {
         const abierto = nav.classList.toggle("active");
         menuToggle.setAttribute("aria-expanded", String(abierto));
@@ -318,6 +330,26 @@ document.addEventListener("DOMContentLoaded", () => {
             moodButtons.forEach(b => b.classList.remove("is-selected"));
             btn.classList.add("is-selected");
             moodLabel.textContent = btn.dataset.state || btn.textContent.trim();
+        });
+    });
+});
+
+// Filtro de categorías en Recursos
+document.addEventListener("DOMContentLoaded", () => {
+    const filterButtons = document.querySelectorAll(".np-filter-btn");
+    const cards = document.querySelectorAll("#recursosGrid .np-article-card");
+    if (!filterButtons.length || !cards.length) return;
+
+    filterButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            const filter = btn.dataset.filter;
+            filterButtons.forEach(b => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+
+            cards.forEach(card => {
+                const match = filter === "all" || card.dataset.category === filter;
+                card.classList.toggle("is-hidden", !match);
+            });
         });
     });
 });
