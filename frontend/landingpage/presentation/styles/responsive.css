@@ -124,3 +124,35 @@
     .np-values-grid,
     .np-feature-chips,
     .modal-features {
+        grid-template-columns: 1fr;
+    }
+
+    .np-hero-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    .np-metric-value {
+        font-size: 1.2rem;
+    }
+
+    .np-metric-label {
+        font-size: 0.76rem;
+    }
+
+    .np-diario-preview,
+    .np-tool-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .np-hero-actions .np-btn,
+    .np-app-actions .np-btn {
+        width: 100%;
+    }
+
+    .np-footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
