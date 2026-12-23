@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../styles/stylesdashboard.css">
 </head>
 <body>
+<div id="dashboard-top-loader" class="dashboard-top-loader" aria-hidden="true"></div>
 
 <div class="dashboard-container">
 
@@ -31,21 +32,21 @@
     <!-- CONTENIDO PRINCIPAL -->
     <main class="contenido">
         <p class="saludo-chico">Hola de nuevo</p>
-        <h1 id="nombre-usuario">Bienvenida...</h1>
+        <h1 id="nombre-usuario"><span class="skeleton skeleton-title" aria-label="Cargando nombre"></span></h1>
 
         <div class="tarjetas-resumen">
             <div class="tarjeta">
                 <p class="tarjeta-label">Racha de registro</p>
-                <p class="tarjeta-valor">-- días</p>
+                <p class="tarjeta-valor" id="valor-racha"><span class="skeleton skeleton-kpi"></span></p>
             </div>
             <div class="tarjeta">
                 <p class="tarjeta-label">Síntoma más frecuente</p>
-                <p class="tarjeta-valor">--</p>
+                <p class="tarjeta-valor" id="valor-sintoma"><span class="skeleton skeleton-kpi skeleton-kpi--wide"></span></p>
             </div>
             <a href="especialistas.html#mis-citas" class="tarjeta tarjeta-link">
                 <p class="tarjeta-label">Próximo chequeo</p>
-                <p class="tarjeta-valor" id="proximo-chequeo-valor">--</p>
-                <p class="tarjeta-subdetalle" id="proximo-chequeo-detalle"></p>
+                <p class="tarjeta-valor" id="proximo-chequeo-valor"><span class="skeleton skeleton-kpi skeleton-kpi--wide"></span></p>
+                <p class="tarjeta-subdetalle" id="proximo-chequeo-detalle"><span class="skeleton skeleton-sub"></span></p>
             </a>
         </div>
 
@@ -73,7 +74,26 @@
                 <a href="especialistas.html#mis-citas" class="ver-mas-link">Ver agenda completa →</a>
             </div>
             <div id="dashboard-lista-citas" class="dashboard-citas-lista">
-                <p class="sin-citas-dash">Cargando tus citas...</p>
+                <div class="skeleton-cita-item" aria-hidden="true">
+                    <div class="skeleton-cita-col">
+                        <span class="skeleton skeleton-line skeleton-line--md"></span>
+                        <span class="skeleton skeleton-line skeleton-line--sm"></span>
+                    </div>
+                    <div class="skeleton-cita-col skeleton-cita-col--right">
+                        <span class="skeleton skeleton-line skeleton-line--xs"></span>
+                        <span class="skeleton skeleton-pill"></span>
+                    </div>
+                </div>
+                <div class="skeleton-cita-item" aria-hidden="true">
+                    <div class="skeleton-cita-col">
+                        <span class="skeleton skeleton-line skeleton-line--lg"></span>
+                        <span class="skeleton skeleton-line skeleton-line--sm"></span>
+                    </div>
+                    <div class="skeleton-cita-col skeleton-cita-col--right">
+                        <span class="skeleton skeleton-line skeleton-line--xs"></span>
+                        <span class="skeleton skeleton-pill"></span>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -117,10 +137,10 @@
         </div>
 
         <div id="pago-banner" class="pago-banner" style="display:none;"></div>
-        <div class="planes-box">
+        <div id="planes-box" class="planes-box planes-cargando">
     <p class="planes-titulo">Elige tu plan</p>
     <div class="planes-grid">
-        <div class="plan-card destacado">
+        <div class="plan-card">
             <p class="plan-nombre">Free</p>
             <p class="plan-precio">S/ 0</p>
             <ul class="plan-beneficios">
@@ -128,7 +148,7 @@
                 <li>Indicadores de salud</li>
                 <li>Agendar citas</li>
             </ul>
-            <button id="btn-plan-free" class="btn-plan-activo" disabled>Plan actual ✓</button>
+            <button id="btn-plan-free" class="btn-plan-inactivo" disabled>Verificando plan...</button>
         </div>
         <div class="plan-card">
             <span class="plan-badge">Popular</span>
@@ -180,7 +200,9 @@
             }
 
             const data = await respuesta.json();
-            document.getElementById('nombre-usuario').textContent = `Bienvenida, ${data.nombre}`;
+            const h1Usuario = document.getElementById('nombre-usuario');
+            h1Usuario.textContent = `Bienvenida, ${data.nombre}`;
+            h1Usuario.classList.add('fade-in-data');
 
         } catch (error) {
             console.error("Error al cargar usuario:", error);
@@ -189,16 +211,18 @@
     }
 
     async function cargarResumen() {
+        const valorRacha = document.getElementById('valor-racha');
+        const valorSintoma = document.getElementById('valor-sintoma');
+        const valorChequeo = document.getElementById('proximo-chequeo-valor');
+        const detalleChequeo = document.getElementById('proximo-chequeo-detalle');
         try {
             const respuesta = await fetch(`${API_URL}/api/resumen-inicio`, { credentials: 'include' });
             const data = await respuesta.json();
 
             const diasTexto = data.racha === 1 ? 'día' : 'días';
-            document.querySelectorAll('.tarjeta-valor')[0].textContent = `${data.racha} ${diasTexto}`;
-            document.querySelectorAll('.tarjeta-valor')[1].textContent = data.sintomaFrecuente;
+            valorRacha.textContent = `${data.racha} ${diasTexto}`;
+            valorSintoma.textContent = data.sintomaFrecuente;
 
-            const valorChequeo = document.getElementById('proximo-chequeo-valor');
-            const detalleChequeo = document.getElementById('proximo-chequeo-detalle');
             if (data.proximoChequeo && data.proximoChequeo.fechaHora) {
                 const fechaObj = new Date(data.proximoChequeo.fechaHora);
                 valorChequeo.textContent = fechaObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -207,8 +231,13 @@
                 valorChequeo.textContent = 'Sin citas';
                 detalleChequeo.textContent = 'Agenda con una especialista';
             }
+            [valorRacha, valorSintoma, valorChequeo, detalleChequeo].forEach(el => el.classList.add('fade-in-data'));
         } catch (error) {
             console.error("Error al cargar resumen:", error);
+            valorRacha.textContent = '0 días';
+            valorSintoma.textContent = 'Sin datos';
+            valorChequeo.textContent = 'Sin citas';
+            detalleChequeo.textContent = '';
         }
     }
 
@@ -233,7 +262,7 @@
                 const lugar = c.modalidad === 'Virtual' ? 'Virtual (online)' : (c.sede || 'Presencial');
 
                 const item = document.createElement('div');
-                item.className = 'dash-cita-item';
+                item.className = 'dash-cita-item fade-in-data';
                 item.innerHTML = `
                     <div class="dash-cita-info">
                         <strong>${c.doctor}</strong>
@@ -288,6 +317,8 @@
     }
 
     function marcarPlanActivo(plan, fechaFin = null, diasRestantes = 0) {
+        const planesBox = document.getElementById('planes-box');
+        if (planesBox) planesBox.classList.remove('planes-cargando');
         const cards = document.querySelectorAll('.planes-grid .plan-card');
         const btnFree = document.getElementById('btn-plan-free');
         const btnMensual = document.getElementById('btn-plan-mensual');
@@ -413,11 +444,13 @@
             if (res.ok) {
                 const data = await res.json();
                 marcarPlanActivo(data.plan || 'free', data.fechaFin, data.diasRestantes);
+            } else {
+                marcarPlanActivo('free');
             }
-        } catch (_) {}
+        } catch (_) {
+            marcarPlanActivo('free');
+        }
     }
-
-    verificarEstadoSuscripcion();
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
         try {
@@ -436,9 +469,21 @@
         document.getElementById('sidebar').classList.toggle('active');
     });
 
-    cargarUsuario();
-    cargarResumen();
-    cargarCitasDashboard();
+    async function inicializarDashboard() {
+        const topLoader = document.getElementById('dashboard-top-loader');
+        await Promise.allSettled([
+            cargarUsuario(),
+            cargarResumen(),
+            cargarCitasDashboard(),
+            verificarEstadoSuscripcion()
+        ]);
+        if (topLoader) {
+            topLoader.classList.add('is-done');
+            setTimeout(() => topLoader.remove(), 450);
+        }
+    }
+
+    inicializarDashboard();
 </script>
 
 </body>
