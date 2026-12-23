@@ -42,3 +42,46 @@
         </ul>
 
         <div class="np-nav-actions">
+            <a href="../../../auth/presentation/pages/login.html" class="np-btn np-btn--outline np-btn--sm">Iniciar sesión</a>
+            <a href="index.html" class="np-btn np-btn--soft np-btn--sm">Volver al inicio</a>
+        </div>
+
+        <button type="button" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    </div>
+</nav>
+
+<main id="contenido-principal" class="cita-page-main">
+    <div class="cita-grid">
+        <div class="cita-aside">
+            <span class="np-pill np-pill--blush">Consulta confidencial</span>
+            <h1>Agendar cita</h1>
+            <p>Reserva una consulta con nuestros especialistas en un espacio seguro, tranquilo y enfocado en tu bienestar.</p>
+
+            <div class="cita-info-box">
+                <h2>¿Qué incluye tu consulta?</h2>
+                <ul>
+                    <li>• Duración aproximada de 30 a 45 minutos.</li>
+                    <li>• Atención en ginecología, psicología, nutrición o endocrinología.</li>
+                    <li>• Modalidad <strong>Presencial</strong> (Lima) o <strong>Virtual</strong> desde casa.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="cita-box">
+            <form class="cita-form" id="formCita" onsubmit="event.preventDefault(); document.getElementById('citaOk').style.display='block'; this.reset();">
+                <div class="cita-row">
+                    <div class="cita-field">
+                        <label for="citaNombre">Nombre completo</label>
+                        <input id="citaNombre" type="text" placeholder="Tu nombre y apellido" required>
+                    </div>
+                    <div class="cita-field">
+                        <label for="citaEdad">Edad</label>
+                        <input id="citaEdad" type="number" min="18" max="100" placeholder="Ej. 46" required>
+                    </div>
+                </div>
+
+                <div class="cita-row">
+                    <div class="cita-field">
+                        <label for="citaEmail">Correo electrónico</label>
+                        <input id="citaEmail" type="email" placeholder="tucorreo@ejemplo.com" required>
+                    </div>
