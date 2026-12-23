@@ -141,3 +141,39 @@ body {
 .cita-submit {
     margin-top: 0.5rem;
     height: 50px;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #FBF9F6;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.25s ease, transform 0.25s ease;
+}
+
+.cita-submit:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+.cita-confirm-msg {
+    display: none;
+    background: var(--bg-sky);
+    color: var(--primary);
+    padding: 0.9rem 1.1rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+@media (max-width: 860px) {
+    .cita-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .cita-row {
+        grid-template-columns: 1fr;
+    }
+}
