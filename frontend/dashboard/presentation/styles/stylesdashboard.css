@@ -638,3 +638,152 @@ body {
 @media (max-width: 768px) {
     .planes-grid { flex-direction: column; }
 }
+
+/* ===========================================================
+   EFECTOS DE CARGA PROFESIONAL (SKELETON SHIMMER + TOP BAR)
+   =========================================================== */
+
+.dashboard-top-loader {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 9999;
+    overflow: hidden;
+    background: rgba(107, 158, 126, 0.16);
+    transition: opacity 0.35s ease;
+}
+
+.dashboard-top-loader::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -40%;
+    width: 45%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #6B9E7E, #1F3326, transparent);
+    animation: topLoaderSlide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.dashboard-top-loader.is-done {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@keyframes topLoaderSlide {
+    0% { left: -45%; }
+    100% { left: 105%; }
+}
+
+.skeleton {
+    display: inline-block;
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #ebe9e2 25%, #f6f5f0 50%, #ebe9e2 75%);
+    background-size: 200% 100%;
+    animation: skeletonShimmer 1.4s ease-in-out infinite;
+    vertical-align: middle;
+}
+
+.skeleton-title {
+    width: 260px;
+    max-width: 75%;
+    height: 30px;
+    border-radius: 10px;
+}
+
+.skeleton-kpi {
+    width: 96px;
+    height: 26px;
+    border-radius: 8px;
+}
+
+.skeleton-kpi--wide {
+    width: 145px;
+    max-width: 85%;
+}
+
+.skeleton-sub {
+    width: 120px;
+    height: 12px;
+    border-radius: 6px;
+    margin-top: 2px;
+}
+
+.skeleton-cita-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 16px;
+    border-radius: 12px;
+    background: #FCFBF8;
+    border: 1px solid #eceae4;
+    border-left: 4px solid #dce5de;
+}
+
+.skeleton-cita-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.skeleton-cita-col--right {
+    align-items: flex-end;
+}
+
+.skeleton-line {
+    height: 13px;
+    border-radius: 6px;
+}
+
+.skeleton-line--lg { width: 195px; max-width: 55vw; }
+.skeleton-line--md { width: 165px; max-width: 50vw; }
+.skeleton-line--sm { width: 130px; max-width: 40vw; height: 11px; }
+.skeleton-line--xs { width: 110px; height: 12px; }
+
+.skeleton-pill {
+    width: 82px;
+    height: 20px;
+    border-radius: 20px;
+}
+
+.planes-box.planes-cargando .plan-card button {
+    background: linear-gradient(90deg, #ebe9e2 25%, #f6f5f0 50%, #ebe9e2 75%);
+    background-size: 200% 100%;
+    animation: skeletonShimmer 1.4s ease-in-out infinite;
+    color: transparent;
+    pointer-events: none;
+}
+
+@keyframes skeletonShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.fade-in-data {
+    animation: fadeInData 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fadeInData {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton,
+    .dashboard-top-loader::after,
+    .planes-box.planes-cargando .plan-card button,
+    .fade-in-data {
+        animation: none;
+    }
+}
