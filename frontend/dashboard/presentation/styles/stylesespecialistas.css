@@ -233,4 +233,84 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 
 @media (max-width: 768px) {
     .fecha-hora-grid { flex-direction: column; }
+    .citas-grid { grid-template-columns: 1fr; }
+}
+
+/* MIS CITAS AGENDADAS */
+.mis-citas-section {
+    margin-top: 32px;
+}
+
+.mis-citas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 16px;
+    gap: 12px;
+}
+
+.mis-citas-header h2 {
+    margin: 4px 0 0 0;
+}
+
+.citas-contador {
+    background: #E8F0E9;
+    color: #1F3326;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.citas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.cita-card {
+    background: white;
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    border-left: 4px solid #1F3326;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cita-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.cita-doctor {
+    margin: 0;
+    font-weight: bold;
+    color: #2C3E50;
+    font-size: 16px;
+}
+
+.cita-especialidad {
+    margin: 3px 0 0 0;
+    color: #6B9E7E;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.cita-estado {
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+}
+
+.cita-estado.estado-confirmada {
+    background: #E6F4EA;
+    color: #1E6B34;
+}
+
 }
