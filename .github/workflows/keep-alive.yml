@@ -1,6 +1,9 @@
 name: Keep Alive (Backend & Supabase)
 
 on:
+  schedule:
+    # Ejecuta cada 3 días a las 12:00 UTC para evitar que Supabase Free Tier se pause
+    - cron: '0 12 */3 * *'
   workflow_dispatch:
 
 jobs:
@@ -9,4 +12,4 @@ jobs:
     steps:
       - name: Ping backend /health (incluye SELECT 1 en Supabase)
         run: |
-          curl --fail --silent --show-error https://neuropausa-backend.onrender.com/health
+          curl --fail --silent --show-error --max-time 60 https://neuropausa-backend.onrender.com/health
