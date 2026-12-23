@@ -245,57 +245,24 @@
         }
     }
 
-    async function cargarEspecialidades() {
-        const respuesta = await fetch(`${API_URL}/api/especialidades`, { credentials: 'include' });
-        const especialidades = await respuesta.json();
-
-        const contenedor = document.getElementById('filtros-especialidad');
-        especialidades.forEach(e => {
-            const btn = document.createElement('button');
-            btn.className = 'filtro-chip';
-            btn.textContent = e.nombre;
-            btn.dataset.id = e.id;
-            btn.onclick = () => filtrarPorEspecialidad(e.id, btn);
-            contenedor.appendChild(btn);
-        });
-
-        contenedor.querySelector('.filtro-chip').onclick = () => filtrarPorEspecialidad('', contenedor.querySelector('.filtro-chip'));
-    }
-
-    function filtrarPorEspecialidad(id, btnClickeado) {
-        document.querySelectorAll('.filtro-chip').forEach(b => b.classList.remove('activo'));
-        btnClickeado.classList.add('activo');
-        cargarDoctores(id);
-    }
-
-    async function cargarDoctores(idEspecialidad = '') {
-        const url = idEspecialidad ? `${API_URL}/api/especialistas?especialidad=${idEspecialidad}` : `${API_URL}/api/especialistas`;
-        const respuesta = await fetch(url, { credentials: 'include' });
-        const doctores = await respuesta.json();
-
-        const grid = document.getElementById('doctores-grid');
-        grid.innerHTML = '';
-
-        doctores.forEach(d => {
-            const card = document.createElement('div');
-            card.className = 'doctor-card';
-            card.innerHTML = `
-            <div class="doctor-avatar"></div>
-            <div class="doctor-info">
-            <p class="doctor-nombre">${d.nombre}</p>
-            <p class="doctor-especialidad">${d.especialidad}</p>
-            ${d.centroAfiliado ? `<p class="doctor-centro">También atiende en ${d.centroAfiliado}</p>` : ''}
-            </div>
-            <button class="btn-agendar">Agendar cita</button>
-        `;
-        card.querySelector('.btn-agendar').onclick = () => abrirPanelAgendar(d);
-        grid.appendChild(card);
-        });
-    }
-
-    async function cargarSedes() {
-        const respuesta = await fetch(`${API_URL}/api/sedes`, { credentials: 'include' });
-        window.sedesDisponibles = await respuesta.json();
+    async function cargarMisCitas() {
+        try {
+            const respuesta = await fetch(`${API_URL}/api/mis-citas`, { credentials: 'include' });
+            if (!respuesta.ok) throw new Error('Error al cargar citas');
+            const citas = await respuesta.json();
+            renderMisCitas(citas);
+            // Actualizar también la caché local
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY_ESP);
+                if (cached) {
+                    const obj = JSON.parse(cached);
+                    obj.citas = citas;
+                    sessionStorage.setItem(CACHE_KEY_ESP, JSON.stringify(obj));
+                }
+            } catch (_) {}
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     function abrirPanelAgendar(doctor) {
@@ -347,7 +314,7 @@ function validarFechaHora() {
         return null;
     }
 
-    return fechaHoraElegida.toISOString();
+    return `${fechaStr}T${horaStr}:00`;
 }
 
     function seleccionarModalidad(btn) {
@@ -423,8 +390,9 @@ function validarFechaHora() {
 
         if (respuesta.ok) {
             const fechaLegible = new Date(fechaHoraISO).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
-            exitoMsg.textContent = `Cita confirmada para ${fechaLegible}. Modalidad ${modalidadSeleccionada}.`;
+            exitoMsg.textContent = `Cita confirmada con ${doctorSeleccionado.nombre} para ${fechaLegible}. Modalidad ${modalidadSeleccionada}.`;
             exitoMsg.style.display = 'block';
+            await cargarMisCitas();
         } else {
             errorMsg.textContent = data.error || "Error al agendar la cita";
             errorMsg.style.display = 'block';
