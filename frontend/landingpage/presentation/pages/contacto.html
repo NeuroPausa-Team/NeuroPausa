@@ -78,3 +78,42 @@
                 <div class="info-legal-card">
                     <span class="np-pill np-pill--peach">Sedes presenciales</span>
                     <h3>Clínicas aliadas en Lima</h3>
+                    <p>
+                        • <strong>Miraflores:</strong> Av. Larco 345<br>
+                        • <strong>San Isidro:</strong> Av. Javier Prado 1120<br>
+                        • <strong>Surco:</strong> Av. Caminos del Inca 220
+                    </p>
+                </div>
+            </div>
+
+            <div class="contacto-form-card">
+                <h3>Envíanos un mensaje</h3>
+                <p>Completa tus datos y nos pondremos en contacto contigo.</p>
+
+                <form class="np-form" id="form-contacto-directo" onsubmit="event.preventDefault(); document.getElementById('msg-contacto-ok').style.display='block'; this.reset();">
+                    <div class="np-field">
+                        <label for="contactoNombre">Nombre completo</label>
+                        <input id="contactoNombre" type="text" placeholder="Tu nombre" required>
+                    </div>
+
+                    <div class="np-field">
+                        <label for="contactoEmail">Correo electrónico</label>
+                        <input id="contactoEmail" type="email" placeholder="tucorreo@ejemplo.com" required>
+                    </div>
+
+                    <div class="np-field">
+                        <label for="contactoMotivo">Motivo de tu consulta</label>
+                        <select id="contactoMotivo" required>
+                            <option value="">Selecciona una opción</option>
+                            <option>Orientación sobre el uso de NeuroPausa</option>
+                            <option>Consulta sobre citas y especialistas</option>
+                            <option>Sugerencia o comentario</option>
+                            <option>Soporte técnico con mi cuenta</option>
+                        </select>
+                    </div>
+
+                    <div class="np-field">
+                        <label for="contactoMensaje">Mensaje</label>
+                        <textarea id="contactoMensaje" rows="4" placeholder="Cuéntanos cómo podemos ayudarte..." required></textarea>
+                    </div>
+
