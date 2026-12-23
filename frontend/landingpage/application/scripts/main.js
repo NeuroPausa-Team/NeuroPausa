@@ -485,7 +485,7 @@ if (formularioOnboarding) {
         };
 
         try {
-            const respuesta = await fetch(`${(window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend.onrender.com'}/api/completar-onboarding`, {
+            const respuesta = await fetch(`${(window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com'}/api/completar-onboarding`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
