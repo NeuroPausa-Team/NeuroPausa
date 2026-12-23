@@ -903,13 +903,16 @@ def agendar_cita():
             conn.close()
             return jsonify({"error": "Formato de fecha inválido"}), 400
 
-        if fecha_hora_dt.replace(tzinfo=None) <= dt.utcnow():
+        # Normalizar siempre a hora local de Perú (UTC-5) sin tzinfo para TIMESTAMP WITHOUT TIME ZONE
+        if fecha_hora_dt.tzinfo is not None:
+            fecha_hora_local = fecha_hora_dt.astimezone(tz_peru).replace(tzinfo=None)
+        else:
+            fecha_hora_local = fecha_hora_dt
+
+        ahora_peru = dt.now(tz_peru).replace(tzinfo=None)
+        if fecha_hora_local <= ahora_peru:
             conn.close()
             return jsonify({"error": "No puedes agendar una cita en el pasado"}), 400
-
-
-
-
 
         cursor.execute(
             """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
