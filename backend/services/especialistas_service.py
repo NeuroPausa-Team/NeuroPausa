@@ -155,3 +155,44 @@ class EspecialistasService:
         self._cache_catalogo = cache_catalogo or TTLCache(ttl_seconds=300)
         self._cache_citas = cache_citas or TTLCache(ttl_seconds=60)
 
+    def obtener_catalogo(self) -> Dict[str, List[Dict[str, Any]]]:
+        cached = self._cache_catalogo.get(self.CATALOGO_KEY)
+        if cached is not None:
+            return cached
+        catalogo = self._repo.obtener_catalogo_completo()
+        self._cache_catalogo.set(self.CATALOGO_KEY, catalogo)
+        return catalogo
+
+    def obtener_especialidades(self) -> List[Dict[str, Any]]:
+        return self.obtener_catalogo()["especialidades"]
+
+    def obtener_doctores(self, id_especialidad: Optional[str] = None) -> List[Dict[str, Any]]:
+        doctores = self.obtener_catalogo()["doctores"]
+        if not id_especialidad:
+            return doctores
+        return [d for d in doctores if str(d.get("idEspecialidad")) == str(id_especialidad)]
+
+    def obtener_sedes(self) -> List[Dict[str, Any]]:
+        return self.obtener_catalogo()["sedes"]
+
+    def obtener_citas_usuario(self, user_id: int) -> List[Dict[str, Any]]:
+        cached = self._cache_citas.get(user_id)
+        if cached is not None:
+            return cached
+        citas = self._repo.obtener_citas_usuario(user_id)
+        self._cache_citas.set(user_id, citas)
+        return citas
+
+    def invalidar_citas_usuario(self, user_id: int) -> None:
+        self._cache_citas.invalidate(user_id)
+
+    def obtener_bootstrap(self, user_id: int) -> Dict[str, Any]:
+        """Devuelve todo lo necesario para Especialistas en una sola respuesta."""
+        catalogo = self.obtener_catalogo()
+        citas = self.obtener_citas_usuario(user_id)
+        return {
+            "especialidades": catalogo["especialidades"],
+            "doctores": catalogo["doctores"],
+            "sedes": catalogo["sedes"],
+            "citas": citas,
+        }
