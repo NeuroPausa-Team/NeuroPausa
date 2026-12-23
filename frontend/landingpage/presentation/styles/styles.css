@@ -1801,3 +1801,69 @@ nav.np-nav.nav--hidden {
    ========================================================================== */
 .modal {
     display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 37, 44, 0.55);
+    backdrop-filter: blur(4px);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.modal-content {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 2.25rem;
+    max-width: 520px;
+    width: 100%;
+    position: relative;
+    box-shadow: var(--shadow-md);
+}
+
+.close-modal {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    font-size: 1.65rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-content h2 {
+    font-family: var(--font-serif);
+    font-size: 1.65rem;
+    margin-bottom: 0.85rem;
+    color: var(--text-main);
+}
+
+.modal-content p {
+    color: var(--text-body);
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+}
+
+.modal-features {
+    background: var(--bg-sand);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.modal-features p {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.contacto-modal h3 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.35rem;
