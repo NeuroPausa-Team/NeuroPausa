@@ -148,10 +148,50 @@
     let energiaSeleccionada = null;
     let sintomasSeleccionados = new Set();
 
+    function renderChipsSintomas(lista) {
+        const contenedor = document.getElementById('chips-sintomas');
+        contenedor.innerHTML = '';
+        lista.forEach(s => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'chip';
+            if (sintomasSeleccionados.has(s.id)) chip.classList.add('seleccionado');
+            chip.textContent = s.nombre;
+            chip.dataset.id = s.id;
+            chip.onclick = () => toggleChip(chip, s.id);
+            contenedor.appendChild(chip);
+        });
+    }
+
+    function renderRegistrosRecientes(registros) {
+        const contenedor = document.getElementById('lista-registros');
+        contenedor.innerHTML = '';
+
+        if (!registros || registros.length === 0) {
+            contenedor.innerHTML = '<p class="sin-registros">Aún no tienes registros. ¡Empieza hoy!</p>';
+            return;
+        }
+
+        registros.forEach(r => {
+            const div = document.createElement('div');
+            div.className = 'registro-item';
+            div.innerHTML = `
+                <span>${r.energia} · ${r.sintomas}</span>
+                <span class="registro-fecha">${r.fecha}</span>
+            `;
+            contenedor.appendChild(div);
+        });
+    }
+
     async function init() {
+        // Pintar catálogo cacheado al instante si existe para cero parpadeo
         try {
-            const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
-            if (!resUsuario.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
+            const cached = sessionStorage.getItem('np_catalogo_sintomas');
+            if (cached) {
+                catalogoSintomas = JSON.parse(cached);
+                renderChipsSintomas(catalogoSintomas);
+            }
+        } catch (_) {}
 
             const resEstado = await fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' });
             const estado = await resEstado.json();
