@@ -1734,3 +1734,70 @@ nav.np-nav.nav--hidden {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
 }
+
+.info-legal-card,
+.contacto-form-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+    box-shadow: var(--shadow-xs);
+}
+
+.info-legal-card h3,
+.contacto-form-card h3 {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    color: var(--text-main);
+    margin: 0.5rem 0 0.65rem;
+}
+
+.info-legal-card p,
+.contacto-form-card p {
+    font-size: 0.94rem;
+    color: var(--text-body);
+    line-height: 1.6;
+}
+
+.np-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-top: 1.25rem;
+}
+
+.np-field label {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.4rem;
+}
+
+.np-field input,
+.np-field select,
+.np-field textarea {
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-ivory);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: border-color var(--transition), background-color var(--transition);
+}
+
+.np-field input:focus,
+.np-field select:focus,
+.np-field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--bg-surface);
+}
+
+/* ==========================================================================
+   MODAL SABER MÁS
+   ========================================================================== */
+.modal {
+    display: none;
