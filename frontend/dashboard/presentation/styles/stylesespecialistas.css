@@ -202,14 +202,6 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 .mensaje-error { color: #c0392b; display: none; margin-top: 12px; }
 .mensaje-exito { color: #2E7D32; display: none; margin-top: 12px; background: white; padding: 12px; border-radius: 8px; }
 
-@media (max-width: 768px) {
-    .menu-toggle { display: block; }
-    .sidebar { position: fixed; left: -240px; top: 0; bottom: 0; z-index: 90; transition: left 0.3s ease; }
-    .sidebar.active { left: 0; }
-    .contenido { padding: 80px 20px 40px 20px; max-width: 100%; }
-    .doctores-grid { grid-template-columns: 1fr; }
-    .modalidad-grid { flex-direction: column; }
-}
 .doctor-centro {
     color: #999;
     font-size: 11px;
@@ -238,11 +230,6 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
     border-radius: 8px;
     border: 1px solid #ddd;
     font-family: Arial, sans-serif;
-}
-
-@media (max-width: 768px) {
-    .fecha-hora-grid { flex-direction: column; }
-    .citas-grid { grid-template-columns: 1fr; }
 }
 
 /* MIS CITAS AGENDADAS */
@@ -396,4 +383,113 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 
 .skeleton-line.short {
     width: 45%;
+}
+
+/* ============ RESPONSIVE COMPLETO ESPECIALISTAS ============ */
+@media (max-width: 960px) {
+    .doctores-grid,
+    .citas-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    body { overflow-x: hidden; }
+    .menu-toggle { display: block; }
+    .logo-sidebar { display: none; }
+
+    .sidebar {
+        position: fixed;
+        left: -240px;
+        top: 0;
+        bottom: 0;
+        z-index: 90;
+        padding-top: 76px;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
+        transition: left 0.3s ease;
+    }
+
+    .sidebar.active { left: 0; }
+
+    .contenido {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 76px 16px 36px 16px;
+    }
+
+    .filtros {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 6px;
+        gap: 8px;
+    }
+
+    .filtros::-webkit-scrollbar { display: none; }
+
+    .filtro-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 7px 14px;
+        font-size: 13px;
+    }
+
+    .doctores-grid,
+    .citas-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .doctor-card {
+        flex-wrap: wrap;
+        padding: 16px;
+        min-width: 0;
+    }
+
+    .doctor-info {
+        min-width: 0;
+    }
+
+    .modalidad-grid,
+    .fecha-hora-grid {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .card {
+        padding: 18px 16px;
+    }
+
+    .mis-citas-header {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .cita-card {
+        padding: 16px;
+        min-width: 0;
+    }
+
+    .cita-card-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .cita-detalle-row {
+        word-break: break-word;
+    }
+}
+
+@media (max-width: 520px) {
+    h1 { font-size: 24px; }
+    h2 { font-size: 20px; }
+
+    .doctor-card .btn-agendar {
+        width: 100%;
+        text-align: center;
+        margin-top: 4px;
+    }
 }
