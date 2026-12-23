@@ -93,3 +93,34 @@
         padding: 0.75rem 1.25rem;
         border-radius: var(--radius-pill);
         font-weight: 600;
+    }
+
+    .nav-mobile-login {
+        border: 1.5px solid var(--border-strong);
+        background: var(--bg-surface);
+        color: var(--text-main);
+    }
+
+    .nav-mobile-register {
+        background: var(--primary);
+        color: var(--text-inverse) !important;
+    }
+
+    .np-tools-grid,
+    .np-routines-grid,
+    .info-cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .np-app-right {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    .np-pillars-grid,
+    .np-articles-grid,
+    .np-stats-grid,
+    .np-values-grid,
+    .np-feature-chips,
+    .modal-features {
