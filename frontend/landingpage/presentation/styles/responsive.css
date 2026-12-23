@@ -91,21 +91,7 @@
     }
 
     .np-nav-links > li:not(.nav-auth-mobile) > a::after {
-        left: 0.9rem;
-        right: 0.9rem;
-        bottom: 4px;
-        height: 2.5px;
-        border-radius: 999px;
-        background: linear-gradient(90deg, var(--accent-warm), var(--primary));
-        transform: scaleX(0);
-        transform-origin: left center;
-        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .np-nav-links > li:not(.nav-auth-mobile) > a:hover::after,
-    .np-nav-links > li:not(.nav-auth-mobile) > a:focus-visible::after,
-    .np-nav-links > li:not(.nav-auth-mobile) > a.activo::after {
-        transform: scaleX(1);
+        display: none;
     }
 
     .nav-auth-mobile a::after {
