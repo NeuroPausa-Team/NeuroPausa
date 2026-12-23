@@ -1034,7 +1034,8 @@ def resumen_inicio():
 
         return jsonify({
             "racha": racha,
-            "sintomaFrecuente": sintoma_frecuente
+            "sintomaFrecuente": sintoma_frecuente,
+            "proximoChequeo": proximo_chequeo
         }), 200
 
     except Exception:
@@ -1048,6 +1049,31 @@ def resumen_inicio():
 
 
     
+# ===========================================================
+# PASARELA DE PAGOS - STRIPE CHECKOUT
+# ===========================================================
+
+@app.route("/api/crear-sesion-pago", methods=["POST"])
+def crear_sesion_pago():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "Debes iniciar sesión para suscribirte."}), 401
+
+        try:
+            import stripe
+        except ImportError:
+            return jsonify({"error": "El paquete 'stripe' aún no está instalado en el servidor."}), 503
+
+        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
+        if not stripe_secret:
+            return jsonify({
+                "error": "Stripe aún no está configurado. Agrega STRIPE_SECRET_KEY en backend/.env para activar los pagos."
+            }), 503
+
+        stripe.api_key = stripe_secret
+        datos = request.get_json() or {}
+        plan = datos.get("plan", "mensual")
+
 @app.route("/")
 def home():
     return "Backend funcionando"
