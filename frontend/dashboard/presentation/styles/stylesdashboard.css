@@ -212,7 +212,9 @@ body {
 }
 
 @media (max-width: 768px) {
+    body { overflow-x: hidden; }
     .menu-toggle { display: block; }
+    .logo-sidebar { display: none; }
 
     .sidebar {
         position: fixed;
@@ -222,12 +224,17 @@ body {
         z-index: 90;
         transition: left 0.3s ease;
         width: 220px;
+        padding-top: 76px;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
     }
 
     .sidebar.active { left: 0; }
 
     .contenido {
-        padding: 80px 20px 40px 20px;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 76px 16px 36px 16px;
     }
 
     .tarjetas-resumen {

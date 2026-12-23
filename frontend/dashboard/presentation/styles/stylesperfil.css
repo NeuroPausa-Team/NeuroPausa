@@ -301,21 +301,27 @@ input:checked + .slider-toggle:before { transform: translateX(18px); }
 
 /* ============ RESPONSIVE ============ */
 @media (max-width: 768px) {
+    body { overflow-x: hidden; }
     .menu-toggle { display: block; }
+    .logo-sidebar { display: none; }
 
     .sidebar {
         position: fixed;
         left: -240px;
         top: 0; bottom: 0;
         z-index: 90;
+        padding-top: 76px;
+        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
         transition: left 0.3s ease;
     }
 
     .sidebar.active { left: 0; }
 
     .contenido {
-        padding: 80px 20px 40px 20px;
+        width: 100%;
         max-width: 100%;
+        min-width: 0;
+        padding: 76px 16px 36px 16px;
     }
 
     .datos-grid { flex-direction: column; gap: 12px; }
