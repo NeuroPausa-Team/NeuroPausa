@@ -263,6 +263,7 @@ body {
     border-radius: 10px;
     padding: 20px;
     position: relative;
+    transition: border-color 0.25s ease, background 0.25s ease;
 }
 
 .plan-card.destacado {
