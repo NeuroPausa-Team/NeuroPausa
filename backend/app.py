@@ -36,7 +36,24 @@ load_dotenv()
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cambia_esto_por_una_clave_larga_y_random")
-CORS(app, supports_credentials=True)
+
+IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "None" if IS_PRODUCTION else "Lax"
+app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
+app.config["SESSION_COOKIE_PARTITIONED"] = IS_PRODUCTION
+
+CORS(
+    app,
+    supports_credentials=True,
+    origins=[
+        "https://neuropausa-team.github.io",
+        "http://127.0.0.1:5501",
+        "http://localhost:5501",
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+    ],
+)
 
 
 # ===========================================================
