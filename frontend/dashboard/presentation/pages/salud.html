@@ -70,7 +70,56 @@
 
 <script>
     const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend.onrender.com';
+    const CACHE_KEY_SALUD = 'np_salud_indicadores';
 
+    function renderIndicadores(data) {
+        document.getElementById('dias-registrados').textContent = `${data.diasRegistrados} / 7`;
+        document.getElementById('calidad-sueno').textContent = data.calidadSueno;
+        document.getElementById('nivel-energia').textContent = data.energia;
+
+        // Gráfico de barras usando DocumentFragment (1 solo reflow del DOM)
+        const contenedorGrafico = document.getElementById('grafico-bienestar');
+        const fragGrafico = document.createDocumentFragment();
+        const maxValor = 5;
+
+        (data.bienestarSemana || []).forEach(dia => {
+            const alturaPorcentaje = (dia.valor / maxValor) * 100;
+            const barra = document.createElement('div');
+            barra.className = 'barra-dia';
+            barra.innerHTML = `
+                <div class="barra-visual" style="height:${Math.max(alturaPorcentaje, 4)}%;"></div>
+                <span class="barra-label">${dia.dia}</span>
+            `;
+            fragGrafico.appendChild(barra);
+        });
+        contenedorGrafico.replaceChildren(fragGrafico);
+
+        // Lista de síntomas usando DocumentFragment
+        const contenedorSintomas = document.getElementById('lista-sintomas-salud');
+        if (!data.sintomas || data.sintomas.length === 0) {
+            contenedorSintomas.innerHTML = '<p class="sin-registros">Aún no hay suficientes registros esta semana.</p>';
+            return;
+        }
+
+        const fragSintomas = document.createDocumentFragment();
+        data.sintomas.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'sintoma-fila';
+            div.innerHTML = `
+                <div class="sintoma-encabezado">
+                    <span>${s.nombre}</span>
+                    <span>${s.porcentaje}%</span>
+                </div>
+                <div class="barra-progreso">
+                    <div class="barra-progreso-relleno" style="width:${s.porcentaje}%;"></div>
+                </div>
+            `;
+            fragSintomas.appendChild(div);
+        });
+        contenedorSintomas.replaceChildren(fragSintomas);
+    }
+
+    // Patrón Stale-While-Revalidate: pinta en 0 ms desde caché local y actualiza en segundo plano
     async function init() {
         try {
             const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
