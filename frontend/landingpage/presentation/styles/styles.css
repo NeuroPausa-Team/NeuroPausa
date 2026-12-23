@@ -332,3 +332,70 @@ nav.np-nav.nav--scrolled {
 nav.np-nav.nav--hidden {
     transform: translateY(-100%);
 }
+
+.np-nav-inner {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: 0.85rem var(--gutter);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+}
+
+.np-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex-shrink: 0;
+}
+
+.np-brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--border-subtle);
+}
+
+.np-brand-name {
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.01em;
+}
+
+.np-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    list-style: none;
+}
+
+.np-nav-links a {
+    font-size: 0.94rem;
+    font-weight: 500;
+    color: var(--text-body);
+    padding: 0.35rem 0;
+    position: relative;
+    transition: color var(--transition);
+}
+
+.np-nav-links a:hover,
+.np-nav-links a.activo {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.np-nav-links a.activo::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    background-color: var(--accent-warm);
+    border-radius: 2px;
+}
+
