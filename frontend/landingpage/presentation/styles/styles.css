@@ -399,3 +399,69 @@ nav.np-nav.nav--hidden {
     border-radius: 2px;
 }
 
+.np-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
+
+.nav-auth-mobile {
+    display: none;
+}
+
+.menu-toggle {
+    display: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-sm);
+    font-size: 1.25rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ==========================================================================
+   SECCIONES TONALES (SEPARACIÓN POR CAPAS SUAVES)
+   ========================================================================== */
+.np-section {
+    padding-block: var(--section-y);
+}
+
+.np-section--ivory {
+    background-color: var(--bg-ivory);
+}
+
+.np-section--sand {
+    background-color: var(--bg-sand);
+}
+
+.np-section--sky {
+    background-color: var(--bg-sky);
+}
+
+.np-section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+    flex-wrap: wrap;
+}
+
+.np-section-header-text {
+    max-width: 560px;
+}
+
+.np-section-header-aside {
+    max-width: 390px;
+    color: var(--text-body);
+    font-size: 0.98rem;
+}
+
+/* ==========================================================================
+   INICIO: PORTADA ASIMÉTRICA 50/50
+   ========================================================================== */
