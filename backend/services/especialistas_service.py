@@ -76,3 +76,57 @@ class EspecialistasRepository:
                 }
                 for d in doctores_raw
             ]
+
+            return {
+                "especialidades": especialidades,
+                "doctores": doctores,
+                "sedes": sedes,
+            }
+        finally:
+            conn.close()
+
+    def obtener_citas_usuario(self, user_id: int) -> List[Dict[str, Any]]:
+        conn = self._get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT
+                    c.FechaHoraCita,
+                    c.TipoCita,
+                    c.Estado,
+                    d.Nombre,
+                    d.Apellidos,
+                    (
+                        SELECT STRING_AGG(e.Nombre, ', ')
+                        FROM DoctorEspecialidad de
+                        JOIN EspecialidadMedica e ON e.IdEspecialidad = de.IdEspecialidad
+                        WHERE de.DNIDoctor = d.DNIDoctor
+                    ) AS Especialidad,
+                    s.NombreSede,
+                    s.Direccion
+                FROM Cita c
+                JOIN Paciente p ON p.DNIPaciente = c.DNIPaciente
+                JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
+                LEFT JOIN Sede s ON s.IdSede = c.IdSede
+                WHERE p.IdUsuario = %s
+                ORDER BY c.FechaHoraCita DESC
+                """,
+                (user_id,),
+            )
+            filas = cursor.fetchall()
+            citas = []
+            for f in filas:
+                fecha_dt = f[0]
+                citas.append({
+                    "fechaHora": fecha_dt.isoformat() if fecha_dt else "",
+                    "modalidad": f[1] or "Presencial",
+                    "estado": f[2] or "Programada",
+                    "doctor": _formatear_nombre_doctor(f[3] or "", f[4] or ""),
+                    "especialidad": f[5] or "Especialista",
+                    "sede": f[6] or "",
+                    "direccionSede": f[7] or "",
+                })
+            return citas
+        finally:
+            conn.close()
