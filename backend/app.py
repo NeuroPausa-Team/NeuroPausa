@@ -1155,6 +1155,8 @@ def verificar_pago():
 
         if pagado:
             session["plan_activo"] = plan
+            if getattr(checkout_session, "subscription", None):
+                session["stripe_subscription_id"] = checkout_session.subscription
             session.modified = True
 
         return jsonify({
