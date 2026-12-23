@@ -265,3 +265,70 @@ button {
     box-shadow: var(--shadow-sm);
 }
 
+.np-btn--soft {
+    background-color: var(--bg-blush);
+    color: var(--accent-warm);
+}
+
+.np-btn--soft:hover {
+    background-color: #F7E1DA;
+    transform: translateY(-1px);
+}
+
+.np-btn--outline {
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    border-color: var(--border-strong);
+}
+
+.np-btn--outline:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    transform: translateY(-1px);
+}
+
+.np-btn--sm {
+    padding: 0.58rem 1.2rem;
+    font-size: 0.88rem;
+}
+
+.np-link-arrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--primary);
+    transition: gap var(--transition), color var(--transition);
+}
+
+.np-link-arrow:hover {
+    gap: 0.65rem;
+    color: var(--accent-warm);
+}
+
+/* ==========================================================================
+   BARRA DE NAVEGACIÓN UNIFICADA
+   ========================================================================== */
+nav.np-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(251, 249, 246, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+}
+
+body.modo-oscuro nav.np-nav {
+    background: rgba(22, 27, 31, 0.92);
+}
+
+nav.np-nav.nav--scrolled {
+    box-shadow: var(--shadow-xs);
+}
+
+nav.np-nav.nav--hidden {
+    transform: translateY(-100%);
+}
