@@ -42,3 +42,63 @@ class EvaluadorSaludEstandar(EvaluadorSaludStrategy):
 # PATRÓN REPOSITORY: Acceso a datos optimizado (1 solo query CTE)
 # ===========================================================
 
+class SaludRepository:
+    """
+    Consolida las 4 consultas previas de indicadores de salud en
+    una sola consulta SQL usando CTEs (WITH ...), reduciendo de
+    4 round-trips de red a 1 único viaje hacia Supabase.
+    """
+
+    def __init__(self, connection_factory):
+        self._get_connection = connection_factory
+
+    def obtener_datos_semanales(self, user_id: int) -> Optional[Dict[str, Any]]:
+        conn = self._get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                WITH paciente_actual AS (
+                    SELECT DNIPaciente
+                    FROM Paciente
+                    WHERE IdUsuario = %s
+                    LIMIT 1
+                ),
+                diarios_semana AS (
+                    SELECT d.IdDiario, d.FechaRegistro::date AS Fecha, d.CalidadSueno
+                    FROM DiarioSintoma d
+                    JOIN paciente_actual p ON p.DNIPaciente = d.DNIPaciente
+                    WHERE d.FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
+                ),
+                promedios_dia AS (
+                    SELECT Fecha, AVG(CAST(CalidadSueno AS FLOAT)) AS Promedio
+                    FROM diarios_semana
+                    GROUP BY Fecha
+                ),
+                conteo_sintomas AS (
+                    SELECT c.NombreSintoma AS nombre, COUNT(DISTINCT dd.IdDiario) AS cantidad
+                    FROM DetalleDiarioSintoma dd
+                    JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
+                    JOIN diarios_semana ds ON ds.IdDiario = dd.IdDiario
+                    GROUP BY c.NombreSintoma
+                    ORDER BY cantidad DESC, c.NombreSintoma ASC
+                )
+                SELECT
+                    (SELECT DNIPaciente FROM paciente_actual) AS dni,
+                    (SELECT COUNT(DISTINCT IdDiario) FROM diarios_semana) AS total_registros,
+                    COALESCE(
+                        (SELECT json_agg(json_build_object('fecha', Fecha, 'promedio', Promedio))
+                         FROM promedios_dia),
+                        '[]'::json
+                    ) AS dias_json,
+                    COALESCE(
+                        (SELECT json_agg(json_build_object('nombre', nombre, 'cantidad', cantidad))
+                         FROM conteo_sintomas),
+                        '[]'::json
+                    ) AS sintomas_json
+                """,
+                (user_id,),
+            )
+            fila = cursor.fetchone()
+            if not fila or not fila[0]:
+                return None
