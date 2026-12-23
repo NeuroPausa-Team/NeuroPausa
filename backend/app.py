@@ -917,10 +917,11 @@ def agendar_cita():
         cursor.execute(
             """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
             VALUES (%s, %s, %s, %s, %s, 'Programada')""",
-            (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora, modalidad)
+            (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora_local, modalidad)
         )
         conn.commit()
         conn.close()
+        especialistas_service.invalidar_citas_usuario(session['user_id'])
 
         return jsonify({"mensaje": "Cita agendada correctamente"}), 201
 
