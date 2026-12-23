@@ -1,0 +1,12 @@
+name: Keep Alive (Backend & Supabase)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend /health (incluye SELECT 1 en Supabase)
+        run: |
+          curl --fail --silent --show-error https://neuropausa-backend.onrender.com/health
