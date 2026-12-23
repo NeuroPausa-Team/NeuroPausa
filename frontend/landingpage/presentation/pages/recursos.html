@@ -8,7 +8,7 @@
     <meta name="keywords" content="recursos menopausia, guías perimenopausia, insomnio menopausia, niebla mental, nutrición hormonal, manejo del estrés, NeuroPausa">
     <meta name="author" content="NeuroPausa Team">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#08551F">
+    <meta name="theme-color" content="#1B3B4B">
     <link rel="canonical" href="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/recursos.html">
     <link rel="icon" href="../../../../favicon.ico" type="image/x-icon">
 
@@ -24,6 +24,10 @@
     <meta name="twitter:title" content="Recursos y Guías de Menopausia | NeuroPausa">
     <meta name="twitter:description" content="Artículos especializados y revisados médicamente sobre perimenopausia, descanso, nutrición y emociones.">
     <meta name="twitter:image" content="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/LogoNeuroGitHub.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="../styles/styles.css">
     <link rel="stylesheet" href="../styles/responsive.css">
@@ -41,278 +45,288 @@
 </head>
 <body>
 
-<nav>
-    <div class="logo">
-        <a href="index.html">
-            <h1><strong>NeuroPausa</strong></h1>
-        </a>
-    </div>
-    <div class="menu-toggle">☰</div>
-    <ul>
-        <li><a href="index.html">Inicio</a></li>
-        <li><a href="proposito.html">Propósito</a></li>
-        <li><a href="funciones.html">Funciones</a></li>
-        <li><a href="recursos.html" class="activo">Recursos</a></li>
-    </ul>
+<a href="#contenido-principal" class="skip-link">Ir al contenido principal</a>
 
-    <button id="btnCita">Agendar cita</button>
+<nav class="np-nav" aria-label="Navegación principal">
+    <div class="np-nav-inner">
+        <a href="index.html" class="np-brand">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo NeuroPausa" class="np-brand-logo" decoding="async">
+            <span class="np-brand-name">NeuroPausa</span>
+        </a>
+
+        <ul class="np-nav-links">
+            <li><a href="index.html">Inicio</a></li>
+            <li><a href="proposito.html">Propósito</a></li>
+            <li><a href="funciones.html">Funciones</a></li>
+            <li><a href="recursos.html" class="activo">Recursos</a></li>
+            <li class="nav-auth-mobile">
+                <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+                <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Crear cuenta gratis</a>
+                <a href="cita.html" class="nav-mobile-login">Agendar cita</a>
+            </li>
+        </ul>
+
+        <div class="np-nav-actions">
+            <a href="../../../auth/presentation/pages/login.html" class="np-btn np-btn--outline np-btn--sm">Iniciar sesión</a>
+            <button type="button" class="np-btn np-btn--primary np-btn--sm" id="btnCita">Agendar cita</button>
+        </div>
+
+        <button type="button" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    </div>
 </nav>
 
-<!-- Hoja 1 -->
-<section class="hero-recursos">
+<main id="contenido-principal">
 
-    <div class="recursos-texto">
-        <span class="tag-calma">PSICOEDUCACIÓN BASADA EN EVIDENCIA</span>
-        <h2>Conocimiento que te empodera</h2>
-
-        <p>
-            Artículos, guías y herramientas elaborados con rigor clínico para que
-            entiendas lo que está pasando en tu cuerpo y tomes decisiones informadas.
-            Accede a contenido confiable, revisado por profesionales de la salud,
-            diseñado para acompañarte en cada etapa de tu bienestar hormonal.
-        </p>
-
-        <div class="recursos-pills">
-            <span>Perimenopausia</span>
-            <span>Sueño y descanso</span>
-            <span>Claridad mental</span>
-            <span>Nutrición hormonal</span>
-        </div>
-
-        <div class="recursos-hero-cta">
-            <a href="biblioteca.html" class="btn-ver-biblioteca">Explorar biblioteca completa &#8594;</a>
-        </div>
-    </div>
-
-    <div class="recursos-imagen animar">
-        <img src="../../../shared/assets/images/doctorinteligente.jpg" alt="Especialista médico explicando guía de bienestar" decoding="async" fetchpriority="high">
-    </div>
-
-</section>
-
-<hr class="separador">
-
-<!-- Hoja 2 -->
-<section class="biblioteca-recursos">
-
-    <span class="etiqueta-biblioteca">
-        BIBLIOTECA
-    </span>
-
-    <h2>Artículos y guías</h2>
-
-    <p>
-        Contenido especializado, escrito por profesionales de la salud y revisado médicamente.
-    </p>
-
-    <div class="slider-container">
-
-        <button class="slider-btn prev" aria-label="Anterior">&#10094;</button>
-
-        <div class="biblioteca-wrapper">
-            <div class="biblioteca-cards" id="sliderTrack">
-
-                <!-- Tarjeta 1 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/perimenopausia.jpg.png" alt="Perimenopausia" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>¿Qué es la perimenopausia?</h3>
-                        <p>Aprende a identificar los primeros cambios hormonales, síntomas frecuentes y cómo prepararte para esta transición.</p>
-                        <a href="biblioteca.html#perimenopausia" class="link-lectura">Leer guía completa →</a>
-                    </div>
+    <!-- 1. PORTADA ASIMÉTRICA -->
+    <section class="np-hero">
+        <div class="np-container np-hero-grid">
+            <div class="np-hero-copy">
+                <span class="np-pill np-pill--blush">Psicoeducación basada en evidencia</span>
+                <h1 class="np-heading-xl">Conocimiento que te empodera</h1>
+                <p class="np-lead">
+                    Artículos, guías y herramientas elaborados con rigor clínico para que entiendas lo que está pasando en tu cuerpo y tomes decisiones informadas.
+                </p>
+                <div class="np-hero-actions">
+                    <a href="biblioteca.html" class="np-btn np-btn--primary">Explorar biblioteca completa</a>
                 </div>
+            </div>
 
-                <!-- Tarjeta 2 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Buen sueño" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>Cómo mejorar tu sueño</h3>
-                        <p>Descubre hábitos simples para reducir el insomnio, mejorar el descanso y recuperar tu energía diaria.</p>
-                        <a href="biblioteca.html#sueno" class="link-lectura">Leer guía completa →</a>
-                    </div>
+            <div class="np-hero-visual">
+                <div class="np-visual-frame">
+                    <img src="../../../shared/assets/images/doctorinteligente.jpg" alt="Especialista médico explicando guía de bienestar" decoding="async" fetchpriority="high">
                 </div>
-
-                <!-- Tarjeta 3 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/bienestar.jpg" alt="Bienestar" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>Nutrición y bienestar</h3>
-                        <p>Conoce alimentos y nutrientes clave para cuidar tu salud hormonal, ósea y emocional.</p>
-                        <a href="biblioteca.html#nutricion" class="link-lectura">Leer guía completa →</a>
-                    </div>
-                </div>
-
-                <!-- Tarjeta 4 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/nieblamental.jpg" alt="Niebla mental" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>Niebla mental y concentración</h3>
-                        <p>Aprende por qué aparecen problemas de memoria y concentración durante la menopausia, y descubre estrategias para mantener tu claridad mental.</p>
-                        <a href="biblioteca.html#niebla" class="link-lectura">Leer guía completa →</a>
-                    </div>
-                </div>
-
-                <!-- Tarjeta 5 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/manejoestres.jpg" alt="Manejo del estrés" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>Manejo del estrés y ansiedad</h3>
-                        <p>Conoce técnicas prácticas para reducir el estrés, controlar la ansiedad y mejorar tu bienestar emocional día a día.</p>
-                        <a href="biblioteca.html#estres" class="link-lectura">Leer guía completa →</a>
-                    </div>
-                </div>
-
-                <!-- Tarjeta 6 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/ejercicioysalud.jpg" alt="Ejercicio y salud" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>Ejercicio y salud hormonal</h3>
-                        <p>Descubre cómo la actividad física puede ayudarte a reducir síntomas, mejorar tu energía y fortalecer tu salud integral.</p>
-                        <a href="biblioteca.html#ejercicio" class="link-lectura">Leer guía completa →</a>
-                    </div>
-                </div>
-
-                <!-- Tarjeta 7 -->
-                <div class="biblioteca-card">
-                    <img src="../../../shared/assets/images/cambioemocion.jpg" alt="Cambios emocionales" decoding="async" loading="lazy">
-                    <div class="contenido-card">
-                        <h3>Cambios emocionales y autoestima</h3>
-                        <p>Entiende cómo los cambios hormonales influyen en tu estado de ánimo y aprende herramientas para fortalecer tu bienestar emocional.</p>
-                        <a href="biblioteca.html#emociones" class="link-lectura">Leer guía completa →</a>
-                    </div>
-                </div>
-
             </div>
         </div>
+    </section>
 
-        <button class="slider-btn next" aria-label="Siguiente">&#10095;</button>
+    <!-- 2. BIBLIOTECA FILTRABLE POR TEMAS -->
+    <section class="np-section np-section--ivory" style="padding-top: 1rem;">
+        <div class="np-container">
+            <div class="np-filter-bar" role="tablist" aria-label="Filtrar recursos por tema">
+                <button type="button" class="np-filter-btn is-active" data-filter="all">Todos los temas</button>
+                <button type="button" class="np-filter-btn" data-filter="perimenopausia">Perimenopausia</button>
+                <button type="button" class="np-filter-btn" data-filter="sueno">Sueño y descanso</button>
+                <button type="button" class="np-filter-btn" data-filter="claridad">Claridad mental</button>
+                <button type="button" class="np-filter-btn" data-filter="nutricion">Nutrición hormonal</button>
+            </div>
 
-    </div>
+            <div class="np-articles-grid" id="recursosGrid">
+                <article class="np-article-card" data-category="perimenopausia">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/perimenopausia.jpg.png" alt="Perimenopausia" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--sky">Perimenopausia</span>
+                        <h3>¿Qué es la perimenopausia?</h3>
+                        <p>Aprende a identificar los primeros cambios hormonales, síntomas frecuentes y cómo prepararte para esta transición.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#perimenopausia" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
 
-</section>
+                <article class="np-article-card" data-category="sueno">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Cómo mejorar tu sueño" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--blush">Sueño y descanso</span>
+                        <h3>Cómo mejorar tu sueño</h3>
+                        <p>Descubre hábitos simples para reducir el insomnio, mejorar el descanso nocturno y recuperar tu energía diaria.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#sueno" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
 
-<!-- Hoja 3: Rutinas prácticas por síntoma -->
-<section class="recursos-rutinas">
-    <div class="recursos-rutinas-header">
-        <span class="tag-calma">HERRAMIENTAS PRÁCTICAS</span>
-        <h2>Acciones breves para tu bienestar diario</h2>
-        <p>
-            Pequeños ajustes respaldados por evidencia clínica que puedes aplicar hoy mismo para aliviar los síntomas más frecuentes de la transición menopáusica.
-        </p>
-    </div>
+                <article class="np-article-card" data-category="claridad">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/nieblamental.jpg" alt="Niebla mental y concentración" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--peach">Claridad mental</span>
+                        <h3>Niebla mental y concentración</h3>
+                        <p>Por qué aparecen problemas de memoria durante la menopausia y estrategias prácticas para mantener tu enfoque.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#niebla" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
 
-    <div class="recursos-rutinas-grid">
-        <article class="recurso-guia-card">
-            <span class="recurso-badge">Regulación térmica</span>
-            <h3>Manejo de sofocos y calor nocturno</h3>
-            <p>
-                Prioriza ropa en capas de algodón o lino, mantén la habitación ventilada entre 18 °C y 20 °C, y practica respiración diafragmática lenta (4-6 segundos) al inicio de cada episodio.
-            </p>
-        </article>
+                <article class="np-article-card" data-category="nutricion">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/bienestar.jpg" alt="Nutrición y bienestar" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--blush">Nutrición hormonal</span>
+                        <h3>Nutrición y bienestar</h3>
+                        <p>Alimentos y nutrientes clave para cuidar tu salud hormonal, ósea y emocional en esta etapa.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#nutricion" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
 
-        <article class="recurso-guia-card">
-            <span class="recurso-badge">Salud cognitiva</span>
-            <h3>Claridad frente a la niebla mental</h3>
-            <p>
-                Divide tus pendientes en bloques cortos de 20 minutos, evita la multitarea continua y combina ejercicios breves de memoria con pausas de hidratación durante la jornada.
-            </p>
-        </article>
+                <article class="np-article-card" data-category="claridad">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/manejoestres.jpg" alt="Manejo del estrés y ansiedad" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--sky">Claridad mental</span>
+                        <h3>Manejo del estrés y ansiedad</h3>
+                        <p>Técnicas prácticas de respiración y calma para reducir el estrés y mejorar tu bienestar emocional día a día.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#estres" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
 
-        <article class="recurso-guia-card">
-            <span class="recurso-badge">Higiene del sueño</span>
-            <h3>Descanso profundo y continuo</h3>
-            <p>
-                Reduce la exposición a pantallas 45 minutos antes de acostarte, evita la cafeína después de las 2:00 p. m. y establece una hora constante para despertar incluso los fines de semana.
-            </p>
-        </article>
+                <article class="np-article-card" data-category="nutricion">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/ejercicioysalud.jpg" alt="Ejercicio y salud hormonal" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--peach">Nutrición hormonal</span>
+                        <h3>Ejercicio y salud hormonal</h3>
+                        <p>Cómo la actividad física suave y constante reduce síntomas, mejora tu energía y fortalece tu salud integral.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#ejercicio" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
 
-        <article class="recurso-guia-card">
-            <span class="recurso-badge">Equilibrio emocional</span>
-            <h3>Calma ante cambios de ánimo y estrés</h3>
-            <p>
-                Registrar cómo te sientes durante dos minutos al día ayuda a identificar detonantes hormonales, validar tus emociones y llevar información precisa a tu consulta médica.
-            </p>
-        </article>
-    </div>
-</section>
-
-<!-- Hoja 4: Preguntas frecuentes -->
-<section class="recursos-faq">
-    <div class="recursos-faq-header">
-        <span class="tag-calma">PREGUNTAS FRECUENTES</span>
-        <h2>Dudas comunes, respuestas claras</h2>
-    </div>
-
-    <div class="recursos-faq-lista">
-        <details class="faq-item" open>
-            <summary>¿Cuándo suele comenzar la perimenopausia?</summary>
-            <p>
-                Generalmente inicia entre los 40 y 45 años, aunque puede variar en cada mujer. Se caracteriza por fluctuaciones hormonales que pueden generar ciclos irregulares, cambios en el sueño o episodios de fatiga mental varios años antes de la menopausia.
-            </p>
-        </details>
-
-        <details class="faq-item">
-            <summary>¿La niebla mental durante la menopausia es permanente?</summary>
-            <p>
-                No. Los estudios neuropsicológicos muestran que las dificultades de concentración y memoria asociadas a la transición hormonal suelen ser temporales y mejoran notablemente al cuidar el descanso, reducir el estrés y estimular la atención.
-            </p>
-        </details>
-
-        <details class="faq-item">
-            <summary>¿Cómo me ayuda llevar un diario de síntomas para mi consulta médica?</summary>
-            <p>
-                Contar con un historial estructurado de frecuencia e intensidad de tus síntomas permite a tu ginecólogo, psicólogo o endocrinólogo detectar patrones con rapidez y diseñar un plan de cuidado personalizado desde la primera cita.
-            </p>
-        </details>
-
-        <details class="faq-item">
-            <summary>¿Los contenidos de NeuroPausa reemplazan una consulta profesional?</summary>
-            <p>
-                Nuestras guías complementan y empoderan tu autocuidado con rigor científico, pero no sustituyen una evaluación clínica individual. Cuando necesites orientación directa, puedes agendar una consulta con especialistas aliados.
-            </p>
-        </details>
-    </div>
-
-    <div class="recursos-cta-banner">
-        <div>
-            <h3>¿Buscas acompañamiento personalizado?</h3>
-            <p>Conecta con especialistas en ginecología, psicología y nutrición en modalidad virtual o presencial.</p>
+                <article class="np-article-card" data-category="claridad">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/cambioemocion.jpg" alt="Cambios emocionales y autoestima" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--blush">Claridad mental</span>
+                        <h3>Cambios emocionales y autoestima</h3>
+                        <p>Entiende cómo los cambios hormonales influyen en tu estado de ánimo y fortalece tu bienestar emocional.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#emociones" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
         </div>
-        <a href="cita.html" class="btn-ver-biblioteca">Agendar una cita &#8594;</a>
-    </div>
-</section>
+    </section>
+
+    <!-- 3. ACCIONES BREVES PARA TU BIENESTAR DIARIO (CAPA ARENA) -->
+    <section class="np-section np-section--sand">
+        <div class="np-container">
+            <div class="np-section-header">
+                <div class="np-section-header-text">
+                    <span class="np-eyebrow">Herramientas prácticas</span>
+                    <h2 class="np-heading-lg">Acciones breves para tu bienestar diario</h2>
+                </div>
+                <p class="np-section-header-aside">
+                    Pequeños ajustes respaldados por evidencia clínica que puedes aplicar hoy mismo para aliviar los síntomas más frecuentes.
+                </p>
+            </div>
+
+            <div class="np-routines-grid">
+                <article class="np-routine-card recurso-guia-card">
+                    <span class="np-pill np-pill--blush">Regulación térmica</span>
+                    <h3>Manejo de sofocos y calor nocturno</h3>
+                    <p>Prioriza ropa en capas de algodón o lino, mantén la habitación ventilada entre 18 °C y 20 °C, y practica respiración diafragmática lenta (4-6 segundos).</p>
+                </article>
+
+                <article class="np-routine-card recurso-guia-card">
+                    <span class="np-pill np-pill--sky">Salud cognitiva</span>
+                    <h3>Claridad frente a la niebla mental</h3>
+                    <p>Divide tus pendientes en bloques cortos de 20 minutos, evita la multitarea continua y combina pausas de hidratación durante la jornada.</p>
+                </article>
+
+                <article class="np-routine-card recurso-guia-card">
+                    <span class="np-pill np-pill--peach">Higiene del sueño</span>
+                    <h3>Descanso profundo y continuo</h3>
+                    <p>Reduce pantallas 45 minutos antes de acostarte, evita la cafeína después de las 2:00 p. m. y mantén una hora constante para despertar.</p>
+                </article>
+
+                <article class="np-routine-card recurso-guia-card">
+                    <span class="np-pill np-pill--surface">Equilibrio emocional</span>
+                    <h3>Calma ante cambios de ánimo</h3>
+                    <p>Registrar cómo te sientes durante dos minutos al día ayuda a identificar detonantes hormonales y llevar información precisa a tu consulta médica.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. PREGUNTAS FRECUENTES EN ACORDEÓN (ASIMÉTRICO) -->
+    <section class="np-section np-section--ivory">
+        <div class="np-container np-faq-layout">
+            <div class="np-faq-aside">
+                <span class="np-eyebrow">Preguntas frecuentes</span>
+                <h2 class="np-heading-lg">Dudas comunes, respuestas claras</h2>
+                <p>
+                    ¿Buscas acompañamiento personalizado? Conecta con especialistas en ginecología, psicología y nutrición.
+                </p>
+                <a href="cita.html" class="np-btn np-btn--primary">Agendar una cita</a>
+            </div>
+
+            <div class="np-faq-list">
+                <details class="faq-item" open>
+                    <summary>¿Cuándo suele comenzar la perimenopausia?</summary>
+                    <p>
+                        Generalmente inicia entre los 40 y 45 años, aunque puede variar en cada mujer. Se caracteriza por fluctuaciones hormonales que generan ciclos irregulares, cambios en el sueño o fatiga mental.
+                    </p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>¿La niebla mental durante la menopausia es permanente?</summary>
+                    <p>
+                        No. Los estudios neuropsicológicos muestran que las dificultades de concentración y memoria asociadas a la transición hormonal suelen ser temporales y mejoran al cuidar el descanso y reducir el estrés.
+                    </p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>¿Cómo me ayuda el diario de síntomas en mi consulta médica?</summary>
+                    <p>
+                        Contar con un historial estructurado de frecuencia e intensidad permite a tu ginecólogo, psicólogo o endocrinólogo detectar patrones con rapidez y diseñar un plan personalizado desde la primera cita.
+                    </p>
+                </details>
+
+                <details class="faq-item">
+                    <summary>¿Los contenidos de NeuroPausa reemplazan una consulta profesional?</summary>
+                    <p>
+                        Nuestras guías complementan tu autocuidado con rigor científico, pero no sustituyen una evaluación clínica individual. Cuando necesites orientación directa, puedes agendar una consulta con especialistas aliados.
+                    </p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+</main>
 
 <footer class="footer-neuro">
+    <div class="np-footer-inner">
+        <div class="footer-izquierda">
+            <div class="footer-brand-row">
+                <span class="footer-logo">NeuroPausa</span>
+                <span class="footer-tagline">· Claridad, calma y respaldo científico</span>
+            </div>
+            <p class="footer-p">© 2026 NeuroPausa. Todos los derechos reservados.</p>
+        </div>
 
-    <div class="footer-izquierda">
-        <h4 class="footer-logo">NeuroPausa</h4>
-        <p class="footer-p">
-            © 2026 NeuroPausa. Startup Peruana (Universidad Peruana de Ciencias Aplicadas).
-        </p>
+        <div class="footer-centro">
+            <a href="privacidad.html">Privacidad</a>
+            <a href="terminos.html">Términos</a>
+            <a href="contacto.html">Contacto</a>
+            <a href="recursos.html">Recursos</a>
+        </div>
+
+        <div class="footer-derecha">
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='biblioteca.html'" aria-label="Biblioteca">
+                <img src="../../../shared/assets/images/compartir.png" alt="Compartir recursos" class="img-icon-footer" decoding="async" loading="lazy">
+            </button>
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='contacto.html'" aria-label="Contacto">
+                <img src="../../../shared/assets/images/Correo.png" alt="Enviar correo" class="img-icon-footer" decoding="async" loading="lazy">
+            </button>
+        </div>
     </div>
-
-    <div class="footer-centro">
-        <a href="privacidad.html">Privacidad</a>
-        <a href="terminos.html">Términos</a>
-        <a href="contacto.html">Contacto</a>
-        <a href="recursos.html">Recursos</a>
-    </div>
-
-    <div class="footer-derecha">
-
-        <button class="btn-icon-footer" onclick="window.location.href='biblioteca.html'">
-            <img src="../../../shared/assets/images/compartir.png" alt="compartir" class="img-icon-footer" decoding="async" loading="lazy">
-        </button>
-
-        <button class="btn-icon-footer" onclick="window.location.href='contacto.html'">
-            <img src="../../../shared/assets/images/Correo.png" alt="correo" class="img-icon-footer" decoding="async" loading="lazy">
-        </button>
-
-    </div>
-
 </footer>
 
 <script src="../../application/scripts/main.js"></script>
-
 </body>
 </html>

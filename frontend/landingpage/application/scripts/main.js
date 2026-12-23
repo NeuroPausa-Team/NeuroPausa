@@ -222,6 +222,18 @@ const menuToggle = document.querySelector(".menu-toggle");
 const nav = document.querySelector("nav");
 
 if (menuToggle && nav) {
+    // Asegurar botones de Iniciar sesión y Registrarse en el menú hamburguesa en todas las páginas de la landing
+    const navList = nav.querySelector("ul");
+    if (navList && !navList.querySelector(".nav-auth-mobile")) {
+        const authLi = document.createElement("li");
+        authLi.className = "nav-auth-mobile";
+        authLi.innerHTML = `
+            <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+            <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Registrarse</a>
+        `;
+        navList.appendChild(authLi);
+    }
+
     menuToggle.addEventListener("click", () => {
         const abierto = nav.classList.toggle("active");
         menuToggle.setAttribute("aria-expanded", String(abierto));
@@ -287,13 +299,60 @@ document.addEventListener("DOMContentLoaded", () => {
     onScrollFrame();
 });
 
-// Modo oscuro / bajo estímulo
+// Modo oscuro / bajo estímulo y controles de accesibilidad visual
 const btnModoOscuro = document.getElementById("btnModoOscuro");
 if (btnModoOscuro) {
     btnModoOscuro.addEventListener("click", () => {
-        document.body.classList.toggle("modo-oscuro");
+        const activo = document.body.classList.toggle("modo-oscuro");
+        btnModoOscuro.setAttribute("aria-pressed", String(activo));
     });
 }
+
+const btnZoomTexto = document.getElementById("btnZoomTexto");
+const btnTamanioTexto = document.getElementById("btnTamanioTexto");
+[btnZoomTexto, btnTamanioTexto].forEach(btn => {
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+        const activo = document.body.classList.toggle("texto-grande");
+        if (btnZoomTexto) btnZoomTexto.setAttribute("aria-pressed", String(activo));
+        if (btnTamanioTexto) btnTamanioTexto.setAttribute("aria-pressed", String(activo));
+    });
+});
+
+// Selector interactivo de estado en Funciones
+document.addEventListener("DOMContentLoaded", () => {
+    const moodButtons = document.querySelectorAll(".np-mood-btn");
+    const moodLabel = document.getElementById("moodSelectedLabel");
+    if (!moodButtons.length || !moodLabel) return;
+
+    moodButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            moodButtons.forEach(b => b.classList.remove("is-selected"));
+            btn.classList.add("is-selected");
+            moodLabel.textContent = btn.dataset.state || btn.textContent.trim();
+        });
+    });
+});
+
+// Filtro de categorías en Recursos
+document.addEventListener("DOMContentLoaded", () => {
+    const filterButtons = document.querySelectorAll(".np-filter-btn");
+    const cards = document.querySelectorAll("#recursosGrid .np-article-card");
+    if (!filterButtons.length || !cards.length) return;
+
+    filterButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            const filter = btn.dataset.filter;
+            filterButtons.forEach(b => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+
+            cards.forEach(card => {
+                const match = filter === "all" || card.dataset.category === filter;
+                card.classList.toggle("is-hidden", !match);
+            });
+        });
+    });
+});
 /*FUNCION DE ANIMAR NUMEROS EN PROPOSITO:*/ 
 document.addEventListener("DOMContentLoaded", () => {
 

@@ -8,7 +8,7 @@
     <meta name="keywords" content="funciones NeuroPausa, diario de síntomas menopausia, app menopausia, seguimiento sueño, bienestar emocional, reportes médicos">
     <meta name="author" content="NeuroPausa Team">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#08551F">
+    <meta name="theme-color" content="#1B3B4B">
     <link rel="canonical" href="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/funciones.html">
     <link rel="icon" href="../../../../favicon.ico" type="image/x-icon">
 
@@ -24,6 +24,10 @@
     <meta name="twitter:title" content="Funciones | NeuroPausa">
     <meta name="twitter:description" content="Diario de síntomas, control emocional, hábitos de descanso y reportes claros para tu médico.">
     <meta name="twitter:image" content="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/LogoNeuroGitHub.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="../styles/styles.css">
     <link rel="stylesheet" href="../styles/responsive.css">
@@ -45,113 +49,164 @@
     }
     </script>
 </head>
-
 <body>
 
-    <nav>
-        <div class="logo">
-            <a href="index.html">
-                <h1><strong>NeuroPausa</strong></h1>
-            </a>
-        </div>
-        <div class="menu-toggle">☰</div>
-        <ul>
+<a href="#contenido-principal" class="skip-link">Ir al contenido principal</a>
+
+<nav class="np-nav" aria-label="Navegación principal">
+    <div class="np-nav-inner">
+        <a href="index.html" class="np-brand">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo NeuroPausa" class="np-brand-logo" decoding="async">
+            <span class="np-brand-name">NeuroPausa</span>
+        </a>
+
+        <ul class="np-nav-links">
             <li><a href="index.html">Inicio</a></li>
             <li><a href="proposito.html">Propósito</a></li>
             <li><a href="funciones.html" class="activo">Funciones</a></li>
             <li><a href="recursos.html">Recursos</a></li>
+            <li class="nav-auth-mobile">
+                <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+                <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Crear cuenta gratis</a>
+                <a href="cita.html" class="nav-mobile-login">Agendar cita</a>
+            </li>
         </ul>
 
-        <button id = "btnCita">Agendar cita</button>
-    </nav>
-
-    <section class="hero-funciones">
-
-        <div class="funciones-texto">
-            <h2>
-                Todo para sentirte mejor,<br>
-                sin complicaciones
-            </h2>
-
-            <p>
-                Herramientas diseñadas para ser usadas en los días buenos y
-                en los difíciles. Simples, efectivas y construidas con
-                propósito médico.
-            </p>
+        <div class="np-nav-actions">
+            <a href="../../../auth/presentation/pages/login.html" class="np-btn np-btn--outline np-btn--sm">Iniciar sesión</a>
+            <button type="button" class="np-btn np-btn--primary np-btn--sm" id="btnCita">Agendar cita</button>
         </div>
 
-        <div class="funciones-imagen">
-            <img class="imagen-funciones" src="../../../shared/assets/images/clinicavirtual.png" alt="Funciones NeuroPausa" decoding="async" fetchpriority="high">
-        </div>
+        <button type="button" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    </div>
+</nav>
 
+<main id="contenido-principal">
+
+    <!-- 1. PORTADA ASIMÉTRICA -->
+    <section class="np-hero">
+        <div class="np-container np-hero-grid">
+            <div class="np-hero-copy">
+                <span class="np-pill np-pill--sky">Herramientas clínicas diarias</span>
+                <h1 class="np-heading-xl">Todo para sentirte mejor, sin complicaciones</h1>
+                <p class="np-lead">
+                    Herramientas diseñadas para ser usadas en los días buenos y en los difíciles. Simples, efectivas y construidas con propósito médico.
+                </p>
+                <div class="np-hero-actions">
+                    <a href="../../../auth/presentation/pages/register.html" class="np-btn np-btn--primary">Empezar registro gratuito</a>
+                    <a href="cita.html" class="np-btn np-btn--soft">Agendar consulta</a>
+                </div>
+            </div>
+
+            <div class="np-hero-visual">
+                <div class="np-visual-frame">
+                    <img class="imagen-funciones" src="../../../shared/assets/images/clinicavirtual.png" alt="Clínica virtual y herramientas de acompañamiento NeuroPausa" decoding="async" fetchpriority="high">
+                </div>
+            </div>
+        </div>
     </section>
 
-    <hr class="separador">
+    <!-- 2. BLOQUE DESTACADO: DIARIO DE SÍNTOMAS INTELIGENTE -->
+    <section class="np-section np-section--ivory" style="padding-top: 1rem;">
+        <div class="np-container">
+            <div class="np-feature-showcase">
+                <div>
+                    <span class="np-pill np-pill--blush">Función principal</span>
+                    <h2 class="np-heading-lg" style="margin: 0.9rem 0 0.85rem;">Diario de síntomas inteligente</h2>
+                    <p class="np-lead" style="font-size: 0.98rem;">
+                        Registra cómo te sientes cada día en menos de 2 minutos. NeuroPausa identifica patrones automáticamente y los convierte en reportes comprensibles para tu médico.
+                    </p>
 
-    <section class="funciones-detalle">
-
-        <div class="funcion-principal">
-
-            <div class="funcion-info">
-
-                <h2>Diario de síntomas inteligente</h2>
-
-                <p>
-                    Registra cómo te sientes cada día en menos de 2 minutos.
-                </p>
-
-                <p>
-                    NeuroPausa identifica patrones automáticamente y los
-                    convierte en reportes comprensibles para tu médico.
-                </p>
-
-                <div class="tags-funcion">
-                    <span>Registro rápido</span>
-                    <span>Detección de patrones</span>
-                    <span>Historial semanal</span>
-                    <span>Seguimiento médico</span>
-                    <span>Estado Emocional</span>
-                    <span>Análisis de síntomas</span>
+                    <div class="np-feature-chips">
+                        <div class="np-feature-chip">⚡ Registro rápido</div>
+                        <div class="np-feature-chip">📈 Detección de patrones</div>
+                        <div class="np-feature-chip">📅 Historial semanal</div>
+                        <div class="np-feature-chip">🩺 Seguimiento médico</div>
+                    </div>
                 </div>
 
+                <div class="np-mood-widget" aria-label="Vista previa interactiva de registro diario">
+                    <div class="np-mood-widget-head">
+                        <h3>¿Cómo te sientes hoy?</h3>
+                        <span>Registro rápido</span>
+                    </div>
+
+                    <div class="np-mood-options" role="group" aria-label="Selecciona un estado">
+                        <button type="button" class="np-mood-btn is-selected" data-state="Tranquila · Descanso óptimo">Tranquila</button>
+                        <button type="button" class="np-mood-btn" data-state="Con fatiga · Pausa recomendada">Con fatiga</button>
+                        <button type="button" class="np-mood-btn" data-state="Niebla mental · Bloques breves">Niebla mental</button>
+                        <button type="button" class="np-mood-btn" data-state="Sofocos leves · Registro térmico">Sofocos leves</button>
+                    </div>
+
+                    <div class="np-mood-result">
+                        <div>
+                            <small>Estado seleccionado</small>
+                            <strong id="moodSelectedLabel">Tranquila · Descanso óptimo</strong>
+                        </div>
+                        <span aria-hidden="true">✓</span>
+                    </div>
+
+                    <div class="np-history-preview">
+                        <img src="../../../shared/assets/images/historialfinal.png" alt="Historial semanal de síntomas en NeuroPausa" decoding="async" loading="lazy">
+                    </div>
+                </div>
             </div>
 
-            <div class="funcion-imagen">
-                <img src="../../../shared/assets/images/historialfinal.png" alt="Historial NeuroPausa" decoding="async" loading="lazy">
-            </div>
+            <!-- 3. CUADRÍCULA 2x2 DE HERRAMIENTAS CON IMÁGENES REALES -->
+            <div class="np-tools-grid">
+                <article class="np-tool-card mini-card">
+                    <div class="np-tool-media">
+                        <img src="../../../shared/assets/images/historialfinal.png" alt="Análisis de síntomas" decoding="async" loading="lazy">
+                    </div>
+                    <div>
+                        <h3>Análisis de síntomas</h3>
+                        <p>Gráficas limpias de frecuencia e intensidad para entender tu evolución sin saturación de datos.</p>
+                    </div>
+                </article>
 
+                <article class="np-tool-card mini-card">
+                    <div class="np-tool-media">
+                        <img id="img-habitos" src="../../../shared/assets/images/Hidratacion.jfif" alt="Hidratación y sueño" decoding="async" loading="lazy">
+                    </div>
+                    <div>
+                        <h3>Hidratación y sueño</h3>
+                        <p>Recordatorios suaves y metas diarias orgánicas para proteger tu descanso nocturno.</p>
+                    </div>
+                </article>
+
+                <article class="np-tool-card mini-card">
+                    <div class="np-tool-media">
+                        <img id="img-emociones" src="../../../shared/assets/images/AnimoFeliz.jpg" alt="Estado emocional" decoding="async" loading="lazy">
+                    </div>
+                    <div>
+                        <h3>Estado emocional</h3>
+                        <p>Seguimiento amable de tu ánimo para identificar detonantes hormonales y emocionales.</p>
+                    </div>
+                </article>
+
+                <article class="np-tool-card mini-card">
+                    <div class="np-tool-media">
+                        <img class="gif-alerta" src="../../../shared/assets/images/alarma.gif" alt="Alertas personalizadas" decoding="async" loading="lazy">
+                    </div>
+                    <div>
+                        <h3>Alertas personalizadas</h3>
+                        <p>Avisos oportunos de citas médicas, pausas de respiración y hábitos clave.</p>
+                    </div>
+                </article>
+            </div>
         </div>
-
-        <div class="funciones-grid">
-
-            <div class="mini-card">
-                <img id="img-habitos" src="../../../shared/assets/images/Hidratacion.jfif" alt="Hábitos" decoding="async" loading="lazy">
-                <h3>Hidratación y sueño</h3>
-            </div>
-
-            <div class="mini-card">
-                <img id="img-emociones" src="../../../shared/assets/images/AnimoFeliz.jpg" alt="Estado emocional" decoding="async" loading="lazy">
-                <h3>Estado emocional</h3>
-            </div>
-
-            <div class="mini-card">
-                <img class="gif-alerta" src="../../../shared/assets/images/alarma.gif" alt="Alerta" decoding="async" loading="lazy">
-                <h3>Alertas personalizadas</h3>
-            </div>
-
-        </div>
-
     </section>
 
-    <script src="../../application/scripts/main.js"></script>
+</main>
 
-    <footer class="footer-neuro">
-
+<footer class="footer-neuro">
+    <div class="np-footer-inner">
         <div class="footer-izquierda">
-            <h4 class="footer-logo">NeuroPausa</h4>
-            <p class="footer-p">
-                © 2026 NeuroPausa. Startup Peruana (Universidad Peruana de Ciencias Aplicadas).
-            </p>
+            <div class="footer-brand-row">
+                <span class="footer-logo">NeuroPausa</span>
+                <span class="footer-tagline">· Claridad, calma y respaldo científico</span>
+            </div>
+            <p class="footer-p">© 2026 NeuroPausa. Todos los derechos reservados.</p>
         </div>
 
         <div class="footer-centro">
@@ -162,22 +217,16 @@
         </div>
 
         <div class="footer-derecha">
-
-            <button class="btn-icon-footer">
-                <img src="../../../shared/assets/images/compartir.png"
-                    alt="compartir"
-                    class="img-icon-footer" decoding="async" loading="lazy">
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='recursos.html'" aria-label="Recursos">
+                <img src="../../../shared/assets/images/compartir.png" alt="Compartir recursos" class="img-icon-footer" decoding="async" loading="lazy">
             </button>
-
-            <button class="btn-icon-footer">
-                <img src="../../../shared/assets/images/Correo.png"
-                    alt="correo"
-                    class="img-icon-footer" decoding="async" loading="lazy">
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='contacto.html'" aria-label="Contacto">
+                <img src="../../../shared/assets/images/Correo.png" alt="Enviar correo" class="img-icon-footer" decoding="async" loading="lazy">
             </button>
-
         </div>
+    </div>
+</footer>
 
-    </footer>
-
+<script src="../../application/scripts/main.js"></script>
 </body>
 </html>
