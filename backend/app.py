@@ -1237,6 +1237,7 @@ def stripe_webhook():
 
 
 @app.route("/health", methods=["GET"])
+@app.route("/ping", methods=["GET"])
 def health_check():
     return jsonify({
         "status": "ok",
