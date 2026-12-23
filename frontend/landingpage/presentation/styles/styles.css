@@ -1467,3 +1467,70 @@ nav.np-nav.nav--hidden {
     display: flex;
     align-items: center;
     gap: 1.25rem;
+    box-shadow: var(--shadow-xs);
+    transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.np-tool-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-sm);
+}
+
+.np-tool-media {
+    width: 84px;
+    height: 84px;
+    border-radius: 16px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--bg-sand);
+    border: 1px solid var(--border-subtle);
+}
+
+.np-tool-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.35s ease;
+}
+
+.np-tool-media img.fade-out {
+    opacity: 0;
+}
+
+.np-tool-card h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.35rem;
+}
+
+.np-tool-card p {
+    font-size: 0.9rem;
+    color: var(--text-body);
+    line-height: 1.55;
+}
+
+/* ==========================================================================
+   RECURSOS: FILTROS, RUTINAS Y ACORDEÓN FAQ
+   ========================================================================== */
+.np-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 2rem;
+}
+
+.np-filter-btn {
+    padding: 0.5rem 1.1rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-body);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.np-filter-btn:hover {
+    border-color: var(--primary);
