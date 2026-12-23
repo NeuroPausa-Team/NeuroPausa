@@ -13,7 +13,7 @@
     <div class="menu-toggle" id="menuToggle">☰</div>
 
     <aside class="sidebar" id="sidebar">
-        <div class="logo-sidebar"><span class="dot"></span> NeuroPausa</div>
+        <div class="logo-sidebar">NeuroPausa</div>
         <nav class="menu-sidebar">
             <a href="dashboard.html" class="menu-item">Inicio</a>
             <a href="diario.html" class="menu-item">Diario</a>
@@ -162,7 +162,8 @@
             document.getElementById('perfil-correo').textContent = data.correo;
             document.getElementById('dato-etapa').textContent = data.etapa;
             document.getElementById('dato-miembro').textContent = data.miembroDesde;
-            document.getElementById('dato-racha').textContent = `${data.racha} días`;
+            const diasTexto = data.racha === 1 ? 'día' : 'días';
+            document.getElementById('dato-racha').textContent = `${data.racha} ${diasTexto}`;
 
             const iniciales = (data.nombre?.[0] || '') + (data.apellidos?.[0] || '');
             document.getElementById('avatar-iniciales').textContent = iniciales.toUpperCase() || 'U';

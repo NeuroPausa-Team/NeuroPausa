@@ -14,7 +14,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id = "sidebar">
         <div class="logo-sidebar">
-            <span class="dot"></span> NeuroPausa
+            NeuroPausa
         </div>
 
         <nav class="menu-sidebar">
@@ -42,10 +42,11 @@
                 <p class="tarjeta-label">Síntoma más frecuente</p>
                 <p class="tarjeta-valor">--</p>
             </div>
-            <div class="tarjeta">
+            <a href="especialistas.html#mis-citas" class="tarjeta tarjeta-link">
                 <p class="tarjeta-label">Próximo chequeo</p>
-                <p class="tarjeta-valor">--</p>
-            </div>
+                <p class="tarjeta-valor" id="proximo-chequeo-valor">--</p>
+                <p class="tarjeta-subdetalle" id="proximo-chequeo-detalle"></p>
+            </a>
         </div>
 
         <div class="acciones-box">
@@ -59,16 +60,67 @@
                     <strong>Ver mis indicadores</strong>
                     <span>Resumen de la semana</span>
                 </a>
-                <a href="#" class="accion-card">
-                    <strong>Explorar artículos</strong>
-                    <span>Según tu etapa</span>
+                <a href="especialistas.html#mis-citas" class="accion-card">
+                    <strong>Ver mis citas</strong>
+                    <span>Consultas confirmadas</span>
                 </a>
             </div>
         </div>
+
+        <div class="citas-resumen-box" id="citas-resumen-box">
+            <div class="bienestar-header">
+                <p class="acciones-titulo" style="margin:0;">Mis citas confirmadas</p>
+                <a href="especialistas.html#mis-citas" class="ver-mas-link">Ver agenda completa →</a>
+            </div>
+            <div id="dashboard-lista-citas" class="dashboard-citas-lista">
+                <p class="sin-citas-dash">Cargando tus citas...</p>
+            </div>
+        </div>
+
+        <div class="bienestar-box">
+            <div class="bienestar-header">
+                <p class="acciones-titulo" style="margin:0;">Recursos recomendados para ti</p>
+                <a href="../../../landingpage/presentation/pages/biblioteca.html" class="ver-mas-link">Ver biblioteca →</a>
+            </div>
+            <div class="bienestar-grid">
+                <a href="../../../landingpage/presentation/pages/biblioteca.html" class="bienestar-card">
+                    <div class="bienestar-img-wrap">
+                        <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Higiene del sueño" loading="lazy">
+                        <span class="bienestar-tag">Sueño</span>
+                    </div>
+                    <div class="bienestar-body">
+                        <strong>Descanso reparador</strong>
+                        <p>Rutinas nocturnas de 10 minutos para reducir el insomnio y los despertares nocturnos.</p>
+                    </div>
+                </a>
+                <a href="../../../landingpage/presentation/pages/biblioteca.html" class="bienestar-card">
+                    <div class="bienestar-img-wrap">
+                        <img src="../../../shared/assets/images/manejoestres.jpg" alt="Manejo del estrés" loading="lazy">
+                        <span class="bienestar-tag">Calma</span>
+                    </div>
+                    <div class="bienestar-body">
+                        <strong>Respiración y claridad</strong>
+                        <p>Técnicas breves para aliviar la ansiedad, el estrés diario y la niebla mental.</p>
+                    </div>
+                </a>
+                <a href="especialistas.html" class="bienestar-card">
+                    <div class="bienestar-img-wrap">
+                        <img src="../../../shared/assets/images/bienestar.jpg" alt="Acompañamiento médico" loading="lazy">
+                        <span class="bienestar-tag">Acompañamiento</span>
+                    </div>
+                    <div class="bienestar-body">
+                        <strong>Especialistas en climaterio</strong>
+                        <p>Agenda una consulta presencial o virtual con ginecología, psicología y nutrición.</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div id="pago-banner" class="pago-banner" style="display:none;"></div>
         <div class="planes-box">
     <p class="planes-titulo">Elige tu plan</p>
     <div class="planes-grid">
-        <div class="plan-card">
+        <div class="plan-card destacado">
             <p class="plan-nombre">Free</p>
             <p class="plan-precio">S/ 0</p>
             <ul class="plan-beneficios">
@@ -76,9 +128,9 @@
                 <li>Indicadores de salud</li>
                 <li>Agendar citas</li>
             </ul>
-            <button class="btn-plan-activo" disabled>Plan actual</button>
+            <button id="btn-plan-free" class="btn-plan-activo" disabled>Plan actual ✓</button>
         </div>
-        <div class="plan-card destacado">
+        <div class="plan-card">
             <span class="plan-badge">Popular</span>
             <p class="plan-nombre">Premium</p>
             <p class="plan-precio">S/ 9.90 <span>/mes</span></p>
@@ -88,7 +140,7 @@
                 <li>Plan semanal generado por IA</li>
                 <li>Próximo chequeo inteligente</li>
             </ul>
-            <button class="btn-plan-upgrade">Actualizar a Premium</button>
+            <button id="btn-plan-mensual" class="btn-plan-upgrade" onclick="iniciarPagoStripe('mensual', this)">Actualizar a Premium</button>
         </div>
         <div class="plan-card">
             <p class="plan-nombre">Premium Anual</p>
@@ -98,8 +150,14 @@
                 <li>Todo lo del plan Premium</li>
                 <li>Facturación única anual</li>
             </ul>
-            <button class="btn-plan-upgrade">Actualizar a Premium</button>
+            <button id="btn-plan-anual" class="btn-plan-upgrade" onclick="iniciarPagoStripe('anual', this)">Actualizar a Premium</button>
         </div>
+    </div>
+    <div id="planes-cancelar-bar" class="planes-cancelar-bar" style="display:none;">
+        <span class="planes-cancelar-texto">¿Deseas pausar o cambiar tu membresía? Puedes volver al plan gratuito cuando quieras.</span>
+        <button type="button" id="btn-cancelar-plan" class="btn-plan-cancelar" onclick="cancelarPlan(this)">
+            Cancelar suscripción
+        </button>
     </div>
 </div>
 
@@ -135,12 +193,229 @@
             const respuesta = await fetch(`${API_URL}/api/resumen-inicio`, { credentials: 'include' });
             const data = await respuesta.json();
 
-            document.querySelectorAll('.tarjeta-valor')[0].textContent = `${data.racha} días`;
+            const diasTexto = data.racha === 1 ? 'día' : 'días';
+            document.querySelectorAll('.tarjeta-valor')[0].textContent = `${data.racha} ${diasTexto}`;
             document.querySelectorAll('.tarjeta-valor')[1].textContent = data.sintomaFrecuente;
+
+            const valorChequeo = document.getElementById('proximo-chequeo-valor');
+            const detalleChequeo = document.getElementById('proximo-chequeo-detalle');
+            if (data.proximoChequeo && data.proximoChequeo.fechaHora) {
+                const fechaObj = new Date(data.proximoChequeo.fechaHora);
+                valorChequeo.textContent = fechaObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+                detalleChequeo.textContent = `${data.proximoChequeo.doctor} · ${data.proximoChequeo.modalidad}`;
+            } else {
+                valorChequeo.textContent = 'Sin citas';
+                detalleChequeo.textContent = 'Agenda con una especialista';
+            }
         } catch (error) {
             console.error("Error al cargar resumen:", error);
         }
     }
+
+    async function cargarCitasDashboard() {
+        const contenedor = document.getElementById('dashboard-lista-citas');
+        try {
+            const respuesta = await fetch(`${API_URL}/api/mis-citas`, { credentials: 'include' });
+            if (!respuesta.ok) throw new Error('Error citas');
+            const citas = await respuesta.json();
+
+            if (!citas.length) {
+                contenedor.innerHTML = '<p class="sin-citas-dash">Aún no tienes citas confirmadas. <a href="especialistas.html" class="ver-mas-link">Agendar una cita</a></p>';
+                return;
+            }
+
+            contenedor.innerHTML = '';
+            citas.slice(0, 3).forEach(c => {
+                const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
+                const fechaTexto = fechaObj && !isNaN(fechaObj)
+                    ? fechaObj.toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                    : 'Por confirmar';
+                const lugar = c.modalidad === 'Virtual' ? 'Virtual (online)' : (c.sede || 'Presencial');
+
+                const item = document.createElement('div');
+                item.className = 'dash-cita-item';
+                item.innerHTML = `
+                    <div class="dash-cita-info">
+                        <strong>${c.doctor}</strong>
+                        <span>${c.especialidad} · ${lugar}</span>
+                    </div>
+                    <div class="dash-cita-meta">
+                        <span class="dash-cita-fecha">${fechaTexto}</span>
+                        <span class="dash-cita-badge">${c.estado === 'Programada' ? 'Confirmada' : c.estado}</span>
+                    </div>
+                `;
+                contenedor.appendChild(item);
+            });
+        } catch (error) {
+            console.error("Error al cargar citas:", error);
+            contenedor.innerHTML = '<p class="sin-citas-dash">No se pudieron cargar tus citas.</p>';
+        }
+    }
+
+    function mostrarBannerPago(mensaje, tipo = 'info') {
+        const banner = document.getElementById('pago-banner');
+        banner.textContent = mensaje;
+        banner.className = `pago-banner pago-banner--${tipo}`;
+        banner.style.display = 'block';
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function iniciarPagoStripe(plan, btn) {
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Conectando con Stripe...';
+        try {
+            const respuesta = await fetch(`${API_URL}/api/crear-sesion-pago`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ plan })
+            });
+            const data = await respuesta.json();
+            if (respuesta.ok && data.url) {
+                window.location.href = data.url;
+            } else {
+                mostrarBannerPago(data.error || 'No se pudo iniciar la pasarela de pago.', 'error');
+                btn.disabled = false;
+                btn.textContent = textoOriginal;
+            }
+        } catch (error) {
+            console.error('Error Stripe:', error);
+            mostrarBannerPago('No se pudo conectar con el servidor de pagos.', 'error');
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
+        }
+    }
+
+    function marcarPlanActivo(plan) {
+        const cards = document.querySelectorAll('.planes-grid .plan-card');
+        const btnFree = document.getElementById('btn-plan-free');
+        const btnMensual = document.getElementById('btn-plan-mensual');
+        const btnAnual = document.getElementById('btn-plan-anual');
+        const cancelarBar = document.getElementById('planes-cancelar-bar');
+        if (!btnFree || !btnMensual || !btnAnual) return;
+
+        cards.forEach(c => c.classList.remove('destacado'));
+
+        if (plan === 'mensual' || plan === 'anual') {
+            btnFree.textContent = 'Incluido';
+            btnFree.disabled = true;
+            btnFree.className = 'btn-plan-inactivo';
+
+            btnMensual.textContent = 'Actualizar a Premium';
+            btnMensual.disabled = false;
+            btnMensual.className = 'btn-plan-upgrade';
+
+            btnAnual.textContent = 'Actualizar a Premium';
+            btnAnual.disabled = false;
+            btnAnual.className = 'btn-plan-upgrade';
+
+            const idx = plan === 'mensual' ? 1 : 2;
+            const activoBtn = plan === 'mensual' ? btnMensual : btnAnual;
+            activoBtn.textContent = 'Plan actual ✓';
+            activoBtn.disabled = true;
+            activoBtn.className = 'btn-plan-activo';
+            if (cards[idx]) cards[idx].classList.add('destacado');
+            if (cancelarBar) cancelarBar.style.display = 'flex';
+
+            try { localStorage.setItem('np_plan_activo', plan); } catch (_) {}
+        } else {
+            btnFree.textContent = 'Plan actual ✓';
+            btnFree.disabled = true;
+            btnFree.className = 'btn-plan-activo';
+
+            btnMensual.textContent = 'Actualizar a Premium';
+            btnMensual.disabled = false;
+            btnMensual.className = 'btn-plan-upgrade';
+
+            btnAnual.textContent = 'Actualizar a Premium';
+            btnAnual.disabled = false;
+            btnAnual.className = 'btn-plan-upgrade';
+
+            if (cards[0]) cards[0].classList.add('destacado');
+            if (cancelarBar) cancelarBar.style.display = 'none';
+
+            try { localStorage.removeItem('np_plan_activo'); } catch (_) {}
+        }
+    }
+
+    async function cancelarPlan(btn) {
+        const confirmar = confirm('¿Estás segura de que deseas cancelar tu plan Premium y volver al plan Free?');
+        if (!confirmar) return;
+
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Cancelando plan...';
+
+        try {
+            const respuesta = await fetch(`${API_URL}/api/cancelar-suscripcion`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+            const data = await respuesta.json();
+            if (respuesta.ok && data.cancelado) {
+                marcarPlanActivo('free');
+                mostrarBannerPago(data.mensaje || 'Tu plan Premium ha sido cancelado. Has vuelto al plan Free.', 'info');
+            } else {
+                mostrarBannerPago(data.error || 'No se pudo cancelar tu suscripción.', 'error');
+            }
+        } catch (error) {
+            console.error('Error al cancelar plan:', error);
+            mostrarBannerPago('No se pudo conectar con el servidor para cancelar el plan.', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
+        }
+    }
+
+    async function verificarEstadoSuscripcion() {
+        // Aplicar plan guardado inmediatamente para evitar parpadeo
+        try {
+            const planLocal = localStorage.getItem('np_plan_activo');
+            if (planLocal && planLocal !== 'free') {
+                marcarPlanActivo(planLocal);
+            }
+        } catch (_) {}
+
+        const paramsPago = new URLSearchParams(window.location.search);
+        const estadoPago = paramsPago.get('pago');
+        const sessionId = paramsPago.get('session_id');
+
+        if (estadoPago === 'exito' && sessionId) {
+            try {
+                const res = await fetch(`${API_URL}/api/verificar-pago?session_id=${encodeURIComponent(sessionId)}`, {
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (res.ok && data.pagado) {
+                    marcarPlanActivo(data.plan);
+                    mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa Premium (${data.plan}) ya está activo.`, 'exito');
+                } else {
+                    mostrarBannerPago('Tu pago está siendo procesado por Stripe. Actualiza en unos segundos.', 'info');
+                }
+            } catch (e) {
+                mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+            }
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return;
+        } else if (estadoPago === 'exito') {
+            mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        } else if (estadoPago === 'cancelado') {
+            mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                marcarPlanActivo(data.plan || 'free');
+            }
+        } catch (_) {}
+    }
+
+    verificarEstadoSuscripcion();
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
         try {
@@ -161,6 +436,7 @@
 
     cargarUsuario();
     cargarResumen();
+    cargarCitasDashboard();
 </script>
 
 </body>
