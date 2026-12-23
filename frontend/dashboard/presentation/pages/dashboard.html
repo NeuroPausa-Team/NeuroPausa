@@ -282,20 +282,46 @@
     }
 
     function marcarPlanActivo(plan) {
+        const cards = document.querySelectorAll('.planes-grid .plan-card');
         const botones = document.querySelectorAll('.planes-grid button');
         if (botones.length < 3) return;
         const [btnFree, btnMensual, btnAnual] = botones;
+
+        cards.forEach(c => c.classList.remove('destacado'));
+
         if (plan === 'mensual' || plan === 'anual') {
             btnFree.textContent = 'Plan Free';
             btnFree.disabled = true;
-            const activoBtn = plan === 'mensual' ? btnMensual : btnAnual;
-            activoBtn.textContent = 'Plan activo ✓';
+            btnFree.className = 'btn-plan-activo';
+
+            btnMensual.textContent = 'Actualizar a Premium';
+            btnMensual.disabled = false;
+            btnMensual.className = 'btn-plan-upgrade';
+
+            btnAnual.textContent = 'Actualizar a Premium';
+            btnAnual.disabled = false;
+            btnAnual.className = 'btn-plan-upgrade';
+
+            const idx = plan === 'mensual' ? 1 : 2;
+            const activoBtn = botones[idx];
+            activoBtn.textContent = 'Plan actual ✓';
             activoBtn.disabled = true;
             activoBtn.className = 'btn-plan-activo';
+            if (cards[idx]) cards[idx].classList.add('destacado');
+
+            try { localStorage.setItem('np_plan_activo', plan); } catch (_) {}
         }
     }
 
     async function verificarEstadoSuscripcion() {
+        // Aplicar plan guardado inmediatamente para evitar parpadeo
+        try {
+            const planLocal = localStorage.getItem('np_plan_activo');
+            if (planLocal && planLocal !== 'free') {
+                marcarPlanActivo(planLocal);
+            }
+        } catch (_) {}
+
         const paramsPago = new URLSearchParams(window.location.search);
         const estadoPago = paramsPago.get('pago');
         const sessionId = paramsPago.get('session_id');
