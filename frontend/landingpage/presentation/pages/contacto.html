@@ -8,142 +8,33 @@
     <meta name="keywords" content="contacto NeuroPausa, soporte NeuroPausa, sedes clínicas Lima, Miraflores, San Isidro, Surco, atención menopausia">
     <meta name="author" content="NeuroPausa Team">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#08551F">
+    <meta name="theme-color" content="#1B3B4B">
     <link rel="canonical" href="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/contacto.html">
     <link rel="icon" href="../../../../favicon.ico" type="image/x-icon">
 
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="NeuroPausa">
-    <meta property="og:locale" content="es_PE">
-    <meta property="og:title" content="Contacto y Sedes | NeuroPausa">
-    <meta property="og:description" content="Estamos aquí para escucharte. Canales de atención y sedes aliadas en Lima.">
-    <meta property="og:url" content="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/contacto.html">
-    <meta property="og:image" content="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/LogoNeuroGitHub.png">
-
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Contacto | NeuroPausa">
-    <meta name="twitter:description" content="Escríbenos o ubica nuestras sedes aliadas en Lima para recibir orientación.">
-    <meta name="twitter:image" content="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/LogoNeuroGitHub.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="../styles/styles.css">
     <link rel="stylesheet" href="../styles/responsive.css">
-
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "ContactPage",
-      "name": "Contacto NeuroPausa",
-      "url": "https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/contacto.html",
-      "description": "Canales de atención, soporte y clínicas aliadas de NeuroPausa en Lima, Perú.",
-      "inLanguage": "es-PE"
-    }
-    </script>
 </head>
 <body>
 
-<nav>
-    <div class="logo">
-        <a href="index.html">
-            <h1><strong>NeuroPausa</strong></h1>
+<a href="#contenido-principal" class="skip-link">Ir al contenido principal</a>
+
+<nav class="np-nav" aria-label="Navegación principal">
+    <div class="np-nav-inner">
+        <a href="index.html" class="np-brand">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo NeuroPausa" class="np-brand-logo" decoding="async">
+            <span class="np-brand-name">NeuroPausa</span>
         </a>
-    </div>
-    <div class="menu-toggle">☰</div>
-    <ul>
-        <li><a href="index.html">Inicio</a></li>
-        <li><a href="proposito.html">Propósito</a></li>
-        <li><a href="funciones.html">Funciones</a></li>
-        <li><a href="recursos.html">Recursos</a></li>
-    </ul>
 
-    <button id="btnCita">Agendar cita</button>
-</nav>
-
-<main class="pagina-info-wrapper">
-    <div class="pagina-info-top">
-        <span class="tag-calma">ATENCIÓN Y SOPORTE</span>
-        <h2>Estamos aquí para escucharte</h2>
-        <p>Si tienes preguntas sobre la plataforma, deseas orientación sobre nuestras sedes en Lima o quieres comunicarte con el equipo de NeuroPausa, escríbenos.</p>
-    </div>
-
-    <div class="contacto-layout-grid">
-        <div class="contacto-canales">
-            <div class="info-legal-card">
-                <span class="numero-legal">Correo directo</span>
-                <h3>Atención a usuarias</h3>
-                <p>Escríbenos a <strong>equipo_n@neuropausa.com</strong> o a <strong>soporte@neuropausa.com</strong>. Respondemos en menos de 24 horas hábiles.</p>
-            </div>
-
-            <div class="info-legal-card">
-                <span class="numero-legal">Teléfono y orientación</span>
-                <h3>Línea de acompañamiento</h3>
-                <p>Central Lima: <strong>+51 999 999 999</strong><br>Horario: Lunes a Sábado de 8:00 a.m. a 8:00 p.m.</p>
-            </div>
-
-            <div class="info-legal-card">
-                <span class="numero-legal">Sedes presenciales</span>
-                <h3>Clínicas aliadas en Lima</h3>
-                <p>
-                    • <strong>Miraflores:</strong> Av. Larco 345<br>
-                    • <strong>San Isidro:</strong> Av. Javier Prado 1120<br>
-                    • <strong>Surco:</strong> Av. Caminos del Inca 220
-                </p>
-            </div>
-        </div>
-
-        <div class="contacto-form-card">
-            <h3>Envíanos un mensaje</h3>
-            <p>Completa tus datos y nos pondremos en contacto contigo.</p>
-
-            <form id="form-contacto-directo" onsubmit="event.preventDefault(); document.getElementById('msg-contacto-ok').style.display='block'; this.reset();">
-                <label>Nombre completo</label>
-                <input type="text" placeholder="Tu nombre" required>
-
-                <label>Correo electrónico</label>
-                <input type="email" placeholder="tucorreo@ejemplo.com" required>
-
-                <label>Motivo de tu consulta</label>
-                <select required>
-                    <option value="">Selecciona una opción</option>
-                    <option>Orientación sobre el uso de NeuroPausa</option>
-                    <option>Consulta sobre citas y especialistas</option>
-                    <option>Sugerencia o comentario</option>
-                    <option>Soporte técnico con mi cuenta</option>
-                </select>
-
-                <label>Mensaje</label>
-                <textarea rows="4" placeholder="Cuéntanos cómo podemos ayudarte..." required></textarea>
-
-                <p id="msg-contacto-ok" style="display:none; color:#08551F; background:#e8f5e9; padding:10px 14px; border-radius:10px; font-weight:600; margin-bottom:12px;">
-                    ¡Mensaje enviado! Nuestro equipo te responderá pronto a tu correo.
-                </p>
-
-                <button type="submit" class="btn-enviar-contacto">Enviar mensaje</button>
-            </form>
-        </div>
-    </div>
-</main>
-
-<footer class="footer-neuro">
-    <div class="footer-izquierda">
-        <h4 class="footer-logo">NeuroPausa</h4>
-        <p class="footer-p">© 2026 NeuroPausa. Startup Peruana (Universidad Peruana de Ciencias Aplicadas).</p>
-    </div>
-    <div class="footer-centro">
-        <a href="privacidad.html">Privacidad</a>
-        <a href="terminos.html">Términos</a>
-        <a href="contacto.html">Contacto</a>
-        <a href="recursos.html">Recursos</a>
-    </div>
-    <div class="footer-derecha">
-        <button class="btn-icon-footer" onclick="window.location.href='recursos.html'">
-            <img src="../../../shared/assets/images/compartir.png" alt="compartir" class="img-icon-footer" decoding="async" fetchpriority="high">
-        </button>
-        <button class="btn-icon-footer" onclick="window.location.href='contacto.html'">
-            <img src="../../../shared/assets/images/Correo.png" alt="correo" class="img-icon-footer" decoding="async" loading="lazy">
-        </button>
-    </div>
-</footer>
-
-<script src="../../application/scripts/main.js"></script>
-</body>
-</html>
+        <ul class="np-nav-links">
+            <li><a href="index.html">Inicio</a></li>
+            <li><a href="proposito.html">Propósito</a></li>
+            <li><a href="funciones.html">Funciones</a></li>
+            <li><a href="recursos.html">Recursos</a></li>
+            <li class="nav-auth-mobile">
+                <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+                <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Crear cuenta gratis</a>
