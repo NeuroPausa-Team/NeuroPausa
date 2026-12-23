@@ -1197,7 +1197,15 @@ def cancelar_suscripcion():
             except Exception as stripe_err:
                 print("WARN al cancelar suscripción en Stripe:", str(stripe_err))
 
-        return jsonify({"cancelado": True, "plan": "free"}), 200
+        session["plan_activo"] = "free"
+        session.pop("stripe_subscription_id", None)
+        session.modified = True
+
+        return jsonify({
+            "cancelado": True,
+            "plan": "free",
+            "mensaje": "Tu suscripción Premium ha sido cancelada. Has vuelto al plan Free."
+        }), 200
     except Exception as e:
         print("ERROR EN /api/cancelar-suscripcion:")
         print(traceback.format_exc())
