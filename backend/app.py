@@ -862,45 +862,10 @@ def especialistas():
     id_especialidad = request.args.get("especialidad")
     return jsonify(especialistas_service.obtener_doctores(id_especialidad)), 200
 
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    query = """
-        SELECT d.DNIDoctor, d.Nombre, d.Apellidos, e.Nombre AS Especialidad, d.CentroAfiliado
-        FROM Doctor d
-        JOIN DoctorEspecialidad de ON de.DNIDoctor = d.DNIDoctor
-        JOIN EspecialidadMedica e ON e.IdEspecialidad = de.IdEspecialidad
-    """
-    params = ()
-    if id_especialidad:
-        query += " WHERE de.IdEspecialidad = %s"
-        params = (id_especialidad,)
-
-    cursor.execute(query, params)
-    filas = cursor.fetchall()
-    conn.close()
-
-    doctores = [{
-        "dni": f[0],
-        "nombre": f"Dra. {f[1]} {f[2]}",
-        "especialidad": f[3],
-        "centroAfiliado": f[4]
-    } for f in filas]
-
-    return jsonify(doctores), 200
-
-# ===========================================================
-# SEDES DISPONIBLES
-# ===========================================================
 
 @app.route("/api/sedes", methods=["GET"])
 def sedes():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT IdSede, NombreSede, Direccion FROM Sede")
-    filas = cursor.fetchall()
-    conn.close()
-    return jsonify([{"id": f[0], "nombre": f[1], "direccion": f[2]} for f in filas]), 200
+    return jsonify(especialistas_service.obtener_sedes()), 200
 
 
 # ===========================================================
@@ -930,7 +895,8 @@ def agendar_cita():
         fecha_hora = datos.get("fechaHora")  # ISO string, ej "2026-08-29T09:30:00"
 
 
-        from datetime import datetime as dt
+        from datetime import datetime as dt, timezone, timedelta
+        tz_peru = timezone(timedelta(hours=-5))
         try:
             fecha_hora_dt = dt.fromisoformat(fecha_hora.replace('Z', '+00:00'))
         except ValueError:
