@@ -139,57 +139,15 @@
             if (!respuesta.ok) throw new Error('Error al cargar indicadores de salud');
 
             const data = await respuesta.json();
-
-            document.getElementById('dias-registrados').textContent = `${data.diasRegistrados} / 7`;
-            document.getElementById('calidad-sueno').textContent = data.calidadSueno;
-            document.getElementById('nivel-energia').textContent = data.energia;
-
-            // Gráfico de barras
-            const contenedorGrafico = document.getElementById('grafico-bienestar');
-            contenedorGrafico.innerHTML = '';
-            const maxValor = 5;
-
-            data.bienestarSemana.forEach(dia => {
-                const alturaPorcentaje = (dia.valor / maxValor) * 100;
-                const barra = document.createElement('div');
-                barra.className = 'barra-dia';
-                barra.innerHTML = `
-                    <div class="barra-visual" style="height:${Math.max(alturaPorcentaje, 4)}%;"></div>
-                    <span class="barra-label">${dia.dia}</span>
-                `;
-                contenedorGrafico.appendChild(barra);
-            });
-
-            // Lista de síntomas
-            const contenedorSintomas = document.getElementById('lista-sintomas-salud');
-            contenedorSintomas.innerHTML = '';
-
-            if (data.sintomas.length === 0) {
-                contenedorSintomas.innerHTML = '<p class="sin-registros">Aún no hay suficientes registros esta semana.</p>';
-            } else {
-                data.sintomas.forEach(s => {
-                    const div = document.createElement('div');
-                    div.className = 'sintoma-fila';
-                    div.innerHTML = `
-                        <div class="sintoma-encabezado">
-                            <span>${s.nombre}</span>
-                            <span>${s.porcentaje}%</span>
-                        </div>
-                        <div class="barra-progreso">
-                            <div class="barra-progreso-relleno" style="width:${s.porcentaje}%;"></div>
-                        </div>
-                    `;
-                    contenedorSintomas.appendChild(div);
-                });
-            }
-
+            try { sessionStorage.setItem(CACHE_KEY_SALUD, JSON.stringify(data)); } catch (_) {}
+            renderIndicadores(data);
         } catch (error) {
             console.error(error);
-            window.location.href = "../../../auth/presentation/pages/login.html";
         }
     }
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
+        sessionStorage.removeItem(CACHE_KEY_SALUD);
         await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
         window.location.href = "../../../auth/presentation/pages/login.html";
     });
