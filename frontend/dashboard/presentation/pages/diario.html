@@ -13,7 +13,7 @@
     <div class="menu-toggle" id="menuToggle">☰</div>
 
     <aside class="sidebar" id="sidebar">
-        <div class="logo-sidebar"><span class="dot"></span> NeuroPausa</div>
+        <div class="logo-sidebar">NeuroPausa</div>
         <nav class="menu-sidebar">
             <a href="dashboard.html" class="menu-item">Inicio</a>
             <a href="diario.html" class="menu-item active">Diario</a>
@@ -54,22 +54,48 @@
         </div>
 
         <!-- FORMULARIO DEL DIARIO -->
-        <div id="form-diario" style="display:none;">
+        <div id="form-diario">
             <p class="paso-label">Diario de síntomas</p>
             <h1>¿Cómo te sientes hoy?</h1>
 
-            <div class="card">
-                <label class="label-seccion">Tu energía general</label>
-                <div class="energia-grid">
-                    <button type="button" class="energia-btn" data-valor="Difícil" onclick="seleccionarEnergia(this)">
-                        <span class="energia-dot"></span> Difícil
-                    </button>
-                    <button type="button" class="energia-btn" data-valor="Regular" onclick="seleccionarEnergia(this)">
-                        <span class="energia-dot"></span> Regular
-                    </button>
-                    <button type="button" class="energia-btn" data-valor="Bien" onclick="seleccionarEnergia(this)">
-                        <span class="energia-dot"></span> Bien
-                    </button>
+            <div class="diario-layout">
+                <div class="diario-col-principal">
+                    <div class="card">
+                        <label class="label-seccion">Tu energía general</label>
+                        <div class="energia-grid">
+                            <button type="button" class="energia-btn" data-valor="Difícil" onclick="seleccionarEnergia(this)">
+                                <span class="energia-dot"></span> Difícil
+                            </button>
+                            <button type="button" class="energia-btn" data-valor="Regular" onclick="seleccionarEnergia(this)">
+                                <span class="energia-dot"></span> Regular
+                            </button>
+                            <button type="button" class="energia-btn" data-valor="Bien" onclick="seleccionarEnergia(this)">
+                                <span class="energia-dot"></span> Bien
+                            </button>
+                        </div>
+
+                        <label class="label-seccion" style="margin-top:24px;">Síntomas de hoy</label>
+                        <div class="chips-grid" id="chips-sintomas">
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                        </div>
+
+                        <label class="label-seccion" style="margin-top:24px;">Notas (opcional)</label>
+                        <textarea id="comentarios-input" placeholder="Cuéntanos algo más sobre tu día..."></textarea>
+
+                        <p id="diario-error" class="mensaje-error"></p>
+                        <p id="diario-exito" class="mensaje-exito"></p>
+
+                        <button class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
+
+                        <div class="ia-box">
+                            <p class="ia-label">● Tu asistente IA sugiere</p>
+                            <p class="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
+                        </div>
+                    </div>
                 </div>
 
                 <label class="label-seccion" style="margin-top:24px;">Síntomas de hoy</label>
