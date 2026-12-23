@@ -30,3 +30,34 @@
     .np-values-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .guia-detalle-card {
+        grid-template-columns: 1fr;
+    }
+
+    .guia-detalle-card img {
+        max-height: 260px;
+    }
+}
+
+@media (max-width: 820px) {
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .np-nav-actions {
+        display: none;
+    }
+
+    .np-nav-links {
+        position: fixed;
+        top: 67px;
+        left: 0;
+        right: 0;
+        background: var(--bg-ivory);
+        border-bottom: 1px solid var(--border-subtle);
+        box-shadow: var(--shadow-md);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.25rem;
+        padding: 1.25rem var(--gutter) 1.5rem;
