@@ -251,8 +251,8 @@
 
             if (respuesta.ok) {
                 document.getElementById('gate-perfil').style.display = 'none';
-                await cargarFormularioDiario();
-                await cargarRegistrosRecientes();
+                document.getElementById('form-diario').style.display = 'block';
+                await Promise.all([cargarFormularioDiario(), cargarRegistrosRecientes()]);
             } else {
                 errorMsg.textContent = data.error || "Error al guardar";
                 errorMsg.style.display = 'block';
@@ -266,20 +266,8 @@
     async function cargarFormularioDiario() {
         const respuesta = await fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' });
         catalogoSintomas = await respuesta.json();
-
-        const contenedor = document.getElementById('chips-sintomas');
-        contenedor.innerHTML = '';
-
-        catalogoSintomas.forEach(s => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'chip';
-            chip.textContent = s.nombre;
-            chip.dataset.id = s.id;
-            chip.onclick = () => toggleChip(chip, s.id);
-            contenedor.appendChild(chip);
-        });
-
+        try { sessionStorage.setItem('np_catalogo_sintomas', JSON.stringify(catalogoSintomas)); } catch (_) {}
+        renderChipsSintomas(catalogoSintomas);
         document.getElementById('form-diario').style.display = 'block';
     }
 
@@ -325,6 +313,7 @@
             const data = await respuesta.json();
 
             if (respuesta.ok) {
+                try { sessionStorage.removeItem('np_salud_indicadores'); } catch (_) {}
                 exitoMsg.textContent = "¡Registro guardado! Gracias por compartir cómo te sientes.";
                 exitoMsg.style.display = 'block';
 
@@ -350,24 +339,7 @@
         try {
             const respuesta = await fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' });
             const registros = await respuesta.json();
-
-            const contenedor = document.getElementById('lista-registros');
-            contenedor.innerHTML = '';
-
-            if (registros.length === 0) {
-                contenedor.innerHTML = '<p class="sin-registros">Aún no tienes registros. ¡Empieza hoy!</p>';
-                return;
-            }
-
-            registros.forEach(r => {
-                const div = document.createElement('div');
-                div.className = 'registro-item';
-                div.innerHTML = `
-                    <span>${r.energia} · ${r.sintomas}</span>
-                    <span class="registro-fecha">${r.fecha}</span>
-                `;
-                contenedor.appendChild(div);
-            });
+            renderRegistrosRecientes(registros);
         } catch (error) {
             console.error(error);
         }
