@@ -8,7 +8,7 @@
     <meta name="keywords" content="NeuroPausa, menopausia, perimenopausia, climaterio, bienestar hormonal, diario de síntomas, niebla mental, salud femenina, ginecología, psicología, Perú">
     <meta name="author" content="NeuroPausa Team - UPC">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#08551F">
+    <meta name="theme-color" content="#1B3B4B">
     <link rel="canonical" href="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/index.html">
     <link rel="icon" href="../../../../favicon.ico" type="image/x-icon">
 
@@ -26,6 +26,11 @@
     <meta name="twitter:title" content="NeuroPausa | Bienestar Integral en Menopausia">
     <meta name="twitter:description" content="Diario de síntomas, estimulación cognitiva y especialistas para navegar la menopausia con claridad y calma.">
     <meta name="twitter:image" content="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/LogoNeuroGitHub.png">
+
+    <!-- Tipografía Editorial + Sans-Serif Legible -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="../styles/styles.css">
     <link rel="stylesheet" href="../styles/responsive.css">
@@ -59,345 +64,403 @@
 </head>
 <body>
 
-<nav>
-    <div class="logo">
-        <a href="index.html">
-            <h1><strong>NeuroPausa</strong></h1>
+<a href="#contenido-principal" class="skip-link">Ir al contenido principal</a>
+
+<nav class="np-nav" aria-label="Navegación principal">
+    <div class="np-nav-inner">
+        <a href="index.html" class="np-brand">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo NeuroPausa" class="np-brand-logo" decoding="async">
+            <span class="np-brand-name">NeuroPausa</span>
         </a>
+
+        <ul class="np-nav-links">
+            <li><a href="index.html" class="activo">Inicio</a></li>
+            <li><a href="proposito.html">Propósito</a></li>
+            <li><a href="funciones.html">Funciones</a></li>
+            <li><a href="recursos.html">Recursos</a></li>
+            <li class="nav-auth-mobile">
+                <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+                <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Crear cuenta gratis</a>
+                <a href="cita.html" class="nav-mobile-login">Agendar cita</a>
+            </li>
+        </ul>
+
+        <div class="np-nav-actions">
+            <a href="../../../auth/presentation/pages/login.html" class="np-btn np-btn--outline np-btn--sm" id="btnLogin">Iniciar sesión</a>
+            <button type="button" class="np-btn np-btn--primary np-btn--sm" id="btnCita">Agendar cita</button>
+        </div>
+
+        <button type="button" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
     </div>
-    
-    <div class="menu-toggle">☰</div>
-
-    <ul>
-        <li><a href="index.html" class="activo">Inicio</a></li>
-        <li><a href="proposito.html">Propósito</a></li>
-        <li><a href="funciones.html">Funciones</a></li>
-        <li><a href="recursos.html">Recursos</a></li>
-    </ul>
-
-    <button id="btnCita">Agendar cita</button>
 </nav>
 
-<div class="hero">
+<main id="contenido-principal">
 
-    <div class="hero-texto">
-        <h2>Acompañándote en tu transición hacia el bienestar</h2>
-
-        <br><br>
-
-        <p>
-            Un espacio diseñado con empatía y rigor científico para navegar
-            la menopausia con claridad, calma y apoyo profesional.
-        </p>
-
-        <br><br><br>
-
-        <div class="contenedor">
-            <button class="btnIniciarsesion" id="btnLogin">Iniciar Sesión</button>
-            <button class="btnRegistrase" id="btnRegister">Registrarse</button>
-        </div>
-    </div>
-
-    <div class="LogoNeuroPausa">
-        <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo de NeuroPausa" decoding="async" fetchpriority="high">
-    </div>
-
-</div>
-
-<hr class="separador">
-
-<br><br><br>
-
-<h2 class="titulo-bloq2">Nuestros Pilares</h2>
-
-<br><br>
-
-<p class="descripción pg2">
-    <strong>Diseñado para combatir la neblina mental a través de una interfaz limpia, intuitiva y reconfortante.</strong>
-</p>
-
-<br>
-
-<div class="contenedor-pilares">
-
-    <div class="tarjeta Empatia">
-        <div class="icono-circulo verde-claro">
-            <img src="../../../shared/assets/images/Corazon.png" alt="Icono corazón" class="imagen-icono" decoding="async" loading="lazy">
-        </div>
-        <h3>Empatía</h3>
-        <p>Entendemos tus cambios.</p>
-        <p>Cada interacción está diseñada para validar tu experiencia y reducir el estrés.</p>
-    </div>
-
-    <div class="tarjeta Profesionalismo">
-        <div class="icono-circulo verde-oscuro">
-            <img src="../../../shared/assets/images/escudo.png" alt="Icono escudo" class="imagen-icono" decoding="async" loading="lazy">
-        </div>
-        <h3>Profesionalismo</h3>
-        <p>Respaldo científico en cada consejo.</p>
-        <p>Herramientas basadas en evidencia para una gestión de salud responsable y efectiva.</p>
-    </div>
-
-    <div class="tarjeta Simplicidad">
-        <div class="icono-circulo gris">
-            <img src="../../../shared/assets/images/lupa.png" alt="Icono lupa" class="imagen-icono" decoding="async" loading="lazy">
-        </div>
-        <h3>Simplicidad</h3>
-        <p>Sin complicaciones.</p>
-        <p>Una arquitectura de información minimalista que prioriza lo que realmente importa ahora.</p>
-    </div>
-
-</div>
-
-<br><br>
-
-<hr class="separador">
-
-<br><br>
-
-<div class="contenedor-superior">
-
-    <div class="fila-superior">
-
-        <div class="Tarjeta Diario">
-            <div class="imagenref1">
-                <img src="../../../shared/assets/images/escribircelular.gif" alt="Animación Diario" class="gif-diario" decoding="async" loading="lazy">
-            </div>
-
-            <div class="contenido-texto">
-                <h3>Diario de Síntomas</h3>
-                <p>Identifica patrones y cambios en tu cuerpo con un registro simple y visualmente descansado.</p>
-            </div>
-        </div>
-
-        <div class="Tarjeta Hidratacion">
-            <h3 class="titulo-centrado">Hidratación y Sueño</h3>
-
-            <div class="contenido-derecha">
-                <p>Monitorea tus necesidades vitales con recordatorios suaves y progresos visuales orgánicos.</p>
-
-                <div class="contenedor-progreso">
-                    <div class="barra-gris-fondo">
-                        <div class="Barra-blanca-Llena"></div>
-                    </div>
-
-                    <span class="text-meta">Meta diaria: 75%</span>
-                </div>
-            </div>
-        </div>
-
-    </div>
-
-    <div class="fila-inferior">
-
-        <div class="Tarjeta Articulos">
-            <h3>Artículos de Psicoeducación</h3>
-            <p>
-                Contenido especializado para entender los procesos neurológicos y físicos de esta etapa.
-                Accede a guías prácticas, lecturas validadas por profesionales y herramientas interactivas
-                diseñadas para brindarte claridad, calma y el respaldo que necesitas en tu día a día.
-            </p>
-            <a href="biblioteca.html" class="enlace-biblioteca">Explorar biblioteca <span class="flecha">→</span></a>
-        </div>
-
-        <div class="Tarjeta Disenado">
-            <div class="tag-accesibilidad">Accesibilidad Primero</div>
-
-            <h3>Diseño para la fatiga visual</h3>
-
-            <div class="contenido-fatiga">
-                <p>
-                    Utilizamos tipografía de alto contraste y navegación simplificada para facilitar la lectura durante episodios de cansancio o niebla mental.
+    <!-- 1. PORTADA ASIMÉTRICA 50/50 -->
+    <section class="np-hero">
+        <div class="np-container np-hero-grid">
+            <div class="np-hero-copy">
+                <span class="np-pill np-pill--blush">Salud hormonal y claridad mental</span>
+                <h1 class="np-heading-xl">Acompañándote en tu transición hacia el bienestar</h1>
+                <p class="np-lead">
+                    Un espacio diseñado con empatía y rigor científico para navegar la menopausia con claridad, calma y apoyo profesional.
                 </p>
 
-                <div class="panel-iconos">
-                    <div class="boton-gris-flotante">
-                        <img src="../../../shared/assets/images/zoom.png" alt="Zoom" decoding="async" loading="lazy">
+                <div class="np-hero-actions">
+                    <a href="../../../auth/presentation/pages/register.html" class="np-btn np-btn--primary" id="btnRegister">Crear cuenta gratis</a>
+                    <a href="biblioteca.html" class="np-btn np-btn--soft">Explorar biblioteca</a>
+                </div>
+
+                <div class="np-hero-metrics" aria-label="Indicadores clave">
+                    <div>
+                        <span class="np-metric-value">34+</span>
+                        <span class="np-metric-label">Síntomas registrados</span>
                     </div>
-
-                    <div class="boton-gris-flotante">
-                        <img src="../../../shared/assets/images/Luna.png" alt="Modo Oscuro" decoding="async" loading="lazy">
+                    <div>
+                        <span class="np-metric-value">2 min</span>
+                        <span class="np-metric-label">Registro diario</span>
                     </div>
-
-                    <div class="boton-gris-flotante">
-                        <img src="../../../shared/assets/images/tamanio.png" alt="Tamaño Texto" decoding="async" loading="lazy">
+                    <div>
+                        <span class="np-metric-value">100%</span>
+                        <span class="np-metric-label">Aval clínico</span>
                     </div>
                 </div>
             </div>
-        </div>
 
-    </div>
-</div>
-
-<!-- Nueva Sección: Explorar Biblioteca y Etapas en la Landing Page -->
-<section class="seccion-biblioteca-landing">
-    <div class="biblioteca-landing-header">
-        <div>
-            <span class="tag-calma">GUÍA INTEGRAL DE BIENESTAR</span>
-            <h2>Explora nuestra Biblioteca Clínica</h2>
-            <p>Información clara, estructurada por especialistas y pensada para acompañarte sin prisa en cada etapa.</p>
-        </div>
-        <a href="biblioteca.html" class="btn-ver-biblioteca">Abrir biblioteca completa →</a>
-    </div>
-
-    <div class="biblioteca-landing-grid">
-        <article class="card-biblioteca-landing">
-            <img src="../../../shared/assets/images/perimenopausia.jpg.png" alt="Guía de Perimenopausia" decoding="async" loading="lazy">
-            <div class="card-biblioteca-body">
-                <span class="categoria-pill">Etapa 1 · Transición</span>
-                <h3>¿Qué es la perimenopausia?</h3>
-                <p>Comprende por qué cambian tus ciclos, cómo fluctúan los estrógenos y qué señales tempranas observar con tranquilidad.</p>
-                <a href="biblioteca.html#perimenopausia" class="link-lectura">Leer guía completa →</a>
-            </div>
-        </article>
-
-        <article class="card-biblioteca-landing">
-            <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Descanso y sueño" decoding="async" loading="lazy">
-            <div class="card-biblioteca-body">
-                <span class="categoria-pill">Descanso · Higiene del sueño</span>
-                <h3>Sueño profundo y regulación térmica</h3>
-                <p>Rutinas prácticas para disminuir los despertares nocturnos, regular la temperatura del dormitorio y despertar con mayor energía.</p>
-                <a href="biblioteca.html#sueno" class="link-lectura">Leer guía completa →</a>
-            </div>
-        </article>
-
-        <article class="card-biblioteca-landing">
-            <img src="../../../shared/assets/images/nieblamental.jpg" alt="Claridad cognitiva" decoding="async" loading="lazy">
-            <div class="card-biblioteca-body">
-                <span class="categoria-pill">Neurociencia · Enfoque</span>
-                <h3>Niebla mental y memoria cotidiana</h3>
-                <p>Por qué ocurren las pausas de atención durante el climaterio y qué ejercicios breves fortalecen tu agilidad cognitiva.</p>
-                <a href="biblioteca.html#niebla" class="link-lectura">Leer guía completa →</a>
-            </div>
-        </article>
-    </div>
-</section>
-
-<div class="seccion-cta">
-
-    <div class="tarjeta-registro">
-        <h2>Empieza tu camino hoy</h2>
-        <p>Únete a miles de mujeres que están redescubriendo su equilibrio con NeuroPausa</p>
-
-        <div class="botones-cta">
-            <a href="../../../auth/presentation/pages/register.html" class="btn-crear-cuenta">Crear cuenta gratis</a>
-            <button class="btn-saber-mas">Saber más</button>
-        </div>
-    </div>
-
-    <div id="modalInfo" class="modal">
-        <div class="modal-content">
-            <span class="close-modal">&times;</span>
-            <h2>Conoce NeuroPausa</h2>
-            <p>
-                NeuroPausa es una plataforma digital diseñada para acompañar a mujeres
-                durante la menopausia con herramientas prácticas, apoyo emocional y
-                contenido confiable.
-            </p>
-            <div class="modal-features">
-                <p>✓ Diario de síntomas</p>
-                <p>✓ Seguimiento de hidratación y sueño</p>
-                <p>✓ Psicoeducación profesional</p>
-                <p>✓ Accesibilidad visual</p>
-            </div>
-            <div class="contacto-modal">
-                <h3>Contáctanos</h3>
-                <p>Teléfono: +51 999 999 999</p>
-                <p>Correo: equipo_n@neuropausa.com</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="seccion-aliados">
-        <h4 class="subtitulos-aliados">Próximos aliados</h4>
-
-        <div class="carrusel-contenedor">
-            <div class="carrusel-track">
-                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacifico" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="SegurosSura" decoding="async" loading="lazy"></div>
-
-                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacifico" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="SegurosSura" decoding="async" loading="lazy"></div>
-
-                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacifico" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="SegurosSura" decoding="async" loading="lazy"></div>
-
-                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacifico" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
-                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="SegurosSura" decoding="async" loading="lazy"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Sección tarjeta mobile -->
-    <section class="app-section">
-        <div class="app-info">
-            <h2>Descarga nuestra App y cuida de ti</h2>
-
-            <div class="feature-item">
-                <div class="icon-circle" style="font-size:18px; font-weight:700; color:#08551F;">01</div>
-                <div>
-                    <h3>Agenda y gestiona tus citas médicas fácilmente</h3>
-                    <p>Organiza tus consultas y recibe recordatorios oportunos.</p>
-                </div>
-            </div>
-
-            <div class="feature-item">
-                <div class="icon-circle" style="font-size:18px; font-weight:700; color:#08551F;">02</div>
-                <div>
-                    <h3>Monitorea hidratación, sueño y síntomas diarios</h3>
-                    <p>Identifica patrones y mejora tu bienestar cada día.</p>
-                </div>
-            </div>
-
-            <div class="feature-item">
-                <div class="icon-circle" style="font-size:18px; font-weight:700; color:#08551F;">03</div>
-                <div>
-                    <h3>Accede a contenido profesional y confiable</h3>
-                    <p>Artículos, guías y recursos validados por especialistas.</p>
-                </div>
-            </div>
-
-            <hr>
-
-            <div class="qr-section">
-                <div class="qr-text">
-                    <h3>Escanea el código QR y agenda tu cita</h3>
-                    <p>Tu bienestar está a un paso.</p>
+            <div class="np-hero-visual">
+                <div class="np-hero-orb">
+                    <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo oficial de NeuroPausa" decoding="async" fetchpriority="high">
                 </div>
 
-                <img src="../../../shared/assets/images/QrCitaProgramar.jpeg" alt="QR NeuroPausa" decoding="async" loading="lazy">
+                <div class="np-floating-status" aria-label="Resumen diario de ejemplo">
+                    <div class="np-floating-status-top">
+                        <span>Tu ritmo de hoy</span>
+                        <span class="np-floating-badge">75%</span>
+                    </div>
+                    <div class="np-floating-status-body">
+                        <div class="np-floating-icon" aria-hidden="true">💧</div>
+                        <div>
+                            <strong>Hidratación y sueño</strong>
+                            <span>6 de 8 vasos · 7h 30m descanso</span>
+                        </div>
+                    </div>
+                </div>
             </div>
-        </div>
-
-        <div class="app-mobile slide-up">
-            <img src="../../../shared/assets/images/Presentacionmobileblanco.png" alt="App NeuroPausa" decoding="async" loading="lazy">
         </div>
     </section>
 
-    <footer class="footer-neuro">
+    <!-- 2. NUESTROS PILARES (CAPA TONAL ARENA) -->
+    <section class="np-section np-section--sand">
+        <div class="np-container">
+            <div class="np-section-header">
+                <div class="np-section-header-text">
+                    <span class="np-eyebrow">Nuestros pilares</span>
+                    <h2 class="np-heading-lg">Diseñado para combatir la neblina mental</h2>
+                </div>
+                <p class="np-section-header-aside">
+                    Una interfaz limpia, intuitiva y reconfortante pensada para acompañarte incluso en los días de mayor cansancio.
+                </p>
+            </div>
+
+            <div class="np-pillars-grid">
+                <article class="np-pillar-card tarjeta">
+                    <div class="np-pillar-top">
+                        <div class="np-icon-badge np-icon-badge--blush">
+                            <img src="../../../shared/assets/images/Corazon.png" alt="Empatía" decoding="async" loading="lazy">
+                        </div>
+                        <div>
+                            <h3>Empatía</h3>
+                            <span>Entendemos tus cambios</span>
+                        </div>
+                    </div>
+                    <p>Cada interacción está diseñada para validar tu experiencia y reducir el estrés sin abrumarte.</p>
+                </article>
+
+                <article class="np-pillar-card tarjeta">
+                    <div class="np-pillar-top">
+                        <div class="np-icon-badge np-icon-badge--sky">
+                            <img src="../../../shared/assets/images/escudo.png" alt="Profesionalismo" decoding="async" loading="lazy">
+                        </div>
+                        <div>
+                            <h3>Profesionalismo</h3>
+                            <span>Respaldo científico</span>
+                        </div>
+                    </div>
+                    <p>Herramientas basadas en evidencia clínica para una gestión de salud responsable y efectiva.</p>
+                </article>
+
+                <article class="np-pillar-card tarjeta">
+                    <div class="np-pillar-top">
+                        <div class="np-icon-badge np-icon-badge--peach">
+                            <img src="../../../shared/assets/images/lupa.png" alt="Simplicidad" decoding="async" loading="lazy">
+                        </div>
+                        <div>
+                            <h3>Simplicidad</h3>
+                            <span>Sin complicaciones</span>
+                        </div>
+                    </div>
+                    <p>Arquitectura minimalista de bajo estímulo visual que prioriza lo que realmente importa hoy.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. CUADRÍCULA BENTO DE HERRAMIENTAS (CAPA MARFIL) -->
+    <section class="np-section np-section--ivory">
+        <div class="np-container">
+            <div class="np-bento-grid">
+                <!-- Diario de Síntomas -->
+                <article class="np-bento-card np-bento-card--diario Tarjeta">
+                    <div class="np-bento-head">
+                        <span class="np-pill np-pill--blush">Registro en 2 min</span>
+                        <h3>Diario de Síntomas</h3>
+                        <p>Identifica patrones y cambios en tu cuerpo con un registro simple y visualmente descansado para compartir en tu consulta médica.</p>
+                    </div>
+
+                    <div class="np-diario-preview">
+                        <img src="../../../shared/assets/images/escribircelular.gif" alt="Registro diario en celular" class="np-diario-gif" decoding="async" loading="lazy">
+                        <div class="np-symptom-tags">
+                            <span class="np-chip">Energía estable</span>
+                            <span class="np-chip np-chip--blush">Calor nocturno leve</span>
+                            <span class="np-chip np-chip--sky">Claridad mental</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Artículos de Psicoeducación -->
+                <article class="np-bento-card np-bento-card--psico Tarjeta">
+                    <div class="np-bento-head">
+                        <span class="np-pill np-pill--surface">Biblioteca Clínica</span>
+                        <h3>Artículos de Psicoeducación</h3>
+                        <p>Contenido especializado para entender los procesos neurológicos y físicos de esta etapa. Guías prácticas validadas por especialistas para brindarte claridad y calma.</p>
+                    </div>
+
+                    <div class="np-bento-footer">
+                        <span class="np-verified-note">✓ Revisado por ginecólogos y neurólogos</span>
+                        <a href="biblioteca.html" class="np-btn np-btn--primary np-btn--sm">Explorar biblioteca</a>
+                    </div>
+                </article>
+
+                <!-- Hidratación y Sueño -->
+                <article class="np-bento-card np-bento-card--hidra Tarjeta Hidratacion">
+                    <div class="np-bento-head">
+                        <span class="np-pill np-pill--surface">Hábitos diarios</span>
+                        <h3>Hidratación y Sueño</h3>
+                        <p>Monitorea tus necesidades vitales con recordatorios suaves y progresos visuales orgánicos.</p>
+                    </div>
+
+                    <div class="np-progress-box">
+                        <div class="np-progress-track">
+                            <div class="Barra-blanca-Llena"></div>
+                        </div>
+                        <div class="np-progress-meta">
+                            <span>Progreso del día</span>
+                            <span class="text-meta">Meta diaria: 75%</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Diseño para la fatiga visual -->
+                <article class="np-bento-card np-bento-card--fatiga Tarjeta">
+                    <div class="np-bento-head">
+                        <span class="np-pill np-pill--surface">Accesibilidad Primero</span>
+                        <h3>Diseño pensado para la fatiga visual</h3>
+                        <p>Tipografía de alto contraste, fondos marfil cálidos y controles rápidos para leer con comodidad en episodios de cansancio o niebla mental.</p>
+                    </div>
+
+                    <div class="np-a11y-row">
+                        <div class="np-a11y-controls" role="group" aria-label="Controles de accesibilidad visual">
+                            <button type="button" class="np-a11y-btn" id="btnZoomTexto" title="Aumentar tamaño de lectura" aria-pressed="false">
+                                <img src="../../../shared/assets/images/zoom.png" alt="Zoom de lectura" decoding="async" loading="lazy">
+                            </button>
+                            <button type="button" class="np-a11y-btn" id="btnModoOscuro" title="Activar modo bajo estímulo" aria-pressed="false">
+                                <img src="../../../shared/assets/images/Luna.png" alt="Modo bajo estímulo" decoding="async" loading="lazy">
+                            </button>
+                            <button type="button" class="np-a11y-btn" id="btnTamanioTexto" title="Alternar tipografía amplia" aria-pressed="false">
+                                <img src="../../../shared/assets/images/tamanio.png" alt="Tamaño de texto" decoding="async" loading="lazy">
+                            </button>
+                        </div>
+                        <a href="funciones.html" class="np-link-arrow">Ver funciones →</a>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. BIBLIOTECA CLÍNICA PREVIEW (CAPA ARENA) -->
+    <section class="np-section np-section--sand">
+        <div class="np-container">
+            <div class="np-section-header">
+                <div class="np-section-header-text">
+                    <span class="np-eyebrow">Guía integral de bienestar</span>
+                    <h2 class="np-heading-lg">Explora nuestra Biblioteca Clínica</h2>
+                </div>
+                <a href="biblioteca.html" class="np-link-arrow">Abrir biblioteca completa →</a>
+            </div>
+
+            <div class="np-articles-grid">
+                <article class="np-article-card card-biblioteca-landing">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/perimenopausia.jpg.png" alt="Guía de Perimenopausia" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--sky">Perimenopausia</span>
+                        <h3>¿Qué es la perimenopausia?</h3>
+                        <p>Comprende por qué cambian tus ciclos, cómo fluctúan los estrógenos y qué señales tempranas observar con tranquilidad.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#perimenopausia" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="np-article-card card-biblioteca-landing">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Descanso y sueño" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--blush">Sueño y descanso</span>
+                        <h3>Sueño profundo y regulación térmica</h3>
+                        <p>Rutinas prácticas para disminuir los despertares nocturnos, regular la temperatura del dormitorio y despertar con mayor energía.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#sueno" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="np-article-card card-biblioteca-landing">
+                    <div class="np-article-media">
+                        <img src="../../../shared/assets/images/nieblamental.jpg" alt="Claridad cognitiva" decoding="async" loading="lazy">
+                    </div>
+                    <div class="np-article-body">
+                        <span class="np-pill np-pill--peach">Claridad mental</span>
+                        <h3>Niebla mental y memoria cotidiana</h3>
+                        <p>Por qué ocurren las pausas de atención durante el climaterio y qué ejercicios breves fortalecen tu agilidad cognitiva.</p>
+                        <div class="np-article-footer">
+                            <a href="biblioteca.html#niebla" class="np-link-arrow">Leer guía completa →</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. PRÓXIMOS ALIADOS -->
+    <section class="np-allies" aria-label="Próximos aliados">
+        <div class="np-container">
+            <h2 class="np-allies-title">Próximos aliados</h2>
+        </div>
+        <div class="carrusel-contenedor">
+            <div class="carrusel-track">
+                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacífico" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="Seguros Sura" decoding="async" loading="lazy"></div>
+
+                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacífico" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="Seguros Sura" decoding="async" loading="lazy"></div>
+
+                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacífico" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="Seguros Sura" decoding="async" loading="lazy"></div>
+
+                <div class="logo-item"><img src="../../../shared/assets/images/rimacseguros.png" alt="Rimac" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/pacificoseguros.png" alt="Pacífico" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/mapfre.png" alt="Mapfre" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/lapositiva.png" alt="La Positiva" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/Intersegurosblancnva.png" alt="Interseguro" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/sanitas.png" alt="Sanitas" decoding="async" loading="lazy"></div>
+                <div class="logo-item"><img src="../../../shared/assets/images/segurosSura.png" alt="Seguros Sura" decoding="async" loading="lazy"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. BLOQUE DESTACADO: APP MÓVIL + QR + REGISTRO -->
+    <section class="np-section np-section--ivory">
+        <div class="np-container">
+            <div class="np-app-banner">
+                <div>
+                    <span class="np-app-pill">App Móvil NeuroPausa</span>
+                    <h2>Descarga nuestra App y cuida de ti cada día</h2>
+
+                    <ul class="np-app-list">
+                        <li>
+                            <span class="np-app-check" aria-hidden="true">✓</span>
+                            <span>Agenda y gestiona tus citas médicas con recordatorios oportunos.</span>
+                        </li>
+                        <li>
+                            <span class="np-app-check" aria-hidden="true">✓</span>
+                            <span>Monitorea hidratación, sueño y síntomas diarios en segundos.</span>
+                        </li>
+                        <li>
+                            <span class="np-app-check" aria-hidden="true">✓</span>
+                            <span>Accede a guías y recursos validados por especialistas.</span>
+                        </li>
+                    </ul>
+
+                    <div class="np-app-actions">
+                        <a href="../../../auth/presentation/pages/register.html" class="np-btn np-btn--inverse">Crear cuenta gratis</a>
+                        <button type="button" class="np-btn np-btn--ghost-inverse btn-saber-mas">Saber más</button>
+                    </div>
+                </div>
+
+                <div class="np-app-right">
+                    <img src="../../../shared/assets/images/Presentacionmobileblanco.png" alt="Vista de la aplicación móvil NeuroPausa" class="np-app-phone" decoding="async" loading="lazy">
+
+                    <div class="np-qr-card">
+                        <img src="../../../shared/assets/images/QrCitaProgramar.jpeg" alt="Código QR para agendar cita en NeuroPausa" decoding="async" loading="lazy">
+                        <h3>Escanea el código QR</h3>
+                        <p>Tu bienestar está a un paso.</p>
+                        <a href="cita.html" class="np-btn np-btn--primary np-btn--sm">Agendar una cita</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Modal Saber Más -->
+<div id="modalInfo" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-content">
+        <span class="close-modal" role="button" tabindex="0" aria-label="Cerrar ventana">&times;</span>
+        <h2 id="modalTitle">Conoce NeuroPausa</h2>
+        <p>
+            NeuroPausa es una plataforma digital diseñada para acompañar a mujeres durante la menopausia con herramientas prácticas, apoyo emocional y contenido confiable.
+        </p>
+        <div class="modal-features">
+            <p>✓ Diario de síntomas</p>
+            <p>✓ Hidratación y sueño</p>
+            <p>✓ Psicoeducación clínica</p>
+            <p>✓ Accesibilidad visual</p>
+        </div>
+        <div class="contacto-modal">
+            <h3>Contáctanos</h3>
+            <p>Teléfono: +51 999 999 999</p>
+            <p>Correo: equipo_n@neuropausa.com</p>
+        </div>
+    </div>
+</div>
+
+<footer class="footer-neuro">
+    <div class="np-footer-inner">
         <div class="footer-izquierda">
-            <h4 class="footer-logo">NeuroPausa</h4>
-            <p class="footer-p">© 2026 NeuroPausa. Startup Peruana (Universidad Peruana de Ciencias Aplicadas).</p>
+            <div class="footer-brand-row">
+                <span class="footer-logo">NeuroPausa</span>
+                <span class="footer-tagline">· Claridad, calma y respaldo científico</span>
+            </div>
+            <p class="footer-p">© 2026 NeuroPausa. Todos los derechos reservados.</p>
         </div>
 
         <div class="footer-centro">
@@ -408,18 +471,16 @@
         </div>
 
         <div class="footer-derecha">
-            <button class="btn-icon-footer" onclick="window.location.href='recursos.html'">
-                <img src="../../../shared/assets/images/compartir.png" alt="compartir" class="img-icon-footer" decoding="async" loading="lazy">
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='recursos.html'" aria-label="Recursos">
+                <img src="../../../shared/assets/images/compartir.png" alt="Compartir recursos" class="img-icon-footer" decoding="async" loading="lazy">
             </button>
-
-            <button class="btn-icon-footer" onclick="window.location.href='contacto.html'">
-                <img src="../../../shared/assets/images/Correo.png" alt="correo" class="img-icon-footer" decoding="async" loading="lazy">
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='contacto.html'" aria-label="Contacto">
+                <img src="../../../shared/assets/images/Correo.png" alt="Enviar correo" class="img-icon-footer" decoding="async" loading="lazy">
             </button>
         </div>
-    </footer>
+    </div>
+</footer>
 
-</div>
 <script src="../../application/scripts/main.js"></script>
-
 </body>
 </html>

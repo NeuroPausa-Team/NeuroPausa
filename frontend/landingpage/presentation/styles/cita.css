@@ -1,91 +1,179 @@
-*{
-    margin:0;
-    padding:0;
-    box-sizing:border-box;
+/* ==========================================================================
+   NEUROPAUSA — PÁGINA DE AGENDAR CITA (SISTEMA EDITORIAL & CLÍNICO)
+   ========================================================================== */
+
+:root {
+    --bg-ivory: #FBF9F6;
+    --bg-sand: #F3EFE9;
+    --bg-surface: #FFFFFF;
+    --bg-sky: #EAF4FC;
+    --primary: #1B3B4B;
+    --primary-hover: #132C39;
+    --accent-warm: #A24D3A;
+    --text-main: #1C252C;
+    --text-body: #4A5560;
+    --text-muted: #66727E;
+    --border-subtle: #E8E2D9;
+    --border-strong: #D6CEC2;
+    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
-body{
-    background:#e8e1dc;
-    font-family:Arial, sans-serif;
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
-.cita-container{
-    min-height:100vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    padding:40px 20px;
+body {
+    background-color: var(--bg-ivory);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    line-height: 1.6;
 }
 
-.cita-box{
-    width:700px;
-    background:#f5f2ef;
-    padding:40px;
-    border-radius:30px;
-    box-shadow:0 10px 30px rgba(0,0,0,0.12);
+.cita-page-main {
+    padding: clamp(2.5rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3rem);
+    max-width: 1040px;
+    margin: 0 auto;
 }
 
-.cita-box h1{
-    font-size:48px;
-    color:#08551F;
-    margin-bottom:10px;
-    text-align:center;
+.cita-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
 }
 
-.cita-box p{
-    text-align:center;
-    margin-bottom:30px;
-    color:#666;
+.cita-aside h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 3.6vw, 2.8rem);
+    line-height: 1.12;
+    color: var(--text-main);
+    margin: 0.75rem 0 1rem;
 }
 
-form{
-    display:flex;
-    flex-direction:column;
-    gap:18px;
+.cita-aside p {
+    color: var(--text-body);
+    font-size: 0.98rem;
+    margin-bottom: 1.5rem;
 }
 
-input, select, textarea{
-    width:100%;
-    padding:16px;
-    border:none;
-    border-radius:15px;
-    background:#ddd6d0;
-    font-size:16px;
+.cita-info-box {
+    background: var(--bg-sky);
+    border-radius: 18px;
+    padding: 1.5rem;
 }
 
-textarea{
-    height:130px;
-    resize:none;
+.cita-info-box h2 {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 0.75rem;
 }
 
-button{
-    height:55px;
-    border:none;
-    border-radius:30px;
-    background:#08551F;
-    color:white;
-    font-size:20px;
-    cursor:pointer;
-    transition:0.3s;
+.cita-info-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.9rem;
+    color: var(--text-body);
 }
 
-button:hover{
-    transform:scale(1.02);
-    background:#0b6a27;
+.cita-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    padding: clamp(1.5rem, 3.5vw, 2.5rem);
+    box-shadow: 0 10px 30px rgba(28, 37, 44, 0.06);
 }
-/*Responsive: */
-@media (max-width:768px){
 
-    .cita-box{
-        width:95%;
-        padding:25px;
+.cita-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+}
+
+.cita-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.cita-field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.35rem;
+}
+
+.cita-field input,
+.cita-field select,
+.cita-field textarea {
+    width: 100%;
+    padding: 0.82rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-ivory);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cita-field input:focus,
+.cita-field select:focus,
+.cita-field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--bg-surface);
+}
+
+.cita-field textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+.cita-submit {
+    margin-top: 0.5rem;
+    height: 50px;
+    border: none;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #FBF9F6;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.25s ease, transform 0.25s ease;
+}
+
+.cita-submit:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+}
+
+.cita-confirm-msg {
+    display: none;
+    background: var(--bg-sky);
+    color: var(--primary);
+    padding: 0.9rem 1.1rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+@media (max-width: 860px) {
+    .cita-grid {
+        grid-template-columns: 1fr;
     }
+}
 
-    .cita-box h1{
-        font-size:34px;
-    }
-
-    input, select, textarea{
-        font-size:15px;
+@media (max-width: 560px) {
+    .cita-row {
+        grid-template-columns: 1fr;
     }
 }
