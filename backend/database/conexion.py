@@ -98,8 +98,9 @@ class DatabasePool:
             raw_conn = self._pool.getconn()
         return _PooledConnection(raw_conn, self._pool)
 
+
+_db_pool = DatabasePool()
+
+
 def get_connection():
-    database_url = os.getenv("DATABASE_URL")
-    if not database_url:
-        raise ValueError("No se encontró DATABASE_URL en el archivo .env")
-    return psycopg2.connect(database_url)
+    return _db_pool.acquire()
