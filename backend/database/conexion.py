@@ -1,5 +1,7 @@
 import os
+import threading
 import psycopg2
+from psycopg2 import pool
 from dotenv import load_dotenv
 
 # Carga las variables del archivo .env
