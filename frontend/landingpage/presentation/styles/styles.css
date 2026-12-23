@@ -65,3 +65,70 @@ body.modo-oscuro {
     --text-main: #F3EFE9;
     --text-body: #C5CFD6;
     --text-muted: #9AA7B2;
+    --text-inverse: #161B1F;
+    --text-inverse-muted: rgba(22, 27, 31, 0.78);
+    --border-subtle: #313D45;
+    --border-strong: #42505A;
+}
+
+body.texto-grande {
+    font-size: 18px;
+}
+
+/* Reset base */
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    background-color: var(--bg-ivory);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    overflow-x: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button {
+    font-family: inherit;
+}
+
+:focus-visible {
+    outline: 2.5px solid var(--primary);
+    outline-offset: 3px;
+}
+
+/* Skip link accesible */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--primary);
+    color: var(--text-inverse);
+    padding: 0.65rem 1.25rem;
+    z-index: 2000;
+    border-radius: 0 0 var(--radius-sm) 0;
+    font-weight: 600;
+}
