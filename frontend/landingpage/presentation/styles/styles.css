@@ -1133,3 +1133,70 @@ nav.np-nav.nav--hidden {
     font-size: 0.75rem;
     font-weight: 700;
     flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.np-app-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.np-btn--inverse {
+    background: var(--bg-ivory);
+    color: #1B3B4B;
+}
+
+.np-btn--inverse:hover {
+    background: #FFFFFF;
+    transform: translateY(-1px);
+}
+
+.np-btn--ghost-inverse {
+    background: transparent;
+    color: var(--text-inverse);
+    border-color: rgba(251, 249, 246, 0.35);
+}
+
+.np-btn--ghost-inverse:hover {
+    background: rgba(251, 249, 246, 0.1);
+}
+
+.np-app-right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+.np-app-phone {
+    width: clamp(140px, 16vw, 195px);
+    flex-shrink: 0;
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.28));
+}
+
+.np-qr-card {
+    background: var(--bg-surface);
+    color: var(--text-main);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    text-align: center;
+    width: min(250px, 100%);
+    box-shadow: var(--shadow-md);
+}
+
+.np-qr-card img {
+    width: 124px;
+    height: 124px;
+    margin: 0 auto 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    padding: 6px;
+    background: #FFFFFF;
+}
+
+.np-qr-card h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 0.25rem;
