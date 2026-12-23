@@ -513,6 +513,70 @@ body {
     transition: transform 0.35s ease;
 }
 
+.bienestar-card:hover .bienestar-img-wrap img {
+    transform: scale(1.05);
+}
+
+.bienestar-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(31, 51, 38, 0.85);
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.bienestar-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bienestar-body strong {
+    font-size: 14px;
+    color: #1F3326;
+}
+
+.bienestar-body p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #666;
+}
+
+/* BANNER DE PAGO STRIPE */
+.pago-banner {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pago-banner--exito {
+    background: #E8F5E9;
+    color: #1B5E20;
+    border: 1px solid #A5D6A7;
+}
+
+.pago-banner--error {
+    background: #FDEDEC;
+    color: #922B21;
+    border: 1px solid #F5B7B1;
+}
+
+.pago-banner--info {
+    background: #F4F6F4;
+    color: #2C3E50;
+    border: 1px solid #D5DDD6;
+}
+
+@media (max-width: 960px) {
+    .bienestar-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
