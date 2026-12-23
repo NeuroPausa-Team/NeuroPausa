@@ -81,7 +81,10 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 .filtro-chip {
     background: white; border: 1px solid #ddd; border-radius: 20px;
     padding: 8px 18px; cursor: pointer; font-size: 14px; color: #555;
+    transition: all 0.2s ease;
 }
+
+.filtro-chip:hover { border-color: #1F3326; background: #F4F8F4; }
 
 .filtro-chip.activo { background: #1F3326; color: white; border-color: #1F3326; }
 
@@ -94,7 +97,7 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
 
 .doctor-card {
     background: white;
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 18px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     display: flex;
