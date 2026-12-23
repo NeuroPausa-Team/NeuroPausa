@@ -91,12 +91,17 @@
 
 <script>
     const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend.onrender.com';
+    const CACHE_KEY_ESP = 'np_especialistas_bootstrap';
 
     let doctorSeleccionado = null;
     let modalidadSeleccionada = null;
     let sedeSeleccionada = null;
-    let horarioSeleccionado = null; // { label, fechaHoraISO }
+    let doctoresTodos = [];
+    let especialidadActiva = '';
 
+    function renderEspecialidades(especialidades) {
+        const contenedor = document.getElementById('filtros-especialidad');
+        const frag = document.createDocumentFragment();
 
     
 
