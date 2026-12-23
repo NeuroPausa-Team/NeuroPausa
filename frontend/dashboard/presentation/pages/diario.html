@@ -173,12 +173,58 @@
         }
 
         registros.forEach(r => {
+            const tieneNota = Boolean(r.nota && r.nota.trim().length > 0);
             const div = document.createElement('div');
             div.className = 'registro-item';
-            div.innerHTML = `
-                <span>${r.energia} · ${r.sintomas}</span>
-                <span class="registro-fecha">${r.fecha}</span>
-            `;
+            div.setAttribute('role', 'button');
+            div.setAttribute('tabindex', '0');
+            div.setAttribute('aria-expanded', 'false');
+
+            const header = document.createElement('div');
+            header.className = 'registro-header';
+
+            const info = document.createElement('div');
+            info.className = 'registro-resumen';
+            const titulo = document.createElement('span');
+            titulo.textContent = `${r.energia} · ${r.sintomas}`;
+            info.appendChild(titulo);
+
+            const meta = document.createElement('div');
+            meta.className = 'registro-meta';
+            const fechaSpan = document.createElement('span');
+            fechaSpan.className = 'registro-fecha';
+            fechaSpan.textContent = r.fecha;
+            const badge = document.createElement('span');
+            badge.className = tieneNota ? 'registro-nota-badge tiene-nota' : 'registro-nota-badge';
+            badge.textContent = tieneNota ? 'Ver nota ▾' : 'Sin nota';
+            meta.appendChild(fechaSpan);
+            meta.appendChild(badge);
+
+            header.appendChild(info);
+            header.appendChild(meta);
+
+            const notaBox = document.createElement('div');
+            notaBox.className = 'registro-nota-detalle';
+            notaBox.textContent = tieneNota ? r.nota : 'No dejaste notas en este registro.';
+
+            const toggleNota = () => {
+                const abierto = div.classList.toggle('abierto');
+                div.setAttribute('aria-expanded', String(abierto));
+                if (tieneNota) {
+                    badge.textContent = abierto ? 'Ocultar nota ▴' : 'Ver nota ▾';
+                }
+            };
+
+            div.addEventListener('click', toggleNota);
+            div.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleNota();
+                }
+            });
+
+            div.appendChild(header);
+            div.appendChild(notaBox);
             contenedor.appendChild(div);
         });
     }

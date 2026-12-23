@@ -281,13 +281,88 @@
         }
     }
 
-    // Revisar retorno desde Stripe Checkout
-    const paramsPago = new URLSearchParams(window.location.search);
-    if (paramsPago.get('pago') === 'exito') {
-        mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
-    } else if (paramsPago.get('pago') === 'cancelado') {
-        mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
+    function marcarPlanActivo(plan) {
+        const cards = document.querySelectorAll('.planes-grid .plan-card');
+        const botones = document.querySelectorAll('.planes-grid button');
+        if (botones.length < 3) return;
+        const [btnFree, btnMensual, btnAnual] = botones;
+
+        cards.forEach(c => c.classList.remove('destacado'));
+
+        if (plan === 'mensual' || plan === 'anual') {
+            btnFree.textContent = 'Plan Free';
+            btnFree.disabled = true;
+            btnFree.className = 'btn-plan-activo';
+
+            btnMensual.textContent = 'Actualizar a Premium';
+            btnMensual.disabled = false;
+            btnMensual.className = 'btn-plan-upgrade';
+
+            btnAnual.textContent = 'Actualizar a Premium';
+            btnAnual.disabled = false;
+            btnAnual.className = 'btn-plan-upgrade';
+
+            const idx = plan === 'mensual' ? 1 : 2;
+            const activoBtn = botones[idx];
+            activoBtn.textContent = 'Plan actual ✓';
+            activoBtn.disabled = true;
+            activoBtn.className = 'btn-plan-activo';
+            if (cards[idx]) cards[idx].classList.add('destacado');
+
+            try { localStorage.setItem('np_plan_activo', plan); } catch (_) {}
+        }
     }
+
+    async function verificarEstadoSuscripcion() {
+        // Aplicar plan guardado inmediatamente para evitar parpadeo
+        try {
+            const planLocal = localStorage.getItem('np_plan_activo');
+            if (planLocal && planLocal !== 'free') {
+                marcarPlanActivo(planLocal);
+            }
+        } catch (_) {}
+
+        const paramsPago = new URLSearchParams(window.location.search);
+        const estadoPago = paramsPago.get('pago');
+        const sessionId = paramsPago.get('session_id');
+
+        if (estadoPago === 'exito' && sessionId) {
+            try {
+                const res = await fetch(`${API_URL}/api/verificar-pago?session_id=${encodeURIComponent(sessionId)}`, {
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (res.ok && data.pagado) {
+                    marcarPlanActivo(data.plan);
+                    mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa Premium (${data.plan}) ya está activo.`, 'exito');
+                } else {
+                    mostrarBannerPago('Tu pago está siendo procesado por Stripe. Actualiza en unos segundos.', 'info');
+                }
+            } catch (e) {
+                mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+            }
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return;
+        } else if (estadoPago === 'exito') {
+            mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        } else if (estadoPago === 'cancelado') {
+            mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.plan && data.plan !== 'free') {
+                    marcarPlanActivo(data.plan);
+                }
+            }
+        } catch (_) {}
+    }
+
+    verificarEstadoSuscripcion();
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
         try {
