@@ -136,3 +136,55 @@ class TTLCache:
                 return None
             return value
 
+    def set(self, key: Any, value: Any) -> None:
+        with self._lock:
+            self._store[key] = (time.monotonic() + self._ttl, value)
+
+    def invalidate(self, key: Any) -> None:
+        with self._lock:
+            self._store.pop(key, None)
+
+
+# ===========================================================
+# PATRÓN FACADE / SERVICE: Orquesta Repository + Strategy + Cache
+# ===========================================================
+
+class SaludService:
+    """
+    Fachada de negocio para indicadores de salud:
+    - Consulta primero en caché O(1) (Cache-Aside)
+    - Si hay miss, ejecuta 1 sola query CTE vía SaludRepository
+    - Calcula métricas usando EvaluadorSaludStrategy (Strategy)
+    """
+
+    DIAS_SEMANA = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
+
+    def __init__(
+        self,
+        repository: SaludRepository,
+        strategy: Optional[EvaluadorSaludStrategy] = None,
+        cache: Optional[TTLCache] = None,
+    ):
+        self._repo = repository
+        self._strategy = strategy or EvaluadorSaludEstandar()
+        self._cache = cache or TTLCache(ttl_seconds=60)
+
+    def invalidar_cache(self, user_id: int) -> None:
+        self._cache.invalidate(user_id)
+
+    def obtener_indicadores(self, user_id: int) -> Dict[str, Any]:
+        cached = self._cache.get(user_id)
+        if cached is not None:
+            return cached
+
+        datos = self._repo.obtener_datos_semanales(user_id)
+        if not datos:
+            resultado_vacio = {
+                "diasRegistrados": 0,
+                "calidadSueno": "Sin datos",
+                "energia": "Sin datos",
+                "bienestarSemana": self._construir_ventana_7_dias({}),
+                "sintomas": [],
+            }
+            self._cache.set(user_id, resultado_vacio)
+            return resultado_vacio
