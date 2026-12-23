@@ -193,14 +193,36 @@
             }
         } catch (_) {}
 
-            const resEstado = await fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' });
+        try {
+            const [resUsuario, resEstado, resCatalogo, resRecientes] = await Promise.all([
+                fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' })
+            ]);
+
+            if (!resUsuario.ok) {
+                window.location.href = "../../../auth/presentation/pages/login.html";
+                return;
+            }
+
             const estado = await resEstado.json();
 
             if (!estado.tienePerfil) {
+                document.getElementById('form-diario').style.display = 'none';
                 document.getElementById('gate-perfil').style.display = 'block';
-            } else {
-                await cargarFormularioDiario();
-                await cargarRegistrosRecientes();
+                return;
+            }
+
+            if (resCatalogo.ok) {
+                catalogoSintomas = await resCatalogo.json();
+                try { sessionStorage.setItem('np_catalogo_sintomas', JSON.stringify(catalogoSintomas)); } catch (_) {}
+                renderChipsSintomas(catalogoSintomas);
+            }
+
+            if (resRecientes.ok) {
+                const registros = await resRecientes.json();
+                renderRegistrosRecientes(registros);
             }
         } catch (error) {
             console.error(error);
