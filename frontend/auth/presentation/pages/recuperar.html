@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recuperar Contraseña - NeuroPausa</title>
-    <link rel="stylesheet" href="../styles/login.css">
+    <link rel="stylesheet" href="../styles/login.css?v=3">
 </head>
 <body>
 
@@ -48,8 +48,20 @@
                 <input type="text" id="codigo-input" placeholder="Código de 6 dígitos" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required>
             </div>
 
-            <div class="input-box">
+            <div class="input-box password-box">
                 <input type="password" id="nueva-password-input" placeholder="Nueva contraseña" required>
+                <button type="button" class="toggle-password" data-target="nueva-password-input" aria-label="Mostrar contraseña" aria-pressed="false">
+                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19"/>
+                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                </button>
             </div>
 
             <ul id="password-rules" class="password-rules" style="display: none;">
@@ -58,8 +70,20 @@
                 <li id="rule-num">• Al menos un número</li>
             </ul>
 
-            <div class="input-box">
+            <div class="input-box password-box">
                 <input type="password" id="confirmar-password-input" placeholder="Confirmar nueva contraseña" required>
+                <button type="button" class="toggle-password" data-target="confirmar-password-input" aria-label="Mostrar confirmación de contraseña" aria-pressed="false">
+                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19"/>
+                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                </button>
             </div>
 
             <p id="mensaje-estado-2" class="auth-msg" style="display: none;"></p>
@@ -98,6 +122,18 @@
 
     const nuevaPwdInput = document.getElementById('nueva-password-input');
     const pwdRules = document.getElementById('password-rules');
+
+    document.querySelectorAll('.toggle-password').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const visible = input.type === 'text';
+            input.type = visible ? 'password' : 'text';
+            btn.classList.toggle('is-visible', !visible);
+            btn.setAttribute('aria-pressed', String(!visible));
+            btn.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+        });
+    });
 
     function mostrarMensaje(elemento, texto, tipo) {
         elemento.textContent = texto;
