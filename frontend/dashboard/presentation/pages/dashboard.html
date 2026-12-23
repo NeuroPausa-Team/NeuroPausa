@@ -128,7 +128,7 @@
                 <li>Indicadores de salud</li>
                 <li>Agendar citas</li>
             </ul>
-            <button class="btn-plan-activo" disabled>Plan actual</button>
+            <button id="btn-plan-free" class="btn-plan-activo" disabled>Plan actual</button>
         </div>
         <div class="plan-card destacado">
             <span class="plan-badge">Popular</span>
@@ -140,7 +140,7 @@
                 <li>Plan semanal generado por IA</li>
                 <li>Próximo chequeo inteligente</li>
             </ul>
-            <button class="btn-plan-upgrade" onclick="iniciarPagoStripe('mensual', this)">Actualizar a Premium</button>
+            <button id="btn-plan-mensual" class="btn-plan-upgrade" onclick="iniciarPagoStripe('mensual', this)">Actualizar a Premium</button>
         </div>
         <div class="plan-card">
             <p class="plan-nombre">Premium Anual</p>
@@ -150,7 +150,7 @@
                 <li>Todo lo del plan Premium</li>
                 <li>Facturación única anual</li>
             </ul>
-            <button class="btn-plan-upgrade" onclick="iniciarPagoStripe('anual', this)">Actualizar a Premium</button>
+            <button id="btn-plan-anual" class="btn-plan-upgrade" onclick="iniciarPagoStripe('anual', this)">Actualizar a Premium</button>
         </div>
     </div>
 </div>
