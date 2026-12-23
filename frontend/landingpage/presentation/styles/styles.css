@@ -666,3 +666,69 @@ nav.np-nav.nav--hidden {
     gap: 1.5rem;
 }
 
+.np-pillar-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.75rem;
+    box-shadow: var(--shadow-xs);
+    transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.np-pillar-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-sm);
+}
+
+.np-pillar-top {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+}
+
+.np-icon-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 10px;
+}
+
+.np-icon-badge--blush { background: var(--bg-blush); }
+.np-icon-badge--sky { background: var(--bg-sky); }
+.np-icon-badge--peach { background: var(--bg-peach); }
+
+.np-icon-badge img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.np-pillar-top h3 {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.2;
+}
+
+.np-pillar-top span {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+}
+
+.np-pillar-card p {
+    font-size: 0.94rem;
+    color: var(--text-body);
+    line-height: 1.6;
+}
+
+/* ==========================================================================
+   INICIO: BENTO GRID DE HERRAMIENTAS
+   ========================================================================== */
+.np-bento-grid {
