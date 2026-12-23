@@ -13,7 +13,7 @@
     <div class="menu-toggle" id="menuToggle">☰</div>
 
     <aside class="sidebar" id="sidebar">
-        <div class="logo-sidebar"><span class="dot"></span> NeuroPausa</div>
+        <div class="logo-sidebar">NeuroPausa</div>
         <nav class="menu-sidebar">
             <a href="dashboard.html" class="menu-item">Inicio</a>
             <a href="diario.html" class="menu-item">Diario</a>
@@ -32,7 +32,12 @@
             <button class="filtro-chip activo" data-id="">Todas</button>
         </div>
 
-        <div class="doctores-grid" id="doctores-grid"></div>
+        <div class="doctores-grid" id="doctores-grid">
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+            <div class="doctor-card skeleton-card"><div class="skeleton-avatar"></div><div class="skeleton-body"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div></div>
+        </div>
 
         <div class="card" id="panel-agendar" style="display:none;">
             <h2 id="agendar-titulo">Agendar cita</h2>
@@ -67,108 +72,197 @@
 
             <button class="btn-primario" onclick="confirmarCita()">Confirmar cita</button>
         </div>
+
+        <section class="mis-citas-section" id="mis-citas">
+            <div class="mis-citas-header">
+                <div>
+                    <p class="paso-label">Tu agenda médica</p>
+                    <h2>Mis citas agendadas</h2>
+                </div>
+                <span class="citas-contador" id="citas-contador">0 citas</span>
+            </div>
+            <div class="citas-grid" id="lista-mis-citas">
+                <p class="sin-citas">Cargando tus citas...</p>
+            </div>
+        </section>
     </main>
 
 </div>
 
 <script>
     const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend.onrender.com';
+    const CACHE_KEY_ESP = 'np_especialistas_bootstrap';
 
     let doctorSeleccionado = null;
     let modalidadSeleccionada = null;
     let sedeSeleccionada = null;
-    let horarioSeleccionado = null; // { label, fechaHoraISO }
+    let doctoresTodos = [];
+    let especialidadActiva = '';
 
-
-    
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    
-
-    async function init() {
-        try {
-            const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
-            if (!resUsuario.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
-
-            await cargarEspecialidades();
-            await cargarDoctores();
-            await cargarSedes();
-        } catch (error) {
-            console.error(error);
-            window.location.href = "../../../auth/presentation/pages/login.html";
-        }
-    }
-
-    async function cargarEspecialidades() {
-        const respuesta = await fetch(`${API_URL}/api/especialidades`, { credentials: 'include' });
-        const especialidades = await respuesta.json();
-
+    function renderEspecialidades(especialidades) {
         const contenedor = document.getElementById('filtros-especialidad');
-        especialidades.forEach(e => {
+        const frag = document.createDocumentFragment();
+
+        const btnTodas = document.createElement('button');
+        btnTodas.className = `filtro-chip${especialidadActiva === '' ? ' activo' : ''}`;
+        btnTodas.textContent = 'Todas';
+        btnTodas.dataset.id = '';
+        btnTodas.onclick = () => filtrarPorEspecialidad('', btnTodas);
+        frag.appendChild(btnTodas);
+
+        (especialidades || []).forEach(e => {
             const btn = document.createElement('button');
-            btn.className = 'filtro-chip';
+            btn.className = `filtro-chip${String(especialidadActiva) === String(e.id) ? ' activo' : ''}`;
             btn.textContent = e.nombre;
             btn.dataset.id = e.id;
             btn.onclick = () => filtrarPorEspecialidad(e.id, btn);
-            contenedor.appendChild(btn);
+            frag.appendChild(btn);
         });
 
-        contenedor.querySelector('.filtro-chip').onclick = () => filtrarPorEspecialidad('', contenedor.querySelector('.filtro-chip'));
+        contenedor.replaceChildren(frag);
     }
 
+    // Filtrado en memoria O(n): 0 ms de latencia sin volver a consultar al servidor
     function filtrarPorEspecialidad(id, btnClickeado) {
+        especialidadActiva = id ? String(id) : '';
         document.querySelectorAll('.filtro-chip').forEach(b => b.classList.remove('activo'));
         btnClickeado.classList.add('activo');
-        cargarDoctores(id);
+        const filtrados = especialidadActiva
+            ? doctoresTodos.filter(d => String(d.idEspecialidad) === especialidadActiva)
+            : doctoresTodos;
+        renderDoctores(filtrados);
     }
 
-    async function cargarDoctores(idEspecialidad = '') {
-        const url = idEspecialidad ? `${API_URL}/api/especialistas?especialidad=${idEspecialidad}` : `${API_URL}/api/especialistas`;
-        const respuesta = await fetch(url, { credentials: 'include' });
-        const doctores = await respuesta.json();
-
+    function renderDoctores(doctores) {
         const grid = document.getElementById('doctores-grid');
-        grid.innerHTML = '';
+        if (!doctores || doctores.length === 0) {
+            grid.innerHTML = '<p class="sin-citas">No hay especialistas disponibles en esta categoría.</p>';
+            return;
+        }
 
+        const frag = document.createDocumentFragment();
         doctores.forEach(d => {
+            const partes = d.nombre.replace(/^(Dra\.|Dr\.)\s*/i, '').trim().split(/\s+/);
+            const iniciales = ((partes[0]?.[0] || '') + (partes[1]?.[0] || '')).toUpperCase() || 'NP';
             const card = document.createElement('div');
             card.className = 'doctor-card';
             card.innerHTML = `
-            <div class="doctor-avatar"></div>
-            <div class="doctor-info">
-            <p class="doctor-nombre">${d.nombre}</p>
-            <p class="doctor-especialidad">${d.especialidad}</p>
-            ${d.centroAfiliado ? `<p class="doctor-centro">También atiende en ${d.centroAfiliado}</p>` : ''}
-            </div>
-            <button class="btn-agendar">Agendar cita</button>
-        `;
-        card.querySelector('.btn-agendar').onclick = () => abrirPanelAgendar(d);
-        grid.appendChild(card);
+                <div class="doctor-avatar">${iniciales}</div>
+                <div class="doctor-info">
+                    <p class="doctor-nombre">${d.nombre}</p>
+                    <p class="doctor-especialidad">${d.especialidad}</p>
+                    ${d.centroAfiliado ? `<p class="doctor-centro">Atiende en ${d.centroAfiliado}</p>` : '<p class="doctor-centro">Atención virtual y en sedes NeuroPausa</p>'}
+                </div>
+                <button class="btn-agendar">Agendar cita</button>
+            `;
+            card.querySelector('.btn-agendar').onclick = () => abrirPanelAgendar(d);
+            frag.appendChild(card);
         });
+        grid.replaceChildren(frag);
     }
 
-    async function cargarSedes() {
-        const respuesta = await fetch(`${API_URL}/api/sedes`, { credentials: 'include' });
-        window.sedesDisponibles = await respuesta.json();
+    function renderMisCitas(citas) {
+        const contenedor = document.getElementById('lista-mis-citas');
+        const contador = document.getElementById('citas-contador');
+        const lista = citas || [];
+
+        contador.textContent = lista.length === 1 ? '1 cita' : `${lista.length} citas`;
+
+        if (lista.length === 0) {
+            contenedor.innerHTML = '<p class="sin-citas">Aún no tienes citas agendadas. Elige una especialista arriba para programar tu consulta.</p>';
+            return;
+        }
+
+        const ahora = new Date();
+        const frag = document.createDocumentFragment();
+        lista.forEach(c => {
+            const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
+            const fechaLegible = fechaObj && !isNaN(fechaObj)
+                ? fechaObj.toLocaleString('es-PE', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : 'Fecha por confirmar';
+            const esPasada = fechaObj && !isNaN(fechaObj) && fechaObj < ahora;
+            const estadoTexto = esPasada && c.estado === 'Programada' ? 'Realizada' : (c.estado === 'Programada' ? 'Confirmada' : c.estado);
+            const estadoClase = esPasada ? 'estado-pasada' : 'estado-confirmada';
+            const ubicacion = c.modalidad === 'Virtual'
+                ? 'Consulta virtual (online)'
+                : (c.sede ? `${c.sede}${c.direccionSede ? ' · ' + c.direccionSede : ''}` : 'Sede NeuroPausa');
+
+            const card = document.createElement('div');
+            card.className = 'cita-card';
+            card.innerHTML = `
+                <div class="cita-card-top">
+                    <div>
+                        <p class="cita-doctor">${c.doctor}</p>
+                        <p class="cita-especialidad">${c.especialidad}</p>
+                    </div>
+                    <span class="cita-estado ${estadoClase}">${estadoTexto}</span>
+                </div>
+                <div class="cita-detalles">
+                    <div class="cita-detalle-row"><strong>Fecha y hora:</strong> <span>${fechaLegible}</span></div>
+                    <div class="cita-detalle-row"><strong>Modalidad:</strong> <span class="cita-modalidad-badge">${c.modalidad}</span></div>
+                    <div class="cita-detalle-row"><strong>Lugar:</strong> <span>${ubicacion}</span></div>
+                </div>
+            `;
+            frag.appendChild(card);
+        });
+        contenedor.replaceChildren(frag);
+    }
+
+    function aplicarBootstrap(data) {
+        doctoresTodos = data.doctores || [];
+        window.sedesDisponibles = data.sedes || [];
+        renderEspecialidades(data.especialidades || []);
+        const filtrados = especialidadActiva
+            ? doctoresTodos.filter(d => String(d.idEspecialidad) === especialidadActiva)
+            : doctoresTodos;
+        renderDoctores(filtrados);
+        renderMisCitas(data.citas || []);
+    }
+
+    // Patrón Stale-While-Revalidate + 1 sola petición bootstrap (antes eran 5)
+    async function init() {
+        try {
+            const cached = sessionStorage.getItem(CACHE_KEY_ESP);
+            if (cached) {
+                aplicarBootstrap(JSON.parse(cached));
+            }
+        } catch (_) {}
+
+        try {
+            const respuesta = await fetch(`${API_URL}/api/especialistas-bootstrap`, { credentials: 'include' });
+            if (respuesta.status === 401) {
+                sessionStorage.removeItem(CACHE_KEY_ESP);
+                window.location.href = "../../../auth/presentation/pages/login.html";
+                return;
+            }
+            if (!respuesta.ok) throw new Error('Error al cargar especialistas');
+
+            const data = await respuesta.json();
+            try { sessionStorage.setItem(CACHE_KEY_ESP, JSON.stringify(data)); } catch (_) {}
+            aplicarBootstrap(data);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    async function cargarMisCitas() {
+        try {
+            const respuesta = await fetch(`${API_URL}/api/mis-citas`, { credentials: 'include' });
+            if (!respuesta.ok) throw new Error('Error al cargar citas');
+            const citas = await respuesta.json();
+            renderMisCitas(citas);
+            // Actualizar también la caché local
+            try {
+                const cached = sessionStorage.getItem(CACHE_KEY_ESP);
+                if (cached) {
+                    const obj = JSON.parse(cached);
+                    obj.citas = citas;
+                    sessionStorage.setItem(CACHE_KEY_ESP, JSON.stringify(obj));
+                }
+            } catch (_) {}
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     function abrirPanelAgendar(doctor) {
@@ -220,7 +314,7 @@ function validarFechaHora() {
         return null;
     }
 
-    return fechaHoraElegida.toISOString();
+    return `${fechaStr}T${horaStr}:00`;
 }
 
     function seleccionarModalidad(btn) {
@@ -296,8 +390,9 @@ function validarFechaHora() {
 
         if (respuesta.ok) {
             const fechaLegible = new Date(fechaHoraISO).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
-            exitoMsg.textContent = `Cita confirmada para ${fechaLegible}. Modalidad ${modalidadSeleccionada}.`;
+            exitoMsg.textContent = `Cita confirmada con ${doctorSeleccionado.nombre} para ${fechaLegible}. Modalidad ${modalidadSeleccionada}.`;
             exitoMsg.style.display = 'block';
+            await cargarMisCitas();
         } else {
             errorMsg.textContent = data.error || "Error al agendar la cita";
             errorMsg.style.display = 'block';

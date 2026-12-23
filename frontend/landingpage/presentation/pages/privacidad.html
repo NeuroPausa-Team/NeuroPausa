@@ -6,95 +6,122 @@
     <title>Política de Privacidad y Datos de Salud | NeuroPausa</title>
     <meta name="description" content="Conoce cómo NeuroPausa protege tus datos personales y registros de salud con confidencialidad y transparencia.">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#08551F">
+    <meta name="theme-color" content="#1B3B4B">
     <link rel="canonical" href="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/privacidad.html">
     <link rel="icon" href="../../../../favicon.ico" type="image/x-icon">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="../styles/styles.css">
     <link rel="stylesheet" href="../styles/responsive.css">
 </head>
 <body>
 
-<nav>
-    <div class="logo">
-        <a href="index.html">
-            <h1><strong>NeuroPausa</strong></h1>
-        </a>
-    </div>
-    <div class="menu-toggle">☰</div>
-    <ul>
-        <li><a href="index.html">Inicio</a></li>
-        <li><a href="proposito.html">Propósito</a></li>
-        <li><a href="funciones.html">Funciones</a></li>
-        <li><a href="recursos.html">Recursos</a></li>
-    </ul>
+<a href="#contenido-principal" class="skip-link">Ir al contenido principal</a>
 
-    <button id="btnCita">Agendar cita</button>
+<nav class="np-nav" aria-label="Navegación principal">
+    <div class="np-nav-inner">
+        <a href="index.html" class="np-brand">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo NeuroPausa" class="np-brand-logo" decoding="async">
+            <span class="np-brand-name">NeuroPausa</span>
+        </a>
+
+        <ul class="np-nav-links">
+            <li><a href="index.html">Inicio</a></li>
+            <li><a href="proposito.html">Propósito</a></li>
+            <li><a href="funciones.html">Funciones</a></li>
+            <li><a href="recursos.html">Recursos</a></li>
+            <li class="nav-auth-mobile">
+                <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+                <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Crear cuenta gratis</a>
+                <a href="cita.html" class="nav-mobile-login">Agendar cita</a>
+            </li>
+        </ul>
+
+        <div class="np-nav-actions">
+            <a href="../../../auth/presentation/pages/login.html" class="np-btn np-btn--outline np-btn--sm">Iniciar sesión</a>
+            <button type="button" class="np-btn np-btn--primary np-btn--sm" id="btnCita">Agendar cita</button>
+        </div>
+
+        <button type="button" class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    </div>
 </nav>
 
-<main class="pagina-info-wrapper">
-    <div class="pagina-info-top">
-        <span class="tag-calma">PROTECCIÓN Y CONFIDENCIALIDAD</span>
-        <h2>Política de Privacidad y Datos de Salud</h2>
-        <p>En NeuroPausa sabemos que tus síntomas, emociones y registros diarios son profundamente personales. Así cuidamos y resguardamos tu información.</p>
-    </div>
-
-    <div class="info-cards-grid">
-        <div class="info-legal-card">
-            <span class="numero-legal">01</span>
-            <h3>Qué información recopilamos</h3>
-            <p>Recopilamos únicamente los datos que tú decides registrar: nombre, correo electrónico, etapa de transición menopáusica, registros diarios de síntomas, calidad de sueño y citas médicas programadas.</p>
+<main id="contenido-principal">
+    <header class="np-page-header">
+        <div class="np-container">
+            <span class="np-pill np-pill--sky">Protección y confidencialidad</span>
+            <h1 class="np-heading-xl" style="margin: 0.9rem 0 0.85rem;">Política de Privacidad y Datos de Salud</h1>
+            <p class="np-lead">En NeuroPausa sabemos que tus síntomas, emociones y registros diarios son profundamente personales. Así cuidamos y resguardamos tu información.</p>
         </div>
+    </header>
 
-        <div class="info-legal-card">
-            <span class="numero-legal">02</span>
-            <h3>Uso exclusivo para tu bienestar</h3>
-            <p>Tu información se utiliza exclusivamente para generar tus indicadores semanales de salud, mostrarte recursos adecuados a tu etapa y facilitar el agendamiento con nuestros especialistas.</p>
-        </div>
+    <section class="np-section np-section--sand">
+        <div class="np-container info-cards-grid">
+            <article class="info-legal-card">
+                <span class="np-pill np-pill--blush">Recopilación</span>
+                <h3>Qué información recopilamos</h3>
+                <p>Recopilamos únicamente los datos que tú decides registrar: nombre, correo electrónico, etapa de transición menopáusica, registros diarios de síntomas, calidad de sueño y citas médicas programadas.</p>
+            </article>
 
-        <div class="info-legal-card">
-            <span class="numero-legal">03</span>
-            <h3>Cero venta de datos a terceros</h3>
-            <p>En NeuroPausa nunca vendemos, alquilamos ni compartimos tu historial médico o emocional con anunciantes, aseguradoras ni terceros con fines comerciales.</p>
-        </div>
+            <article class="info-legal-card">
+                <span class="np-pill np-pill--sky">Finalidad</span>
+                <h3>Uso exclusivo para tu bienestar</h3>
+                <p>Tu información se utiliza exclusivamente para generar tus indicadores semanales de salud, mostrarte recursos adecuados a tu etapa y facilitar el agendamiento con nuestros especialistas.</p>
+            </article>
 
-        <div class="info-legal-card">
-            <span class="numero-legal">04</span>
-            <h3>Seguridad y cifrado</h3>
-            <p>Tus contraseñas se almacenan con algoritmos de hash criptográfico seguro y la conexión con nuestra base de datos en la nube viaja cifrada extremo a extremo.</p>
-        </div>
+            <article class="info-legal-card">
+                <span class="np-pill np-pill--peach">Compromiso</span>
+                <h3>Cero venta de datos a terceros</h3>
+                <p>En NeuroPausa nunca vendemos, alquilamos ni compartimos tu historial médico o emocional con anunciantes, aseguradoras ni terceros con fines comerciales.</p>
+            </article>
 
-        <div class="info-legal-card">
-            <span class="numero-legal">05</span>
-            <h3>Acceso médico autorizado</h3>
-            <p>Los profesionales de la salud afiliados a NeuroPausa solo pueden revisar tu reporte de evolución cuando agendas una consulta con ellos o decides compartirlo explícitamente.</p>
-        </div>
+            <article class="info-legal-card">
+                <span class="np-pill np-pill--sky">Resguardo</span>
+                <h3>Seguridad y cifrado</h3>
+                <p>Tus contraseñas se almacenan con algoritmos de hash criptográfico seguro y la conexión con nuestra base de datos en la nube viaja cifrada extremo a extremo.</p>
+            </article>
 
-        <div class="info-legal-card">
-            <span class="numero-legal">06</span>
-            <h3>Control total de tu cuenta</h3>
-            <p>En cualquier momento puedes editar tu perfil, exportar tu historial o solicitar la eliminación definitiva de tu cuenta escribiendo a <strong>equipo_n@neuropausa.com</strong>.</p>
+            <article class="info-legal-card">
+                <span class="np-pill np-pill--blush">Consentimiento</span>
+                <h3>Acceso médico autorizado</h3>
+                <p>Los profesionales de la salud afiliados a NeuroPausa solo pueden revisar tu reporte de evolución cuando agendas una consulta con ellos o decides compartirlo explícitamente.</p>
+            </article>
+
+            <article class="info-legal-card">
+                <span class="np-pill np-pill--peach">Autonomía</span>
+                <h3>Control total de tu cuenta</h3>
+                <p>En cualquier momento puedes editar tu perfil, exportar tu historial o solicitar la eliminación definitiva de tu cuenta escribiendo a <strong>equipo_n@neuropausa.com</strong>.</p>
+            </article>
         </div>
-    </div>
+    </section>
 </main>
 
 <footer class="footer-neuro">
-    <div class="footer-izquierda">
-        <h4 class="footer-logo">NeuroPausa</h4>
-        <p class="footer-p">© 2026 NeuroPausa. Startup Peruana (Universidad Peruana de Ciencias Aplicadas).</p>
-    </div>
-    <div class="footer-centro">
-        <a href="privacidad.html">Privacidad</a>
-        <a href="terminos.html">Términos</a>
-        <a href="contacto.html">Contacto</a>
-        <a href="recursos.html">Recursos</a>
-    </div>
-    <div class="footer-derecha">
-        <button class="btn-icon-footer" onclick="window.location.href='recursos.html'">
-            <img src="../../../shared/assets/images/compartir.png" alt="compartir" class="img-icon-footer" decoding="async" fetchpriority="high">
-        </button>
-        <button class="btn-icon-footer" onclick="window.location.href='contacto.html'">
-            <img src="../../../shared/assets/images/Correo.png" alt="correo" class="img-icon-footer" decoding="async" loading="lazy">
-        </button>
+    <div class="np-footer-inner">
+        <div class="footer-izquierda">
+            <div class="footer-brand-row">
+                <span class="footer-logo">NeuroPausa</span>
+                <span class="footer-tagline">· Claridad, calma y respaldo científico</span>
+            </div>
+            <p class="footer-p">© 2026 NeuroPausa. Todos los derechos reservados.</p>
+        </div>
+        <div class="footer-centro">
+            <a href="privacidad.html">Privacidad</a>
+            <a href="terminos.html">Términos</a>
+            <a href="contacto.html">Contacto</a>
+            <a href="recursos.html">Recursos</a>
+        </div>
+        <div class="footer-derecha">
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='recursos.html'" aria-label="Recursos">
+                <img src="../../../shared/assets/images/compartir.png" alt="Compartir recursos" class="img-icon-footer" decoding="async" loading="lazy">
+            </button>
+            <button type="button" class="btn-icon-footer" onclick="window.location.href='contacto.html'" aria-label="Contacto">
+                <img src="../../../shared/assets/images/Correo.png" alt="Enviar correo" class="img-icon-footer" decoding="async" loading="lazy">
+            </button>
+        </div>
     </div>
 </footer>
 

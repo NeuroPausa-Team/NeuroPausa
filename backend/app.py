@@ -15,6 +15,20 @@ from sib_api_v3_sdk.rest import ApiException
 
 sys.path.append(os.path.dirname(__file__))
 from database.conexion import get_connection
+from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
+from services.especialistas_service import EspecialistasRepository, EspecialistasService
+
+salud_service = SaludService(
+    repository=SaludRepository(get_connection),
+    strategy=EvaluadorSaludEstandar(),
+    cache=TTLCache(ttl_seconds=60),
+)
+
+especialistas_service = EspecialistasService(
+    repository=EspecialistasRepository(get_connection),
+    cache_catalogo=TTLCache(ttl_seconds=300),
+    cache_citas=TTLCache(ttl_seconds=60),
+)
 
 from dotenv import load_dotenv
 
@@ -622,6 +636,7 @@ def registrar_diario():
 
         conn.commit()
         conn.close()
+        salud_service.invalidar_cache(session['user_id'])
 
         return jsonify({"mensaje": "Registro guardado correctamente"}), 201
 
@@ -698,106 +713,8 @@ def indicadores_salud():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        paciente_row = cursor.fetchone()
-        if not paciente_row:
-            conn.close()
-            return jsonify({
-                "diasRegistrados": 0,
-                "calidadSueno": "Sin datos",
-                "energia": "Sin datos",
-                "bienestarSemana": [],
-                "sintomas": []
-            }), 200
-        dni_paciente = paciente_row[0]
-
-        # --- Promedio por día (últimos 7 días) ---
-        cursor.execute(
-            """
-            SELECT FechaRegistro::date AS Fecha, AVG(CAST(CalidadSueno AS FLOAT)) AS Promedio
-            FROM DiarioSintoma
-            WHERE DNIPaciente = %s AND FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
-            GROUP BY FechaRegistro::date
-            """,
-            (dni_paciente,)
-        )
-        filas_dias = cursor.fetchall()
-        promedios_por_fecha = {f[0]: f[1] for f in filas_dias}
-
-        # Construir los últimos 7 días con etiqueta Lun/Mar/...
-        import datetime
-        dias_semana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-        hoy = datetime.date.today()
-        bienestar_semana = []
-        for i in range(6, -1, -1):
-            fecha = hoy - datetime.timedelta(days=i)
-            valor = promedios_por_fecha.get(fecha, 0)
-            bienestar_semana.append({
-                "dia": dias_semana[fecha.weekday()],
-                "valor": round(valor, 1) if valor else 0
-            })
-
-        dias_registrados = len(promedios_por_fecha)
-
-        # --- Calidad de sueño promedio (últimos 7 días) ---
-        valores = [v for v in promedios_por_fecha.values() if v]
-        if valores:
-            promedio_general = sum(valores) / len(valores)
-            if promedio_general < 2:
-                calidad_sueno = "Baja"
-            elif promedio_general < 4:
-                calidad_sueno = "Media"
-            else:
-                calidad_sueno = "Alta"
-        else:
-            calidad_sueno = "Sin datos"
-
-        # --- Nivel de energía (heurística simple según consistencia) ---
-        energia = "Estable" if dias_registrados >= 4 else "Variable"
-
-        # --- Síntomas más frecuentes (últimos 7 días) ---
-        cursor.execute(
-            """
-            SELECT c.NombreSintoma, COUNT(DISTINCT dd.IdDiario) AS Cantidad
-            FROM DetalleDiarioSintoma dd
-            JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
-            JOIN DiarioSintoma d ON d.IdDiario = dd.IdDiario
-            WHERE d.DNIPaciente = %s AND d.FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
-            GROUP BY c.NombreSintoma
-            ORDER BY Cantidad DESC
-            LIMIT 1
-            """,
-            (dni_paciente,)
-        )
-        filas_sintomas = cursor.fetchall()
-
-        cursor.execute(
-            """
-            SELECT COUNT(DISTINCT IdDiario) FROM DiarioSintoma
-            WHERE DNIPaciente = %s AND FechaRegistro >= CURRENT_DATE - INTERVAL '6 days'
-            """,
-            (dni_paciente,)
-        )
-        total_registros = cursor.fetchone()[0] or 0
-
-        conn.close()
-
-        sintomas = []
-        if total_registros > 0:
-            for f in filas_sintomas:
-                porcentaje = round((f[1] / total_registros) * 100)
-                sintomas.append({"nombre": f[0], "porcentaje": porcentaje})
-
-        return jsonify({
-            "diasRegistrados": dias_registrados,
-            "calidadSueno": calidad_sueno,
-            "energia": energia,
-            "bienestarSemana": bienestar_semana,
-            "sintomas": sintomas
-        }), 200
+        resultado = salud_service.obtener_indicadores(session['user_id'])
+        return jsonify(resultado), 200
 
     except Exception:
         print("ERROR EN /api/indicadores-salud:")
@@ -920,66 +837,35 @@ def actualizar_perfil():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 # ===========================================================
-# ESPECIALIDADES
+# ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
+
+@app.route("/api/especialistas-bootstrap", methods=["GET"])
+def especialistas_bootstrap():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+        return jsonify(especialistas_service.obtener_bootstrap(session['user_id'])), 200
+    except Exception:
+        print("ERROR EN /api/especialistas-bootstrap:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 
 @app.route("/api/especialidades", methods=["GET"])
 def especialidades():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT IdEspecialidad, Nombre FROM EspecialidadMedica")
-    filas = cursor.fetchall()
-    conn.close()
-    return jsonify([{"id": f[0], "nombre": f[1]} for f in filas]), 200
+    return jsonify(especialistas_service.obtener_especialidades()), 200
 
-
-# ===========================================================
-# LISTA DE ESPECIALISTAS (opcional filtro por especialidad)
-# ===========================================================
 
 @app.route("/api/especialistas", methods=["GET"])
 def especialistas():
     id_especialidad = request.args.get("especialidad")
+    return jsonify(especialistas_service.obtener_doctores(id_especialidad)), 200
 
-    conn = get_connection()
-    cursor = conn.cursor()
-
-    query = """
-        SELECT d.DNIDoctor, d.Nombre, d.Apellidos, e.Nombre AS Especialidad, d.CentroAfiliado
-        FROM Doctor d
-        JOIN DoctorEspecialidad de ON de.DNIDoctor = d.DNIDoctor
-        JOIN EspecialidadMedica e ON e.IdEspecialidad = de.IdEspecialidad
-    """
-    params = ()
-    if id_especialidad:
-        query += " WHERE de.IdEspecialidad = %s"
-        params = (id_especialidad,)
-
-    cursor.execute(query, params)
-    filas = cursor.fetchall()
-    conn.close()
-
-    doctores = [{
-        "dni": f[0],
-        "nombre": f"Dra. {f[1]} {f[2]}",
-        "especialidad": f[3],
-        "centroAfiliado": f[4]
-    } for f in filas]
-
-    return jsonify(doctores), 200
-
-# ===========================================================
-# SEDES DISPONIBLES
-# ===========================================================
 
 @app.route("/api/sedes", methods=["GET"])
 def sedes():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT IdSede, NombreSede, Direccion FROM Sede")
-    filas = cursor.fetchall()
-    conn.close()
-    return jsonify([{"id": f[0], "nombre": f[1], "direccion": f[2]} for f in filas]), 200
+    return jsonify(especialistas_service.obtener_sedes()), 200
 
 
 # ===========================================================
@@ -1009,33 +895,57 @@ def agendar_cita():
         fecha_hora = datos.get("fechaHora")  # ISO string, ej "2026-08-29T09:30:00"
 
 
-        from datetime import datetime as dt
+        from datetime import datetime as dt, timezone, timedelta
+        tz_peru = timezone(timedelta(hours=-5))
         try:
             fecha_hora_dt = dt.fromisoformat(fecha_hora.replace('Z', '+00:00'))
         except ValueError:
             conn.close()
             return jsonify({"error": "Formato de fecha inválido"}), 400
 
-        if fecha_hora_dt.replace(tzinfo=None) <= dt.utcnow():
+        # Normalizar siempre a hora local de Perú (UTC-5) sin tzinfo para TIMESTAMP WITHOUT TIME ZONE
+        if fecha_hora_dt.tzinfo is not None:
+            fecha_hora_local = fecha_hora_dt.astimezone(tz_peru).replace(tzinfo=None)
+        else:
+            fecha_hora_local = fecha_hora_dt
+
+        ahora_peru = dt.now(tz_peru).replace(tzinfo=None)
+        if fecha_hora_local <= ahora_peru:
             conn.close()
             return jsonify({"error": "No puedes agendar una cita en el pasado"}), 400
-
-
-
-
 
         cursor.execute(
             """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
             VALUES (%s, %s, %s, %s, %s, 'Programada')""",
-            (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora, modalidad)
+            (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora_local, modalidad)
         )
         conn.commit()
         conn.close()
+        especialistas_service.invalidar_citas_usuario(session['user_id'])
 
         return jsonify({"mensaje": "Cita agendada correctamente"}), 201
 
     except Exception:
         print("ERROR EN /api/agendar-cita:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# MIS CITAS AGENDADAS
+# ===========================================================
+
+@app.route("/api/mis-citas", methods=["GET"])
+def mis_citas():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        citas = especialistas_service.obtener_citas_usuario(session['user_id'])
+        return jsonify(citas), 200
+
+    except Exception:
+        print("ERROR EN /api/mis-citas:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
@@ -1095,11 +1005,37 @@ def resumen_inicio():
         fila_sintoma = cursor.fetchone()
         sintoma_frecuente = fila_sintoma[0] if fila_sintoma else "Sin datos"
 
+        # Próxima cita programada
+        cursor.execute(
+            """
+            SELECT c.FechaHoraCita, c.TipoCita, d.Nombre, d.Apellidos
+            FROM Cita c
+            JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
+            WHERE c.DNIPaciente = %s
+              AND c.FechaHoraCita >= (NOW() AT TIME ZONE 'America/Lima')
+              AND COALESCE(c.Estado, 'Programada') != 'Cancelada'
+            ORDER BY c.FechaHoraCita ASC
+            LIMIT 1
+            """,
+            (dni_paciente,)
+        )
+        fila_cita = cursor.fetchone()
+        proximo_chequeo = None
+        if fila_cita and fila_cita[0]:
+            nombres_masculinos = {"jorge", "ricardo", "carlos", "luis", "miguel", "diego", "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro"}
+            prefijo = "Dr." if (fila_cita[2] or "").strip().lower() in nombres_masculinos else "Dra."
+            proximo_chequeo = {
+                "fechaHora": fila_cita[0].isoformat(),
+                "modalidad": fila_cita[1] or "Presencial",
+                "doctor": f"{prefijo} {fila_cita[2]} {fila_cita[3]}".strip()
+            }
+
         conn.close()
 
         return jsonify({
             "racha": racha,
-            "sintomaFrecuente": sintoma_frecuente
+            "sintomaFrecuente": sintoma_frecuente,
+            "proximoChequeo": proximo_chequeo
         }), 200
 
     except Exception:
@@ -1113,6 +1049,88 @@ def resumen_inicio():
 
 
     
+# ===========================================================
+# PASARELA DE PAGOS - STRIPE CHECKOUT
+# ===========================================================
+
+@app.route("/api/crear-sesion-pago", methods=["POST"])
+def crear_sesion_pago():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "Debes iniciar sesión para suscribirte."}), 401
+
+        try:
+            import stripe
+        except ImportError:
+            return jsonify({"error": "El paquete 'stripe' aún no está instalado en el servidor."}), 503
+
+        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
+        if not stripe_secret:
+            return jsonify({
+                "error": "Stripe aún no está configurado. Agrega STRIPE_SECRET_KEY en backend/.env para activar los pagos."
+            }), 503
+
+        stripe.api_key = stripe_secret
+        datos = request.get_json() or {}
+        plan = datos.get("plan", "mensual")
+
+        planes_config = {
+            "mensual": {
+                "nombre": "NeuroPausa Premium (Mensual)",
+                "descripcion": "Sugerencias de IA personalizadas, plan semanal y próximo chequeo inteligente",
+                "monto_centimos": 990,
+                "intervalo": "month",
+                "price_id": os.getenv("STRIPE_PRICE_MENSUAL")
+            },
+            "anual": {
+                "nombre": "NeuroPausa Premium (Anual)",
+                "descripcion": "Todo lo del plan Premium con facturación anual (ahorra 2 meses)",
+                "monto_centimos": 9990,
+                "intervalo": "year",
+                "price_id": os.getenv("STRIPE_PRICE_ANUAL")
+            }
+        }
+
+        if plan not in planes_config:
+            return jsonify({"error": "Plan no válido"}), 400
+
+        cfg = planes_config[plan]
+        origin = request.headers.get("Origin", "http://127.0.0.1:5501")
+        dashboard_url = f"{origin}/frontend/dashboard/presentation/pages/dashboard.html"
+
+        if cfg["price_id"]:
+            line_item = {"price": cfg["price_id"], "quantity": 1}
+        else:
+            line_item = {
+                "price_data": {
+                    "currency": "pen",
+                    "unit_amount": cfg["monto_centimos"],
+                    "recurring": {"interval": cfg["intervalo"]},
+                    "product_data": {
+                        "name": cfg["nombre"],
+                        "description": cfg["descripcion"],
+                    },
+                },
+                "quantity": 1,
+            }
+
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=["card"],
+            mode="subscription",
+            line_items=[line_item],
+            success_url=f"{dashboard_url}?pago=exito&session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{dashboard_url}?pago=cancelado",
+            metadata={"user_id": str(session["user_id"]), "plan": plan},
+        )
+
+        return jsonify({"id": checkout_session.id, "url": checkout_session.url}), 200
+
+    except Exception as e:
+        print("ERROR EN /api/crear-sesion-pago:")
+        print(traceback.format_exc())
+        return jsonify({"error": f"Error al iniciar pago con Stripe: {str(e)}"}), 500
+
+
 @app.route("/")
 def home():
     return "Backend funcionando"

@@ -25,20 +25,12 @@ body {
 
 .logo-sidebar {
     font-family: 'Georgia', serif;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: bold;
     margin-bottom: 40px;
     display: flex;
     align-items: center;
-    gap: 8px;
-}
-
-.dot {
-    width: 8px;
-    height: 8px;
-    background: white;
-    border-radius: 50%;
-    display: inline-block;
+    letter-spacing: 0.3px;
 }
 
 .menu-sidebar {
@@ -54,10 +46,13 @@ body {
     padding: 12px 14px;
     border-radius: 8px;
     font-size: 15px;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .menu-item:hover {
-    background: rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.1);
+    color: white;
+    transform: translateX(3px);
 }
 
 .menu-item.active {
@@ -67,23 +62,43 @@ body {
 }
 
 .btn-logout {
-    background: none;
-    border: none;
-    color: #C9D2CB;
-    text-align: left;
-    padding: 12px 14px;
+    margin-top: 16px;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    border-radius: 10px;
+    color: #ffffff;
+    text-align: center;
+    padding: 11px 14px;
     cursor: pointer;
     font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .btn-logout:hover {
-    color: white;
+    background: rgba(217, 83, 79, 0.24);
+    border-color: rgba(231, 111, 107, 0.8);
+    color: #ffecec;
+    transform: translateY(-1px);
+}
+
+.btn-logout:active {
+    transform: scale(0.98);
 }
 
 /* CONTENIDO */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 .contenido {
     flex: 1;
     padding: 40px;
+    max-width: 1240px;
+    animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .saludo-chico {
@@ -106,10 +121,16 @@ body {
 
 .tarjeta {
     background: white;
-    border-radius: 12px;
-    padding: 20px;
+    border-radius: 14px;
+    padding: 22px;
     flex: 1;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.tarjeta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(31,51,38,0.08);
 }
 
 .tarjeta-label {
@@ -147,13 +168,20 @@ body {
 .accion-card {
     flex: 1;
     background: #E8F0E9;
-    border-radius: 10px;
-    padding: 16px;
+    border-radius: 12px;
+    padding: 18px;
     text-decoration: none;
     color: #2C3E50;
     display: flex;
     flex-direction: column;
     gap: 4px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.22s ease;
+}
+
+.accion-card:hover {
+    background: #dce8de;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(31,51,38,0.08);
 }
 
 .accion-card strong {
@@ -306,6 +334,249 @@ body {
 .btn-plan-upgrade {
     background: #1F3326;
     color: white;
+    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-plan-upgrade:hover:not(:disabled) {
+    background: #2e4b38;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(31,51,38,0.18);
+}
+
+.btn-plan-upgrade:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+/* RECURSOS VISUALES BIENESTAR */
+.tarjeta-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tarjeta-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(31,51,38,0.1);
+}
+
+.tarjeta-subdetalle {
+    margin: 6px 0 0 0;
+    font-size: 12.5px;
+    color: #6B9E7E;
+    font-weight: 600;
+}
+
+.citas-resumen-box {
+    background: white;
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-top: 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+}
+
+.dashboard-citas-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dash-cita-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #F8FBF8;
+    border: 1px solid #e2ece4;
+    border-left: 4px solid #1F3326;
+}
+
+.dash-cita-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.dash-cita-info strong {
+    color: #2C3E50;
+    font-size: 15px;
+}
+
+.dash-cita-info span {
+    color: #666;
+    font-size: 13px;
+}
+
+.dash-cita-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.dash-cita-fecha {
+    font-size: 13px;
+    font-weight: bold;
+    color: #1F3326;
+}
+
+.dash-cita-badge {
+    font-size: 11.5px;
+    font-weight: bold;
+    background: #E6F4EA;
+    color: #1E6B34;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+
+.sin-citas-dash {
+    margin: 0;
+    font-size: 14px;
+    color: #777;
+}
+
+@media (max-width: 600px) {
+    .dash-cita-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .dash-cita-meta {
+        align-items: flex-start;
+    }
+}
+
+.bienestar-box {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    margin-top: 22px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+}
+
+.bienestar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.ver-mas-link {
+    font-size: 13px;
+    font-weight: bold;
+    color: #35513F;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.ver-mas-link:hover {
+    color: #1F3326;
+    text-decoration: underline;
+}
+
+.bienestar-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.bienestar-card {
+    border: 1px solid #eceae4;
+    border-radius: 12px;
+    overflow: hidden;
+    text-decoration: none;
+    color: #2C3E50;
+    background: #FCFBF8;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+}
+
+.bienestar-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(31,51,38,0.1);
+}
+
+.bienestar-img-wrap {
+    position: relative;
+    height: 135px;
+    overflow: hidden;
+    background: #E8F0E9;
+}
+
+.bienestar-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+}
+
+.bienestar-card:hover .bienestar-img-wrap img {
+    transform: scale(1.05);
+}
+
+.bienestar-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(31, 51, 38, 0.85);
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.bienestar-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bienestar-body strong {
+    font-size: 14px;
+    color: #1F3326;
+}
+
+.bienestar-body p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #666;
+}
+
+/* BANNER DE PAGO STRIPE */
+.pago-banner {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pago-banner--exito {
+    background: #E8F5E9;
+    color: #1B5E20;
+    border: 1px solid #A5D6A7;
+}
+
+.pago-banner--error {
+    background: #FDEDEC;
+    color: #922B21;
+    border: 1px solid #F5B7B1;
+}
+
+.pago-banner--info {
+    background: #F4F6F4;
+    color: #2C3E50;
+    border: 1px solid #D5DDD6;
+}
+
+@media (max-width: 960px) {
+    .bienestar-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {

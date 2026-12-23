@@ -13,7 +13,7 @@
     <div class="menu-toggle" id="menuToggle">☰</div>
 
     <aside class="sidebar" id="sidebar">
-        <div class="logo-sidebar"><span class="dot"></span> NeuroPausa</div>
+        <div class="logo-sidebar">NeuroPausa</div>
         <nav class="menu-sidebar">
             <a href="dashboard.html" class="menu-item">Inicio</a>
             <a href="diario.html" class="menu-item active">Diario</a>
@@ -54,44 +54,88 @@
         </div>
 
         <!-- FORMULARIO DEL DIARIO -->
-        <div id="form-diario" style="display:none;">
+        <div id="form-diario">
             <p class="paso-label">Diario de síntomas</p>
             <h1>¿Cómo te sientes hoy?</h1>
 
-            <div class="card">
-                <label class="label-seccion">Tu energía general</label>
-                <div class="energia-grid">
-                    <button type="button" class="energia-btn" data-valor="Difícil" onclick="seleccionarEnergia(this)">
-                        <span class="energia-dot"></span> Difícil
-                    </button>
-                    <button type="button" class="energia-btn" data-valor="Regular" onclick="seleccionarEnergia(this)">
-                        <span class="energia-dot"></span> Regular
-                    </button>
-                    <button type="button" class="energia-btn" data-valor="Bien" onclick="seleccionarEnergia(this)">
-                        <span class="energia-dot"></span> Bien
-                    </button>
+            <div class="diario-layout">
+                <div class="diario-col-principal">
+                    <div class="card">
+                        <label class="label-seccion">Tu energía general</label>
+                        <div class="energia-grid">
+                            <button type="button" class="energia-btn" data-valor="Difícil" onclick="seleccionarEnergia(this)">
+                                <span class="energia-dot"></span> Difícil
+                            </button>
+                            <button type="button" class="energia-btn" data-valor="Regular" onclick="seleccionarEnergia(this)">
+                                <span class="energia-dot"></span> Regular
+                            </button>
+                            <button type="button" class="energia-btn" data-valor="Bien" onclick="seleccionarEnergia(this)">
+                                <span class="energia-dot"></span> Bien
+                            </button>
+                        </div>
+
+                        <label class="label-seccion" style="margin-top:24px;">Síntomas de hoy</label>
+                        <div class="chips-grid" id="chips-sintomas">
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                            <span class="skeleton-chip"></span>
+                        </div>
+
+                        <label class="label-seccion" style="margin-top:24px;">Notas (opcional)</label>
+                        <textarea id="comentarios-input" placeholder="Cuéntanos algo más sobre tu día..."></textarea>
+
+                        <p id="diario-error" class="mensaje-error"></p>
+                        <p id="diario-exito" class="mensaje-exito"></p>
+
+                        <button class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
+
+                        <div class="ia-box">
+                            <p class="ia-label">● Tu asistente IA sugiere</p>
+                            <p class="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
+                        </div>
+                    </div>
                 </div>
 
-                <label class="label-seccion" style="margin-top:24px;">Síntomas de hoy</label>
-                <div class="chips-grid" id="chips-sintomas"></div>
+                <aside class="diario-col-lateral">
+                    <div class="card card-visual">
+                        <div class="visual-img-wrap">
+                            <img src="../../../shared/assets/images/bienestar.jpg" alt="Bienestar diario en NeuroPausa" loading="lazy">
+                            <span class="visual-badge">Tu pausa diaria</span>
+                        </div>
+                        <div class="visual-body">
+                            <h3>Escuchar tu cuerpo es el primer paso</h3>
+                            <p>Registrar cómo te sientes cada día permite detectar detonantes de insomnio, sofocos o fatiga mental y compartir un historial claro con tu especialista.</p>
+                        </div>
+                    </div>
 
-                <label class="label-seccion" style="margin-top:24px;">Notas (opcional)</label>
-                <textarea id="comentarios-input" placeholder="Cuéntanos algo más sobre tu día..."></textarea>
+                    <div class="card card-tips">
+                        <label class="label-seccion">Micro-hábitos para hoy</label>
+                        <div class="tip-item">
+                            <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Sueño" class="tip-thumb">
+                            <div>
+                                <strong>Descanso consciente</strong>
+                                <p>Evita pantallas 45 min antes de dormir para mejorar la calidad del sueño.</p>
+                            </div>
+                        </div>
+                        <div class="tip-item">
+                            <img src="../../../shared/assets/images/manejoestres.jpg" alt="Calma" class="tip-thumb">
+                            <div>
+                                <strong>Respiración 4-7-8</strong>
+                                <p>Inhala 4 s, sostén 7 s y exhala 8 s para calmar la mente en minutos.</p>
+                            </div>
+                        </div>
+                    </div>
 
-                <p id="diario-error" class="mensaje-error"></p>
-                <p id="diario-exito" class="mensaje-exito"></p>
-
-                <button class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
-
-                <div class="ia-box">
-                    <p class="ia-label">● Tu asistente IA sugiere</p>
-                    <p class="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
-                </div>
-            </div>
-
-            <div class="card">
-                <label class="label-seccion">Registros recientes</label>
-                <div id="lista-registros"></div>
+                    <div class="card">
+                        <label class="label-seccion">Registros recientes</label>
+                        <div id="lista-registros">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line" style="width:80%;"></div>
+                        </div>
+                    </div>
+                </aside>
             </div>
         </div>
 
@@ -104,19 +148,81 @@
     let energiaSeleccionada = null;
     let sintomasSeleccionados = new Set();
 
-    async function init() {
-        try {
-            const resUsuario = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
-            if (!resUsuario.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
+    function renderChipsSintomas(lista) {
+        const contenedor = document.getElementById('chips-sintomas');
+        contenedor.innerHTML = '';
+        lista.forEach(s => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'chip';
+            if (sintomasSeleccionados.has(s.id)) chip.classList.add('seleccionado');
+            chip.textContent = s.nombre;
+            chip.dataset.id = s.id;
+            chip.onclick = () => toggleChip(chip, s.id);
+            contenedor.appendChild(chip);
+        });
+    }
 
-            const resEstado = await fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' });
+    function renderRegistrosRecientes(registros) {
+        const contenedor = document.getElementById('lista-registros');
+        contenedor.innerHTML = '';
+
+        if (!registros || registros.length === 0) {
+            contenedor.innerHTML = '<p class="sin-registros">Aún no tienes registros. ¡Empieza hoy!</p>';
+            return;
+        }
+
+        registros.forEach(r => {
+            const div = document.createElement('div');
+            div.className = 'registro-item';
+            div.innerHTML = `
+                <span>${r.energia} · ${r.sintomas}</span>
+                <span class="registro-fecha">${r.fecha}</span>
+            `;
+            contenedor.appendChild(div);
+        });
+    }
+
+    async function init() {
+        // Pintar catálogo cacheado al instante si existe para cero parpadeo
+        try {
+            const cached = sessionStorage.getItem('np_catalogo_sintomas');
+            if (cached) {
+                catalogoSintomas = JSON.parse(cached);
+                renderChipsSintomas(catalogoSintomas);
+            }
+        } catch (_) {}
+
+        try {
+            const [resUsuario, resEstado, resCatalogo, resRecientes] = await Promise.all([
+                fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' })
+            ]);
+
+            if (!resUsuario.ok) {
+                window.location.href = "../../../auth/presentation/pages/login.html";
+                return;
+            }
+
             const estado = await resEstado.json();
 
             if (!estado.tienePerfil) {
+                document.getElementById('form-diario').style.display = 'none';
                 document.getElementById('gate-perfil').style.display = 'block';
-            } else {
-                await cargarFormularioDiario();
-                await cargarRegistrosRecientes();
+                return;
+            }
+
+            if (resCatalogo.ok) {
+                catalogoSintomas = await resCatalogo.json();
+                try { sessionStorage.setItem('np_catalogo_sintomas', JSON.stringify(catalogoSintomas)); } catch (_) {}
+                renderChipsSintomas(catalogoSintomas);
+            }
+
+            if (resRecientes.ok) {
+                const registros = await resRecientes.json();
+                renderRegistrosRecientes(registros);
             }
         } catch (error) {
             console.error(error);
@@ -145,8 +251,8 @@
 
             if (respuesta.ok) {
                 document.getElementById('gate-perfil').style.display = 'none';
-                await cargarFormularioDiario();
-                await cargarRegistrosRecientes();
+                document.getElementById('form-diario').style.display = 'block';
+                await Promise.all([cargarFormularioDiario(), cargarRegistrosRecientes()]);
             } else {
                 errorMsg.textContent = data.error || "Error al guardar";
                 errorMsg.style.display = 'block';
@@ -160,20 +266,8 @@
     async function cargarFormularioDiario() {
         const respuesta = await fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' });
         catalogoSintomas = await respuesta.json();
-
-        const contenedor = document.getElementById('chips-sintomas');
-        contenedor.innerHTML = '';
-
-        catalogoSintomas.forEach(s => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'chip';
-            chip.textContent = s.nombre;
-            chip.dataset.id = s.id;
-            chip.onclick = () => toggleChip(chip, s.id);
-            contenedor.appendChild(chip);
-        });
-
+        try { sessionStorage.setItem('np_catalogo_sintomas', JSON.stringify(catalogoSintomas)); } catch (_) {}
+        renderChipsSintomas(catalogoSintomas);
         document.getElementById('form-diario').style.display = 'block';
     }
 
@@ -219,6 +313,7 @@
             const data = await respuesta.json();
 
             if (respuesta.ok) {
+                try { sessionStorage.removeItem('np_salud_indicadores'); } catch (_) {}
                 exitoMsg.textContent = "¡Registro guardado! Gracias por compartir cómo te sientes.";
                 exitoMsg.style.display = 'block';
 
@@ -244,24 +339,7 @@
         try {
             const respuesta = await fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' });
             const registros = await respuesta.json();
-
-            const contenedor = document.getElementById('lista-registros');
-            contenedor.innerHTML = '';
-
-            if (registros.length === 0) {
-                contenedor.innerHTML = '<p class="sin-registros">Aún no tienes registros. ¡Empieza hoy!</p>';
-                return;
-            }
-
-            registros.forEach(r => {
-                const div = document.createElement('div');
-                div.className = 'registro-item';
-                div.innerHTML = `
-                    <span>${r.energia} · ${r.sintomas}</span>
-                    <span class="registro-fecha">${r.fecha}</span>
-                `;
-                contenedor.appendChild(div);
-            });
+            renderRegistrosRecientes(registros);
         } catch (error) {
             console.error(error);
         }
