@@ -99,14 +99,20 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
     background: white;
     border-radius: 14px;
     padding: 18px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
     display: flex;
     align-items: center;
     gap: 14px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.doctor-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(31,51,38,0.09);
 }
 
 .doctor-avatar {
-    width: 44px; height: 44px;
+    width: 48px; height: 48px;
     background: #E8F0E9;
     border-radius: 50%;
     flex-shrink: 0;
