@@ -310,6 +310,12 @@ h1 {
     font-size: 14px;
     color: #555;
     font-family: Arial, sans-serif;
+    transition: all 0.2s ease;
+}
+
+.chip:hover {
+    border-color: #1F3326;
+    background: #F4F8F4;
 }
 
 .chip.seleccionado {
@@ -340,6 +346,13 @@ textarea {
     font-size: 15px;
     width: 100%;
     margin-top: 20px;
+    transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-primario:hover {
+    background: #2e4b38;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(31,51,38,0.18);
 }
 
 .ia-box {
@@ -407,6 +420,12 @@ textarea {
 }
 
 /* ============ RESPONSIVE ============ */
+@media (max-width: 980px) {
+    .diario-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 768px) {
     .menu-toggle { display: block; }
 
