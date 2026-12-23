@@ -281,13 +281,62 @@
         }
     }
 
-    // Revisar retorno desde Stripe Checkout
-    const paramsPago = new URLSearchParams(window.location.search);
-    if (paramsPago.get('pago') === 'exito') {
-        mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
-    } else if (paramsPago.get('pago') === 'cancelado') {
-        mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
+    function marcarPlanActivo(plan) {
+        const botones = document.querySelectorAll('.planes-grid button');
+        if (botones.length < 3) return;
+        const [btnFree, btnMensual, btnAnual] = botones;
+        if (plan === 'mensual' || plan === 'anual') {
+            btnFree.textContent = 'Plan Free';
+            btnFree.disabled = true;
+            const activoBtn = plan === 'mensual' ? btnMensual : btnAnual;
+            activoBtn.textContent = 'Plan activo ✓';
+            activoBtn.disabled = true;
+            activoBtn.className = 'btn-plan-activo';
+        }
     }
+
+    async function verificarEstadoSuscripcion() {
+        const paramsPago = new URLSearchParams(window.location.search);
+        const estadoPago = paramsPago.get('pago');
+        const sessionId = paramsPago.get('session_id');
+
+        if (estadoPago === 'exito' && sessionId) {
+            try {
+                const res = await fetch(`${API_URL}/api/verificar-pago?session_id=${encodeURIComponent(sessionId)}`, {
+                    credentials: 'include'
+                });
+                const data = await res.json();
+                if (res.ok && data.pagado) {
+                    marcarPlanActivo(data.plan);
+                    mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa Premium (${data.plan}) ya está activo.`, 'exito');
+                } else {
+                    mostrarBannerPago('Tu pago está siendo procesado por Stripe. Actualiza en unos segundos.', 'info');
+                }
+            } catch (e) {
+                mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+            }
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return;
+        } else if (estadoPago === 'exito') {
+            mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        } else if (estadoPago === 'cancelado') {
+            mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.plan && data.plan !== 'free') {
+                    marcarPlanActivo(data.plan);
+                }
+            }
+        } catch (_) {}
+    }
+
+    verificarEstadoSuscripcion();
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
         try {
