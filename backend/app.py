@@ -857,13 +857,10 @@ def especialidades():
     return jsonify(especialistas_service.obtener_especialidades()), 200
 
 
-# ===========================================================
-# LISTA DE ESPECIALISTAS (opcional filtro por especialidad)
-# ===========================================================
-
 @app.route("/api/especialistas", methods=["GET"])
 def especialistas():
     id_especialidad = request.args.get("especialidad")
+    return jsonify(especialistas_service.obtener_doctores(id_especialidad)), 200
 
     conn = get_connection()
     cursor = conn.cursor()
