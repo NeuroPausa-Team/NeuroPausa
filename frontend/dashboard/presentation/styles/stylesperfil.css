@@ -33,15 +33,13 @@ body {
 
 .logo-sidebar {
     font-family: 'Georgia', serif;
-    font-size: 18px;
+    font-size: 20px;
     font-weight: bold;
     margin-bottom: 40px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    letter-spacing: 0.3px;
 }
-
-.dot { width: 8px; height: 8px; background: white; border-radius: 50%; }
 
 .menu-sidebar { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 
@@ -51,6 +49,7 @@ body {
     padding: 12px 14px;
     border-radius: 8px;
     font-size: 15px;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
 .menu-item:hover { background: rgba(255,255,255,0.08); }
