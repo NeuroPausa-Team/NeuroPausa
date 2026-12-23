@@ -287,13 +287,25 @@ document.addEventListener("DOMContentLoaded", () => {
     onScrollFrame();
 });
 
-// Modo oscuro / bajo estímulo
+// Modo oscuro / bajo estímulo y controles de accesibilidad visual
 const btnModoOscuro = document.getElementById("btnModoOscuro");
 if (btnModoOscuro) {
     btnModoOscuro.addEventListener("click", () => {
-        document.body.classList.toggle("modo-oscuro");
+        const activo = document.body.classList.toggle("modo-oscuro");
+        btnModoOscuro.setAttribute("aria-pressed", String(activo));
     });
 }
+
+const btnZoomTexto = document.getElementById("btnZoomTexto");
+const btnTamanioTexto = document.getElementById("btnTamanioTexto");
+[btnZoomTexto, btnTamanioTexto].forEach(btn => {
+    if (!btn) return;
+    btn.addEventListener("click", () => {
+        const activo = document.body.classList.toggle("texto-grande");
+        if (btnZoomTexto) btnZoomTexto.setAttribute("aria-pressed", String(activo));
+        if (btnTamanioTexto) btnTamanioTexto.setAttribute("aria-pressed", String(activo));
+    });
+});
 /*FUNCION DE ANIMAR NUMEROS EN PROPOSITO:*/ 
 document.addEventListener("DOMContentLoaded", () => {
 
