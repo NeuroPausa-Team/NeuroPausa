@@ -321,7 +321,7 @@ body {
     color: #6B9E7E;
 }
 
-.btn-plan-activo, .btn-plan-upgrade {
+.btn-plan-activo, .btn-plan-inactivo, .btn-plan-upgrade {
     width: 100%;
     padding: 10px;
     border-radius: 20px;
@@ -332,7 +332,13 @@ body {
 }
 
 .btn-plan-activo {
-    background: #eee;
+    background: #E6F4EA;
+    color: #1E6B34;
+    cursor: default;
+}
+
+.btn-plan-inactivo {
+    background: #f2f2f0;
     color: #999;
     cursor: default;
 }
