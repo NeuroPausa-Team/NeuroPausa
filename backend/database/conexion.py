@@ -52,6 +52,52 @@ class _PooledConnection:
                 pass
         self.close()
 
+
+class DatabasePool:
+    """
+    Patrón Singleton + Object Pool (ThreadedConnectionPool).
+    Reutiliza conexiones abiertas hacia PostgreSQL/Supabase evitando
+    el costo de handshake TCP + TLS en cada petición HTTP.
+    """
+
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            with cls._lock:
+                if cls._instance is None:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._pool = None
+        return cls._instance
+
+    def _init_pool(self):
+        if self._pool is None:
+            with self._lock:
+                if self._pool is None:
+                    database_url = os.getenv("DATABASE_URL")
+                    if not database_url:
+                        raise ValueError("No se encontró DATABASE_URL en el archivo .env")
+                    self._pool = pool.ThreadedConnectionPool(
+                        minconn=1,
+                        maxconn=10,
+                        dsn=database_url,
+                        connect_timeout=10,
+                        keepalives=1,
+                        keepalives_idle=30,
+                        keepalives_interval=10,
+                        keepalives_count=5,
+                    )
+
+    def acquire(self):
+        self._init_pool()
+        raw_conn = self._pool.getconn()
+        # Verificar si la conexión sigue viva; si el servidor la cerró, reemplazarla
+        if raw_conn.closed:
+            self._pool.putconn(raw_conn, close=True)
+            raw_conn = self._pool.getconn()
+        return _PooledConnection(raw_conn, self._pool)
+
 def get_connection():
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
