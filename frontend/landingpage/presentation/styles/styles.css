@@ -1000,3 +1000,69 @@ nav.np-nav.nav--hidden {
     padding-top: 0.9rem;
     border-top: 1px solid var(--border-subtle);
     margin-top: 0.25rem;
+}
+
+/* ==========================================================================
+   ALIADOS (MARQUEE LIMPIO)
+   ========================================================================== */
+.np-allies {
+    padding-block: 2.75rem;
+    background: var(--bg-sand);
+    border-block: 1px solid var(--border-subtle);
+}
+
+.np-allies-title {
+    text-align: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+}
+
+.carrusel-contenedor {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.carrusel-track {
+    display: flex;
+    align-items: center;
+    gap: 3.5rem;
+    width: max-content;
+    will-change: transform;
+    animation: npMarquee 42s linear infinite;
+}
+
+.carrusel-track:hover {
+    animation-play-state: paused;
+}
+
+.logo-item {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 130px;
+    height: 56px;
+}
+
+.logo-item img {
+    height: 44px;
+    width: auto;
+    max-width: 145px;
+    object-fit: contain;
+    filter: grayscale(100%) opacity(0.72);
+    transition: filter 0.3s ease, transform 0.3s ease;
+}
+
+.logo-item img:hover {
+    filter: grayscale(0%) opacity(1);
+    transform: scale(1.06);
+}
+
+@keyframes npMarquee {
