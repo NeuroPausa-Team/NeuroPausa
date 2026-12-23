@@ -130,3 +130,28 @@ class EspecialistasRepository:
             return citas
         finally:
             conn.close()
+
+
+# ===========================================================
+# PATRÓN FACADE + CACHE-ASIDE (TTL diferenciado: catálogo vs citas)
+# ===========================================================
+
+class EspecialistasService:
+    """
+    Fachada con caché en dos niveles:
+    - Catálogo global (especialidades, doctores, sedes): TTL 5 min
+    - Citas por usuario: TTL 60 s con invalidación inmediata al agendar
+    """
+
+    CATALOGO_KEY = "catalogo_especialistas"
+
+    def __init__(
+        self,
+        repository: EspecialistasRepository,
+        cache_catalogo: Optional[TTLCache] = None,
+        cache_citas: Optional[TTLCache] = None,
+    ):
+        self._repo = repository
+        self._cache_catalogo = cache_catalogo or TTLCache(ttl_seconds=300)
+        self._cache_citas = cache_citas or TTLCache(ttl_seconds=60)
+
