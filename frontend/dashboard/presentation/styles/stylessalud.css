@@ -231,15 +231,37 @@ h1 {
 /* ============ RESPONSIVE ============ */
 @media (max-width: 768px) {
     body { overflow-x: hidden; }
-    .menu-toggle { display: block; }
-    .logo-sidebar { display: none; }
+    .menu-toggle {
+        display: block;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .menu-toggle.hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: scale(0.9);
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 25, 19, 0.45);
+        backdrop-filter: blur(2px);
+        z-index: 85;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    .sidebar-backdrop.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
 
     .sidebar {
         position: fixed;
         left: -240px;
         top: 0; bottom: 0;
         z-index: 90;
-        padding-top: 76px;
         box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
         transition: left 0.3s ease;
     }
