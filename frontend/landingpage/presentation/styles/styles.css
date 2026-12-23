@@ -198,3 +198,70 @@ button {
 
 .np-pill--surface {
     background: var(--bg-surface);
+    color: var(--primary);
+    border: 1px solid var(--border-subtle);
+}
+
+.np-heading-xl {
+    font-family: var(--font-serif);
+    font-size: clamp(2.25rem, 4.6vw, 3.65rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+}
+
+.np-heading-lg {
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+    font-weight: 700;
+    line-height: 1.16;
+    letter-spacing: -0.015em;
+    color: var(--text-main);
+}
+
+.np-heading-md {
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-main);
+}
+
+.np-lead {
+    font-size: clamp(1rem, 1.3vw, 1.125rem);
+    line-height: 1.65;
+    color: var(--text-body);
+    max-width: 54ch;
+}
+
+/* ==========================================================================
+   BOTONES CONSISTENTES EN TODO EL SITIO
+   ========================================================================== */
+.np-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.78rem 1.55rem;
+    border-radius: var(--radius-pill);
+    font-size: 0.94rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: background-color var(--transition), color var(--transition), border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+    white-space: nowrap;
+}
+
+.np-btn--primary {
+    background-color: var(--primary);
+    color: var(--text-inverse);
+}
+
+.np-btn--primary:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+
