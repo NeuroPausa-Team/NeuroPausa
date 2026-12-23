@@ -7,61 +7,38 @@
     <meta name="description" content="Reserva tu consulta virtual o presencial en Lima con especialistas en ginecología, psicología, nutrición y endocrinología de NeuroPausa.">
     <meta name="keywords" content="agendar cita menopausia, ginecólogo Lima, psicólogo menopausia, consulta virtual NeuroPausa">
     <meta name="robots" content="index, follow">
-    <meta name="theme-color" content="#08551F">
+    <meta name="theme-color" content="#1B3B4B">
     <link rel="canonical" href="https://neuropausa-team.github.io/NeuroPausa/frontend/landingpage/presentation/pages/cita.html">
     <link rel="icon" href="../../../../favicon.ico" type="image/x-icon">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="../styles/styles.css">
+    <link rel="stylesheet" href="../styles/responsive.css">
     <link rel="stylesheet" href="../styles/cita.css">
 </head>
 <body>
 
-<div class="cita-container" style="padding: clamp(1rem, 3vw, 2.5rem);">
-    <div class="cita-box" style="max-width: clamp(320px, 90vw, 560px); width: 100%;">
+<a href="#contenido-principal" class="skip-link">Ir al contenido principal</a>
 
-        <a href="index.html" style="display:inline-flex; align-items:center; gap:6px; color:#08551F; text-decoration:none; font-weight:600; font-size:0.95rem; margin-bottom:1rem;">
-            ← Volver al inicio
+<nav class="np-nav" aria-label="Navegación principal">
+    <div class="np-nav-inner">
+        <a href="index.html" class="np-brand">
+            <img src="../../../shared/assets/images/ImagenNeuroPausaLogo.png" alt="Logo NeuroPausa" class="np-brand-logo" decoding="async">
+            <span class="np-brand-name">NeuroPausa</span>
         </a>
 
-        <h1>Agendar cita</h1>
-        <p>Reserva una consulta con nuestros especialistas en un espacio seguro y confidencial.</p>
+        <ul class="np-nav-links">
+            <li><a href="index.html">Inicio</a></li>
+            <li><a href="proposito.html">Propósito</a></li>
+            <li><a href="funciones.html">Funciones</a></li>
+            <li><a href="recursos.html">Recursos</a></li>
+            <li class="nav-auth-mobile">
+                <a href="../../../auth/presentation/pages/login.html" class="nav-mobile-login">Iniciar sesión</a>
+                <a href="../../../auth/presentation/pages/register.html" class="nav-mobile-register">Crear cuenta gratis</a>
+            </li>
+        </ul>
 
-        <div style="background:#f5f2ed; border-left:4px solid #6B9E7E; padding:12px 14px; border-radius:8px; margin: 14px 0 20px 0; font-size:0.9rem; color:#4f4a45; line-height:1.45;">
-            <strong>¿Qué incluye tu consulta?</strong><br>
-            • Duración aproximada de 30 a 45 minutos.<br>
-            • Atención en ginecología, psicología, nutrición o endocrinología.<br>
-            • Modalidad <strong>Presencial</strong> (Lima) o <strong>Virtual</strong> desde casa.
-        </div>
-
-        <form>
-            <input type="text" placeholder="Nombre completo" required>
-            <input type="number" placeholder="Edad" required>
-            <input type="email" placeholder="Correo electrónico" required>
-            <input type="tel" placeholder="Teléfono" required>
-
-            <select required>
-                <option value="">Tipo de cita</option>
-                <option>Virtual</option>
-                <option>Presencial</option>
-            </select>
-
-            <select>
-                <option value="">Sede (si es presencial)</option>
-                <option>San Isidro</option>
-                <option>Miraflores</option>
-                <option>Surco</option>
-                <option>Los Olivos</option>
-            </select>
-
-            <input type="text" placeholder="Dirección">
-            <input type="date">
-            <input type="time">
-
-            <textarea placeholder="Motivo de consulta o síntomas principales"></textarea>
-
-            <button type="submit">Confirmar cita</button>
-        </form>
-
-    </div>
-</div>
-
-</body>
-</html>
+        <div class="np-nav-actions">
