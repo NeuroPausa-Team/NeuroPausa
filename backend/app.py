@@ -1052,8 +1052,167 @@ def resumen_inicio():
 
     
 # ===========================================================
-# PASARELA DE PAGOS - STRIPE CHECKOUT
+# PASARELA DE PAGOS - STRIPE CHECKOUT Y SUSCRIPCIONES EN BD
 # ===========================================================
+
+_SUSCRIPCION_TABLA_LISTA = False
+
+DURACION_PLANES_DIAS = {
+    "mensual": 30,
+    "anual": 365,
+}
+
+
+def _asegurar_tabla_suscripciones(cursor):
+    global _SUSCRIPCION_TABLA_LISTA
+    if _SUSCRIPCION_TABLA_LISTA:
+        return
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS SuscripcionUsuario (
+            IdUsuario INTEGER PRIMARY KEY REFERENCES Usuario(IdUsuario) ON DELETE CASCADE,
+            Plan VARCHAR(20) NOT NULL DEFAULT 'free',
+            Estado VARCHAR(20) NOT NULL DEFAULT 'activa',
+            FechaInicio TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            FechaFin TIMESTAMPTZ,
+            StripeSubscriptionId TEXT,
+            StripeSessionId TEXT,
+            ActualizadoEn TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+    """)
+    _SUSCRIPCION_TABLA_LISTA = True
+
+
+def guardar_suscripcion_usuario(id_usuario, plan, stripe_subscription_id=None, stripe_session_id=None):
+    dias = DURACION_PLANES_DIAS.get(plan, 30)
+    ahora = datetime.datetime.now(datetime.timezone.utc)
+    fecha_fin = ahora + datetime.timedelta(days=dias)
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            _asegurar_tabla_suscripciones(cursor)
+            cursor.execute(
+                """
+                INSERT INTO SuscripcionUsuario
+                    (IdUsuario, Plan, Estado, FechaInicio, FechaFin, StripeSubscriptionId, StripeSessionId, ActualizadoEn)
+                VALUES (%s, %s, 'activa', %s, %s, %s, %s, %s)
+                ON CONFLICT (IdUsuario) DO UPDATE SET
+                    Plan = EXCLUDED.Plan,
+                    Estado = 'activa',
+                    FechaInicio = EXCLUDED.FechaInicio,
+                    FechaFin = EXCLUDED.FechaFin,
+                    StripeSubscriptionId = COALESCE(EXCLUDED.StripeSubscriptionId, SuscripcionUsuario.StripeSubscriptionId),
+                    StripeSessionId = COALESCE(EXCLUDED.StripeSessionId, SuscripcionUsuario.StripeSessionId),
+                    ActualizadoEn = EXCLUDED.ActualizadoEn
+                """,
+                (id_usuario, plan, ahora, fecha_fin, stripe_subscription_id, stripe_session_id, ahora)
+            )
+        conn.commit()
+
+    return {
+        "plan": plan,
+        "estado": "activa",
+        "fechaInicio": ahora.isoformat(),
+        "fechaFin": fecha_fin.isoformat(),
+        "diasRestantes": dias,
+    }
+
+
+def obtener_suscripcion_usuario(id_usuario):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            _asegurar_tabla_suscripciones(cursor)
+            cursor.execute(
+                """
+                SELECT Plan, Estado, FechaInicio, FechaFin, StripeSubscriptionId
+                FROM SuscripcionUsuario
+                WHERE IdUsuario = %s
+                """,
+                (id_usuario,)
+            )
+            fila = cursor.fetchone()
+
+            if not fila:
+                return {
+                    "plan": "free",
+                    "estado": "free",
+                    "fechaInicio": None,
+                    "fechaFin": None,
+                    "diasRestantes": 0,
+                    "stripeSubscriptionId": None,
+                }
+
+            plan, estado, fecha_inicio, fecha_fin, sub_id = fila
+            ahora = datetime.datetime.now(datetime.timezone.utc)
+
+            if plan in DURACION_PLANES_DIAS and estado == "activa":
+                if fecha_fin is not None:
+                    if fecha_fin.tzinfo is None:
+                        fecha_fin = fecha_fin.replace(tzinfo=datetime.timezone.utc)
+                    if fecha_fin <= ahora:
+                        cursor.execute(
+                            """
+                            UPDATE SuscripcionUsuario
+                            SET Plan = 'free', Estado = 'expirada', ActualizadoEn = NOW()
+                            WHERE IdUsuario = %s
+                            """,
+                            (id_usuario,)
+                        )
+                        conn.commit()
+                        return {
+                            "plan": "free",
+                            "estado": "expirada",
+                            "fechaInicio": fecha_inicio.isoformat() if fecha_inicio else None,
+                            "fechaFin": fecha_fin.isoformat(),
+                            "diasRestantes": 0,
+                            "stripeSubscriptionId": None,
+                        }
+                    segundos_restantes = (fecha_fin - ahora).total_seconds()
+                    dias_restantes = max(1, int((segundos_restantes + 86399) // 86400))
+                else:
+                    dias_restantes = DURACION_PLANES_DIAS[plan]
+
+                return {
+                    "plan": plan,
+                    "estado": "activa",
+                    "fechaInicio": fecha_inicio.isoformat() if fecha_inicio else None,
+                    "fechaFin": fecha_fin.isoformat() if fecha_fin else None,
+                    "diasRestantes": dias_restantes,
+                    "stripeSubscriptionId": sub_id,
+                }
+
+            return {
+                "plan": "free",
+                "estado": estado or "free",
+                "fechaInicio": None,
+                "fechaFin": None,
+                "diasRestantes": 0,
+                "stripeSubscriptionId": None,
+            }
+
+
+def cancelar_suscripcion_usuario(id_usuario):
+    sub_id = None
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            _asegurar_tabla_suscripciones(cursor)
+            cursor.execute(
+                "SELECT StripeSubscriptionId FROM SuscripcionUsuario WHERE IdUsuario = %s",
+                (id_usuario,)
+            )
+            fila = cursor.fetchone()
+            if fila:
+                sub_id = fila[0]
+            cursor.execute(
+                """
+                UPDATE SuscripcionUsuario
+                SET Plan = 'free', Estado = 'cancelada', FechaFin = NOW(),
+                    StripeSubscriptionId = NULL, ActualizadoEn = NOW()
+                WHERE IdUsuario = %s
+                """,
+                (id_usuario,)
+            )
+        conn.commit()
+    return sub_id
 
 @app.route("/api/crear-sesion-pago", methods=["POST"])
 def crear_sesion_pago():
@@ -1153,15 +1312,28 @@ def verificar_pago():
         metadata = checkout_session.metadata.to_dict() if checkout_session.metadata else {}
         plan = metadata.get("plan", "mensual")
 
+        info_suscripcion = None
         if pagado:
+            sub_id = getattr(checkout_session, "subscription", None)
+            info_suscripcion = guardar_suscripcion_usuario(
+                session["user_id"],
+                plan,
+                stripe_subscription_id=sub_id,
+                stripe_session_id=session_id,
+            )
             session["plan_activo"] = plan
-            if getattr(checkout_session, "subscription", None):
-                session["stripe_subscription_id"] = checkout_session.subscription
+            if sub_id:
+                session["stripe_subscription_id"] = sub_id
             session.modified = True
+        else:
+            info_suscripcion = obtener_suscripcion_usuario(session["user_id"])
 
         return jsonify({
             "pagado": pagado,
-            "plan": plan if pagado else session.get("plan_activo", "free"),
+            "plan": info_suscripcion["plan"],
+            "fechaInicio": info_suscripcion.get("fechaInicio"),
+            "fechaFin": info_suscripcion.get("fechaFin"),
+            "diasRestantes": info_suscripcion.get("diasRestantes", 0),
             "estado": checkout_session.payment_status
         }), 200
     except Exception as e:
@@ -1174,10 +1346,27 @@ def verificar_pago():
 def estado_suscripcion():
     if 'user_id' not in session:
         return jsonify({"error": "No hay sesión activa"}), 401
-    return jsonify({
-        "plan": session.get("plan_activo", "free"),
-        "stripeConfigurado": bool(os.getenv("STRIPE_SECRET_KEY"))
-    }), 200
+    try:
+        info = obtener_suscripcion_usuario(session["user_id"])
+        session["plan_activo"] = info["plan"]
+        if info.get("stripeSubscriptionId"):
+            session["stripe_subscription_id"] = info["stripeSubscriptionId"]
+        else:
+            session.pop("stripe_subscription_id", None)
+        session.modified = True
+
+        return jsonify({
+            "plan": info["plan"],
+            "estado": info["estado"],
+            "fechaInicio": info["fechaInicio"],
+            "fechaFin": info["fechaFin"],
+            "diasRestantes": info["diasRestantes"],
+            "stripeConfigurado": bool(os.getenv("STRIPE_SECRET_KEY"))
+        }), 200
+    except Exception:
+        print("ERROR EN /api/estado-suscripcion:")
+        print(traceback.format_exc())
+        return jsonify({"error": "No se pudo consultar el estado de la suscripción"}), 500
 
 
 @app.route("/api/cancelar-suscripcion", methods=["POST"])
@@ -1186,7 +1375,7 @@ def cancelar_suscripcion():
         if 'user_id' not in session:
             return jsonify({"error": "Debes iniciar sesión para gestionar tu plan."}), 401
 
-        sub_id = session.get("stripe_subscription_id")
+        sub_id = cancelar_suscripcion_usuario(session["user_id"]) or session.get("stripe_subscription_id")
         stripe_secret = os.getenv("STRIPE_SECRET_KEY")
 
         if sub_id and stripe_secret:
@@ -1228,7 +1417,16 @@ def stripe_webhook():
         if event.get("type") == "checkout.session.completed":
             data_obj = (event.get("data") or {}).get("object") or {}
             metadata = data_obj.get("metadata") or {}
-            print(f"[Stripe Webhook] Pago completado para user_id={metadata.get('user_id')} plan={metadata.get('plan')}")
+            user_id_str = metadata.get("user_id")
+            plan = metadata.get("plan", "mensual")
+            if user_id_str and str(user_id_str).isdigit():
+                guardar_suscripcion_usuario(
+                    int(user_id_str),
+                    plan,
+                    stripe_subscription_id=data_obj.get("subscription"),
+                    stripe_session_id=data_obj.get("id"),
+                )
+            print(f"[Stripe Webhook] Pago completado para user_id={user_id_str} plan={plan}")
 
         return jsonify({"recibido": True}), 200
     except Exception as e:

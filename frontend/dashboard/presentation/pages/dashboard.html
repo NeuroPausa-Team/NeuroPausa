@@ -154,7 +154,7 @@
         </div>
     </div>
     <div id="planes-cancelar-bar" class="planes-cancelar-bar" style="display:none;">
-        <span class="planes-cancelar-texto">¿Deseas pausar o cambiar tu membresía? Puedes volver al plan gratuito cuando quieras.</span>
+        <span id="planes-cancelar-texto" class="planes-cancelar-texto">¿Deseas pausar o cambiar tu membresía? Puedes volver al plan gratuito cuando quieras.</span>
         <button type="button" id="btn-cancelar-plan" class="btn-plan-cancelar" onclick="cancelarPlan(this)">
             Cancelar suscripción
         </button>
@@ -287,12 +287,13 @@
         }
     }
 
-    function marcarPlanActivo(plan) {
+    function marcarPlanActivo(plan, fechaFin = null, diasRestantes = 0) {
         const cards = document.querySelectorAll('.planes-grid .plan-card');
         const btnFree = document.getElementById('btn-plan-free');
         const btnMensual = document.getElementById('btn-plan-mensual');
         const btnAnual = document.getElementById('btn-plan-anual');
         const cancelarBar = document.getElementById('planes-cancelar-bar');
+        const cancelarTexto = document.getElementById('planes-cancelar-texto');
         if (!btnFree || !btnMensual || !btnAnual) return;
 
         cards.forEach(c => c.classList.remove('destacado'));
@@ -317,8 +318,16 @@
             activoBtn.className = 'btn-plan-activo';
             if (cards[idx]) cards[idx].classList.add('destacado');
             if (cancelarBar) cancelarBar.style.display = 'flex';
-
-            try { localStorage.setItem('np_plan_activo', plan); } catch (_) {}
+            if (cancelarTexto) {
+                if (fechaFin) {
+                    const fechaFmt = new Date(fechaFin).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const nombrePlan = plan === 'anual' ? 'Premium Anual' : 'Premium Mensual';
+                    const diasTxt = diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`;
+                    cancelarTexto.textContent = `Plan ${nombrePlan} activo hasta el ${fechaFmt} (${diasTxt}). Puedes volver al plan gratuito cuando quieras.`;
+                } else {
+                    cancelarTexto.textContent = '¿Deseas pausar o cambiar tu membresía? Puedes volver al plan gratuito cuando quieras.';
+                }
+            }
         } else {
             btnFree.textContent = 'Plan actual ✓';
             btnFree.disabled = true;
@@ -334,8 +343,6 @@
 
             if (cards[0]) cards[0].classList.add('destacado');
             if (cancelarBar) cancelarBar.style.display = 'none';
-
-            try { localStorage.removeItem('np_plan_activo'); } catch (_) {}
         }
     }
 
@@ -369,13 +376,8 @@
     }
 
     async function verificarEstadoSuscripcion() {
-        // Aplicar plan guardado inmediatamente para evitar parpadeo
-        try {
-            const planLocal = localStorage.getItem('np_plan_activo');
-            if (planLocal && planLocal !== 'free') {
-                marcarPlanActivo(planLocal);
-            }
-        } catch (_) {}
+        // Limpiar cualquier plan residual antiguo en localStorage para no mezclar cuentas
+        try { localStorage.removeItem('np_plan_activo'); } catch (_) {}
 
         const paramsPago = new URLSearchParams(window.location.search);
         const estadoPago = paramsPago.get('pago');
@@ -388,7 +390,7 @@
                 });
                 const data = await res.json();
                 if (res.ok && data.pagado) {
-                    marcarPlanActivo(data.plan);
+                    marcarPlanActivo(data.plan, data.fechaFin, data.diasRestantes);
                     mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa Premium (${data.plan}) ya está activo.`, 'exito');
                 } else {
                     mostrarBannerPago('Tu pago está siendo procesado por Stripe. Actualiza en unos segundos.', 'info');
@@ -410,7 +412,7 @@
             const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
-                marcarPlanActivo(data.plan || 'free');
+                marcarPlanActivo(data.plan || 'free', data.fechaFin, data.diasRestantes);
             }
         } catch (_) {}
     }
