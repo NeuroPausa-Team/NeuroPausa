@@ -1934,3 +1934,70 @@ nav.np-nav.nav--hidden {
 .footer-centro a {
     font-size: 0.88rem;
     font-weight: 500;
+    color: var(--text-body);
+    transition: color var(--transition);
+}
+
+.footer-centro a:hover {
+    color: var(--primary);
+}
+
+.footer-derecha {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.btn-icon-footer {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color var(--transition), transform var(--transition);
+}
+
+.btn-icon-footer:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+}
+
+.img-icon-footer {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+}
+
+/* ==========================================================================
+   ANIMACIONES SUAVES (RESPETANDO REDUCED MOTION)
+   ========================================================================== */
+.np-reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--np-delay, 0ms);
+}
+
+.np-reveal--visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .np-reveal {
+        opacity: 1;
+        transform: none;
+    }
+}
