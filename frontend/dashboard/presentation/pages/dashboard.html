@@ -318,6 +318,23 @@
             if (cards[idx]) cards[idx].classList.add('destacado');
 
             try { localStorage.setItem('np_plan_activo', plan); } catch (_) {}
+        } else {
+            btnFree.textContent = 'Plan actual ✓';
+            btnFree.disabled = true;
+            btnFree.className = 'btn-plan-activo';
+
+            btnMensual.textContent = 'Actualizar a Premium';
+            btnMensual.disabled = false;
+            btnMensual.className = 'btn-plan-upgrade';
+
+            btnAnual.textContent = 'Actualizar a Premium';
+            btnAnual.disabled = false;
+            btnAnual.className = 'btn-plan-upgrade';
+
+            if (cards[0]) cards[0].classList.add('destacado');
+            if (cancelarBar) cancelarBar.style.display = 'none';
+
+            try { localStorage.removeItem('np_plan_activo'); } catch (_) {}
         }
     }
 
