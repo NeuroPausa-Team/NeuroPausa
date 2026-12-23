@@ -1186,6 +1186,17 @@ def cancelar_suscripcion():
         if 'user_id' not in session:
             return jsonify({"error": "Debes iniciar sesión para gestionar tu plan."}), 401
 
+        sub_id = session.get("stripe_subscription_id")
+        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
+
+        if sub_id and stripe_secret:
+            try:
+                import stripe
+                stripe.api_key = stripe_secret
+                stripe.Subscription.cancel(sub_id)
+            except Exception as stripe_err:
+                print("WARN al cancelar suscripción en Stripe:", str(stripe_err))
+
         return jsonify({"cancelado": True, "plan": "free"}), 200
     except Exception as e:
         print("ERROR EN /api/cancelar-suscripcion:")
