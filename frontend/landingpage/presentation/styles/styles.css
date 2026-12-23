@@ -1600,3 +1600,70 @@ nav.np-nav.nav--hidden {
     border-radius: var(--radius-md);
     padding: 1.2rem 1.4rem;
     transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.faq-item[open] {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-xs);
+}
+
+.faq-item summary {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-main);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+.faq-item summary::after {
+    content: "⌄";
+    font-size: 1.15rem;
+    color: var(--primary);
+    transition: transform 0.25s ease;
+    line-height: 1;
+}
+
+.faq-item[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.faq-item p {
+    margin-top: 0.9rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.94rem;
+    color: var(--text-body);
+    line-height: 1.65;
+}
+
+/* ==========================================================================
+   BIBLIOTECA, CONTACTO Y PÁGINAS LEGALES
+   ========================================================================== */
+.np-page-header {
+    padding-block: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 4vw, 3rem);
+    background: var(--bg-ivory);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.np-guide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+.guia-detalle-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    box-shadow: var(--shadow-xs);
