@@ -104,6 +104,11 @@ body{
     padding-right:48px;
 }
 
+.password-box input::-ms-reveal,
+.password-box input::-ms-clear{
+    display:none;
+}
+
 .login-form .toggle-password{
     position:absolute;
     top:50%;
