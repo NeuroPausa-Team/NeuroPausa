@@ -339,6 +339,35 @@
         }
     }
 
+    async function cancelarPlan(btn) {
+        const confirmar = confirm('¿Estás segura de que deseas cancelar tu plan Premium y volver al plan Free?');
+        if (!confirmar) return;
+
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Cancelando plan...';
+
+        try {
+            const respuesta = await fetch(`${API_URL}/api/cancelar-suscripcion`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+            const data = await respuesta.json();
+            if (respuesta.ok && data.cancelado) {
+                marcarPlanActivo('free');
+                mostrarBannerPago(data.mensaje || 'Tu plan Premium ha sido cancelado. Has vuelto al plan Free.', 'info');
+            } else {
+                mostrarBannerPago(data.error || 'No se pudo cancelar tu suscripción.', 'error');
+            }
+        } catch (error) {
+            console.error('Error al cancelar plan:', error);
+            mostrarBannerPago('No se pudo conectar con el servidor para cancelar el plan.', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
+        }
+    }
+
     async function verificarEstadoSuscripcion() {
         // Aplicar plan guardado inmediatamente para evitar parpadeo
         try {
