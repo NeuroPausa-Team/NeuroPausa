@@ -1,0 +1,19 @@
+{
+  "name": "NeuroPausa - Bienestar Integral y Menopausia",
+  "short_name": "NeuroPausa",
+  "description": "Plataforma digital de salud integral, diario de síntomas, psicoeducación clínica y especialistas para mujeres en perimenopausia y menopausia.",
+  "lang": "es-PE",
+  "start_url": "/NeuroPausa/frontend/landingpage/presentation/pages/index.html",
+  "scope": "/NeuroPausa/",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#1B3B4B",
+  "icons": [
+    {
+      "src": "frontend/shared/assets/images/ImagenNeuroPausaLogo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
