@@ -78,6 +78,7 @@ body{
 
 .input-box{
     margin-bottom:14px;
+    position:relative;
 }
 
 .input-box input{
@@ -89,6 +90,51 @@ body{
     border-radius:14px;
     padding:0 16px;
     font-size:15px;
+}
+
+.password-box input{
+    padding-right:48px;
+}
+
+.toggle-password{
+    position:absolute;
+    top:50%;
+    right:10px;
+    transform:translateY(-50%);
+    width:34px;
+    height:34px;
+    border:none;
+    border-radius:50%;
+    background:transparent;
+    color:#526158;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    padding:0;
+    transition:color 0.2s ease, background 0.2s ease;
+}
+
+.toggle-password:hover{
+    background:rgba(8,85,31,0.1);
+    color:#08551F;
+}
+
+.toggle-password svg{
+    width:20px;
+    height:20px;
+}
+
+.toggle-password .icon-eye-off{
+    display:none;
+}
+
+.toggle-password.is-visible .icon-eye{
+    display:none;
+}
+
+.toggle-password.is-visible .icon-eye-off{
+    display:block;
 }
 
 .register-btn{

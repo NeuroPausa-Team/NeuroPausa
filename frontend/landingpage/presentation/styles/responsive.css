@@ -66,17 +66,61 @@
 
     nav.np-nav.active .np-nav-links {
         display: flex;
+        animation: mobileNavReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    .np-nav-links a {
-        padding: 0.7rem 0.25rem;
+    .np-nav-links > li:not(.nav-auth-mobile) > a {
+        display: flex;
+        align-items: center;
+        padding: 0.78rem 0.9rem;
         font-size: 1rem;
+        border-radius: 12px;
+        transition: background-color 0.22s ease, color 0.22s ease, padding-left 0.22s ease;
     }
 
-    .np-nav-links a.activo::after {
+    .np-nav-links > li:not(.nav-auth-mobile) > a:hover,
+    .np-nav-links > li:not(.nav-auth-mobile) > a:focus-visible {
+        background: rgba(31, 51, 38, 0.05);
+        padding-left: 1.1rem;
+    }
+
+    .np-nav-links > li:not(.nav-auth-mobile) > a.activo {
+        background: rgba(107, 158, 126, 0.12);
+        color: var(--primary);
+        font-weight: 600;
+    }
+
+    .np-nav-links > li:not(.nav-auth-mobile) > a::after {
+        left: 0.9rem;
+        right: 0.9rem;
         bottom: 4px;
-        width: 40px;
-        right: auto;
+        height: 2.5px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent-warm), var(--primary));
+        transform: scaleX(0);
+        transform-origin: left center;
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .np-nav-links > li:not(.nav-auth-mobile) > a:hover::after,
+    .np-nav-links > li:not(.nav-auth-mobile) > a:focus-visible::after,
+    .np-nav-links > li:not(.nav-auth-mobile) > a.activo::after {
+        transform: scaleX(1);
+    }
+
+    .nav-auth-mobile a::after {
+        display: none;
+    }
+
+    @keyframes mobileNavReveal {
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
     .nav-auth-mobile {
@@ -114,6 +158,34 @@
 
     .np-app-right {
         flex-direction: column;
+    }
+
+    .np-filter-bar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        gap: 0.5rem;
+        padding: 0.25rem 0.1rem 0.65rem;
+        margin-bottom: 1.4rem;
+    }
+
+    .np-filter-bar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .np-filter-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        scroll-snap-align: start;
+        padding: 0.55rem 1rem;
+        font-size: 0.85rem;
+        box-shadow: 0 1px 3px rgba(17, 45, 58, 0.05);
+    }
+
+    .np-filter-btn.is-active {
+        box-shadow: 0 4px 12px rgba(17, 45, 58, 0.16);
     }
 }
 
