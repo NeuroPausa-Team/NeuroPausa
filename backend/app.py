@@ -1074,6 +1074,63 @@ def crear_sesion_pago():
         datos = request.get_json() or {}
         plan = datos.get("plan", "mensual")
 
+        planes_config = {
+            "mensual": {
+                "nombre": "NeuroPausa Premium (Mensual)",
+                "descripcion": "Sugerencias de IA personalizadas, plan semanal y próximo chequeo inteligente",
+                "monto_centimos": 990,
+                "intervalo": "month",
+                "price_id": os.getenv("STRIPE_PRICE_MENSUAL")
+            },
+            "anual": {
+                "nombre": "NeuroPausa Premium (Anual)",
+                "descripcion": "Todo lo del plan Premium con facturación anual (ahorra 2 meses)",
+                "monto_centimos": 9990,
+                "intervalo": "year",
+                "price_id": os.getenv("STRIPE_PRICE_ANUAL")
+            }
+        }
+
+        if plan not in planes_config:
+            return jsonify({"error": "Plan no válido"}), 400
+
+        cfg = planes_config[plan]
+        origin = request.headers.get("Origin", "http://127.0.0.1:5501")
+        dashboard_url = f"{origin}/frontend/dashboard/presentation/pages/dashboard.html"
+
+        if cfg["price_id"]:
+            line_item = {"price": cfg["price_id"], "quantity": 1}
+        else:
+            line_item = {
+                "price_data": {
+                    "currency": "pen",
+                    "unit_amount": cfg["monto_centimos"],
+                    "recurring": {"interval": cfg["intervalo"]},
+                    "product_data": {
+                        "name": cfg["nombre"],
+                        "description": cfg["descripcion"],
+                    },
+                },
+                "quantity": 1,
+            }
+
+        checkout_session = stripe.checkout.Session.create(
+            payment_method_types=["card"],
+            mode="subscription",
+            line_items=[line_item],
+            success_url=f"{dashboard_url}?pago=exito&session_id={{CHECKOUT_SESSION_ID}}",
+            cancel_url=f"{dashboard_url}?pago=cancelado",
+            metadata={"user_id": str(session["user_id"]), "plan": plan},
+        )
+
+        return jsonify({"id": checkout_session.id, "url": checkout_session.url}), 200
+
+    except Exception as e:
+        print("ERROR EN /api/crear-sesion-pago:")
+        print(traceback.format_exc())
+        return jsonify({"error": f"Error al iniciar pago con Stripe: {str(e)}"}), 500
+
+
 @app.route("/")
 def home():
     return "Backend funcionando"
