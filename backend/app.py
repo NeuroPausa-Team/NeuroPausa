@@ -1063,7 +1063,7 @@ DURACION_PLANES_DIAS = {
 }
 
 
-def _asegurar_tabla_suscripciones(cursor):
+def _asegurar_tabla_suscripciones(conn, cursor):
     global _SUSCRIPCION_TABLA_LISTA
     if _SUSCRIPCION_TABLA_LISTA:
         return
@@ -1079,6 +1079,7 @@ def _asegurar_tabla_suscripciones(cursor):
             ActualizadoEn TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
     """)
+    conn.commit()
     _SUSCRIPCION_TABLA_LISTA = True
 
 
@@ -1089,7 +1090,7 @@ def guardar_suscripcion_usuario(id_usuario, plan, stripe_subscription_id=None, s
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            _asegurar_tabla_suscripciones(cursor)
+            _asegurar_tabla_suscripciones(conn, cursor)
             cursor.execute(
                 """
                 INSERT INTO SuscripcionUsuario
@@ -1120,7 +1121,7 @@ def guardar_suscripcion_usuario(id_usuario, plan, stripe_subscription_id=None, s
 def obtener_suscripcion_usuario(id_usuario):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            _asegurar_tabla_suscripciones(cursor)
+            _asegurar_tabla_suscripciones(conn, cursor)
             cursor.execute(
                 """
                 SELECT Plan, Estado, FechaInicio, FechaFin, StripeSubscriptionId
@@ -1194,7 +1195,7 @@ def cancelar_suscripcion_usuario(id_usuario):
     sub_id = None
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            _asegurar_tabla_suscripciones(cursor)
+            _asegurar_tabla_suscripciones(conn, cursor)
             cursor.execute(
                 "SELECT StripeSubscriptionId FROM SuscripcionUsuario WHERE IdUsuario = %s",
                 (id_usuario,)
