@@ -226,6 +226,67 @@
                     : 'Por confirmar';
                 const lugar = c.modalidad === 'Virtual' ? 'Virtual (online)' : (c.sede || 'Presencial');
 
+                const item = document.createElement('div');
+                item.className = 'dash-cita-item';
+                item.innerHTML = `
+                    <div class="dash-cita-info">
+                        <strong>${c.doctor}</strong>
+                        <span>${c.especialidad} · ${lugar}</span>
+                    </div>
+                    <div class="dash-cita-meta">
+                        <span class="dash-cita-fecha">${fechaTexto}</span>
+                        <span class="dash-cita-badge">${c.estado === 'Programada' ? 'Confirmada' : c.estado}</span>
+                    </div>
+                `;
+                contenedor.appendChild(item);
+            });
+        } catch (error) {
+            console.error("Error al cargar citas:", error);
+            contenedor.innerHTML = '<p class="sin-citas-dash">No se pudieron cargar tus citas.</p>';
+        }
+    }
+
+    function mostrarBannerPago(mensaje, tipo = 'info') {
+        const banner = document.getElementById('pago-banner');
+        banner.textContent = mensaje;
+        banner.className = `pago-banner pago-banner--${tipo}`;
+        banner.style.display = 'block';
+        banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function iniciarPagoStripe(plan, btn) {
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Conectando con Stripe...';
+        try {
+            const respuesta = await fetch(`${API_URL}/api/crear-sesion-pago`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ plan })
+            });
+            const data = await respuesta.json();
+            if (respuesta.ok && data.url) {
+                window.location.href = data.url;
+            } else {
+                mostrarBannerPago(data.error || 'No se pudo iniciar la pasarela de pago.', 'error');
+                btn.disabled = false;
+                btn.textContent = textoOriginal;
+            }
+        } catch (error) {
+            console.error('Error Stripe:', error);
+            mostrarBannerPago('No se pudo conectar con el servidor de pagos.', 'error');
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
+        }
+    }
+
+    // Revisar retorno desde Stripe Checkout
+    const paramsPago = new URLSearchParams(window.location.search);
+    if (paramsPago.get('pago') === 'exito') {
+        mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+    } else if (paramsPago.get('pago') === 'cancelado') {
+        mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
     }
 
     document.getElementById('btn-logout').addEventListener('click', async () => {
@@ -247,6 +308,7 @@
 
     cargarUsuario();
     cargarResumen();
+    cargarCitasDashboard();
 </script>
 
 </body>
