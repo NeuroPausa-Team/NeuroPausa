@@ -395,7 +395,7 @@ nav.np-nav.nav--hidden {
     right: 0;
     bottom: -2px;
     height: 2px;
-    background: linear-gradient(90deg, var(--accent-warm), var(--primary));
+    background-color: var(--primary);
     border-radius: 999px;
     transform: scaleX(0);
     transform-origin: left center;
