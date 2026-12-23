@@ -102,3 +102,37 @@ class SaludRepository:
             fila = cursor.fetchone()
             if not fila or not fila[0]:
                 return None
+
+            return {
+                "dni": fila[0],
+                "total_registros": int(fila[1] or 0),
+                "dias": fila[2] or [],
+                "sintomas": fila[3] or [],
+            }
+        finally:
+            conn.close()
+
+
+# ===========================================================
+# PATRÓN CACHE-ASIDE (TTL Cache en memoria O(1))
+# ===========================================================
+
+class TTLCache:
+    """Caché thread-safe en memoria con expiración por tiempo (TTL)."""
+
+    def __init__(self, ttl_seconds: int = 60):
+        self._ttl = ttl_seconds
+        self._store: Dict[Any, Any] = {}
+        self._lock = threading.Lock()
+
+    def get(self, key: Any) -> Optional[Any]:
+        with self._lock:
+            entry = self._store.get(key)
+            if not entry:
+                return None
+            expires_at, value = entry
+            if time.monotonic() > expires_at:
+                del self._store[key]
+                return None
+            return value
+
