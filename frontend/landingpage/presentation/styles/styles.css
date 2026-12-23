@@ -1066,3 +1066,70 @@ nav.np-nav.nav--hidden {
 }
 
 @keyframes npMarquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+/* ==========================================================================
+   INICIO: BLOQUE DESTACADO APP MÓVIL + QR (PETROL-SLATE)
+   ========================================================================== */
+.np-app-banner {
+    background: var(--primary);
+    color: var(--text-inverse);
+    border-radius: var(--radius-lg);
+    padding: clamp(2rem, 5vw, 3.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    box-shadow: var(--shadow-md);
+}
+
+.np-app-pill {
+    display: inline-block;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.14);
+    color: var(--text-inverse);
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.np-app-banner h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.8rem, 3.2vw, 2.55rem);
+    line-height: 1.15;
+    margin-bottom: 1.5rem;
+    color: var(--text-inverse);
+}
+
+.np-app-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+    margin-bottom: 2rem;
+}
+
+.np-app-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-size: 0.96rem;
+    color: var(--text-inverse-muted);
+    line-height: 1.5;
+}
+
+.np-app-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    color: var(--text-inverse);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
