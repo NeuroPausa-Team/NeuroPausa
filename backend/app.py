@@ -1239,8 +1239,19 @@ def stripe_webhook():
 @app.route("/health", methods=["GET"])
 @app.route("/ping", methods=["GET"])
 def health_check():
+    db_ok = False
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT 1;")
+                cursor.fetchone()
+        db_ok = True
+    except Exception as e:
+        print("WARN EN /health (Supabase):", str(e))
+
     return jsonify({
         "status": "ok",
+        "database": "ok" if db_ok else "error",
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
     }), 200
 
