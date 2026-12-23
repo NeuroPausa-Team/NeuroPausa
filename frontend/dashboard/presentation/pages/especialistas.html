@@ -166,8 +166,26 @@
         const contador = document.getElementById('citas-contador');
         const lista = citas || [];
 
+        contador.textContent = lista.length === 1 ? '1 cita' : `${lista.length} citas`;
 
+        if (lista.length === 0) {
+            contenedor.innerHTML = '<p class="sin-citas">Aún no tienes citas agendadas. Elige una especialista arriba para programar tu consulta.</p>';
+            return;
+        }
 
+        const ahora = new Date();
+        const frag = document.createDocumentFragment();
+        lista.forEach(c => {
+            const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
+            const fechaLegible = fechaObj && !isNaN(fechaObj)
+                ? fechaObj.toLocaleString('es-PE', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : 'Fecha por confirmar';
+            const esPasada = fechaObj && !isNaN(fechaObj) && fechaObj < ahora;
+            const estadoTexto = esPasada && c.estado === 'Programada' ? 'Realizada' : (c.estado === 'Programada' ? 'Confirmada' : c.estado);
+            const estadoClase = esPasada ? 'estado-pasada' : 'estado-confirmada';
+            const ubicacion = c.modalidad === 'Virtual'
+                ? 'Consulta virtual (online)'
+                : (c.sede ? `${c.sede}${c.direccionSede ? ' · ' + c.direccionSede : ''}` : 'Sede NeuroPausa');
 
 
 
