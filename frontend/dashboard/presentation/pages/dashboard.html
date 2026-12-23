@@ -153,6 +153,12 @@
             <button id="btn-plan-anual" class="btn-plan-upgrade" onclick="iniciarPagoStripe('anual', this)">Actualizar a Premium</button>
         </div>
     </div>
+    <div id="planes-cancelar-bar" class="planes-cancelar-bar" style="display:none;">
+        <span class="planes-cancelar-texto">¿Deseas pausar o cambiar tu membresía? Puedes volver al plan gratuito cuando quieras.</span>
+        <button type="button" id="btn-cancelar-plan" class="btn-plan-cancelar" onclick="cancelarPlan(this)">
+            Cancelar suscripción
+        </button>
+    </div>
 </div>
 
     </main>
