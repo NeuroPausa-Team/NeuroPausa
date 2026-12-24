@@ -5,7 +5,8 @@ from sib_api_v3_sdk.rest import ApiException
 def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
     # Configurar la API key de Brevo
     configuration = sib_api_v3_sdk.Configuration()
-    configuration.api_key["api-key"] = os.getenv("BREVO_API_KEY")
+    configuration.host = "https://api.brevo.com/v3"
+    configuration.api_key["api-key"] = (os.getenv("BREVO_API_KEY") or "").strip()
 
     api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
         sib_api_v3_sdk.ApiClient(configuration)
@@ -23,7 +24,7 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
                         <!-- CABECERA CON LOGO Y COLOR VERDE SALVIA -->
                         <tr>
                             <td style="background-color: #6B9E7E; text-align: center; padding: 30px;">
-                                <img src="https://neuropausa-team.github.io/NeuroPausa/assets/images/LogoNeuroGitHub.png" width="100" style="margin-bottom: 10px;">
+                                <img src="https://neuropausa-team.github.io/NeuroPausa/frontend/shared/assets/images/LogoNeuroGitHub.png" width="100" style="margin-bottom: 10px;">
                                 <h1 style="color: #FFFFFF; margin: 0; font-family: 'Montserrat', Arial, sans-serif; font-size: 28px;">NeuroPausa</h1>
                             </td>
                         </tr>
@@ -37,7 +38,7 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
                                 
                                 <!-- BOTÓN DE ACCIÓN (Verde Menta Suave) -->
                                 <div style="text-align: center; margin-top: 35px; margin-bottom: 10px;">
-                                    <a href="https://neuropausa-team.github.io/NeuroPausa/index.html" style="background-color: #8CB89A; color: #FFFFFF; text-decoration: none; padding: 14px 30px; border-radius: 5px; font-size: 16px; font-weight: bold; display: inline-block;">Acceder a mi cuenta</a>
+                                    <a href="https://neuropausa-team.github.io/NeuroPausa/frontend/auth/presentation/pages/login.html" style="background-color: #8CB89A; color: #FFFFFF; text-decoration: none; padding: 14px 30px; border-radius: 5px; font-size: 16px; font-weight: bold; display: inline-block;">Acceder a mi cuenta</a>
                                 </div>
                             </td>
                         </tr>
