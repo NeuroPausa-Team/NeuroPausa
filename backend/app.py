@@ -8,6 +8,9 @@ import sys
 import datetime
 import secrets
 import hashlib
+import smtplib
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 
 
 import sib_api_v3_sdk
@@ -32,7 +35,7 @@ especialistas_service = EspecialistasService(
 
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cambia_esto_por_una_clave_larga_y_random")
@@ -57,24 +60,94 @@ CORS(
 
 
 # ===========================================================
-# ENVÍO DE CORREO CON BREVO
+# ENVÍO DE CORREO CON BREVO (+ FALLBACK SMTP OPCIONAL)
 # ===========================================================
 
-def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
+def _enviar_via_smtp(correo_destino, asunto, html_content):
+    smtp_user = (os.getenv("SMTP_USER") or "").strip()
+    smtp_password = (os.getenv("SMTP_PASSWORD") or "").strip()
+    if not smtp_user or not smtp_password:
+        return False, "SMTP no configurado"
+
+    smtp_host = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
+    smtp_port = int(os.getenv("SMTP_PORT", "465"))
+    sender_email = (os.getenv("BREVO_SENDER_EMAIL") or smtp_user).strip()
+
     try:
-        configuration = sib_api_v3_sdk.Configuration()
-        api_key = os.getenv("BREVO_API_KEY")
-        if not api_key:
-            print("ERROR: La variable BREVO_API_KEY no está configurada en el entorno.")
-            return False
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = asunto
+        msg["From"] = f"NeuroPausa <{sender_email}>"
+        msg["To"] = correo_destino
+        msg.attach(MIMEText(html_content, "html", "utf-8"))
 
-        configuration.api_key["api-key"] = api_key
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15) as server:
+                server.login(smtp_user, smtp_password)
+                server.sendmail(sender_email, [correo_destino], msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.starttls()
+                server.login(smtp_user, smtp_password)
+                server.sendmail(sender_email, [correo_destino], msg.as_string())
 
-        api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
-            sib_api_v3_sdk.ApiClient(configuration)
-        )
+        print(f"¡Correo enviado correctamente vía SMTP a {correo_destino}!")
+        return True, None
+    except Exception as ex:
+        print(f"Error al enviar correo vía SMTP: {ex}")
+        return False, str(ex)
 
-        html = f"""
+
+def _enviar_correo_html(correo_destino, nombre_destino, asunto, html_content):
+    api_key = (os.getenv("BREVO_API_KEY") or "").strip()
+    sender_email = (os.getenv("BREVO_SENDER_EMAIL") or "neuropausa2@gmail.com").strip()
+    brevo_error = None
+
+    if api_key:
+        try:
+            configuration = sib_api_v3_sdk.Configuration()
+            configuration.host = "https://api.brevo.com/v3"
+            configuration.api_key["api-key"] = api_key
+
+            api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
+                sib_api_v3_sdk.ApiClient(configuration)
+            )
+
+            correo = sib_api_v3_sdk.SendSmtpEmail(
+                sender={"name": "NeuroPausa", "email": sender_email},
+                to=[{"email": correo_destino, "name": nombre_destino}],
+                subject=asunto,
+                html_content=html_content
+            )
+
+            api_instance.send_transac_email(correo)
+            print(f"¡Correo '{asunto}' enviado correctamente a través de Brevo a {correo_destino}!")
+            return True, None
+        except ApiException as e:
+            body = getattr(e, "body", "") or ""
+            print(f"Error de API Brevo ({getattr(e, 'status', 'N/A')}): {e}")
+            if body:
+                print(f"Cuerpo del error de Brevo: {body}")
+            if "unrecognised IP" in str(body) or "authorised_ips" in str(body):
+                brevo_error = "Brevo bloqueó la IP del servidor (Authorised IPs). Desactiva la restricción de IP en https://app.brevo.com/security/authorised_ips"
+            else:
+                brevo_error = str(body or e)
+        except Exception as ex:
+            print(f"Error general en envío de correo con Brevo: {ex}")
+            brevo_error = str(ex)
+    else:
+        print("ERROR: La variable BREVO_API_KEY no está configurada en el entorno.")
+        brevo_error = "BREVO_API_KEY no configurada"
+
+    # Fallback automático a SMTP si está configurado
+    smtp_ok, smtp_err = _enviar_via_smtp(correo_destino, asunto, html_content)
+    if smtp_ok:
+        return True, None
+
+    return False, brevo_error or smtp_err
+
+
+def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
+    html = f"""
         <html>
         <body style="margin:0;padding:0;background:#F5F0E8;font-family:Arial, sans-serif;">
         <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:20px 0;">
@@ -116,50 +189,20 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
         </table></td></tr></table>
         </body></html>
         """
-
-        remitente = {"name": "NeuroPausa", "email": "neuropausa2@gmail.com"}
-        destinatario = [{"email": correo_paciente, "name": nombre_paciente}]
-
-        correo = sib_api_v3_sdk.SendSmtpEmail(
-            sender=remitente,
-            to=destinatario,
-            subject="¡Bienvenida a NeuroPausa!",
-            html_content=html
-        )
-
-        api_instance.send_transac_email(correo)
-        print("¡Correo enviado correctamente a través de Brevo!")
-        return True
-
-    except ApiException as e:
-        print(f"Error de API Brevo detallado: {e}")
-        if hasattr(e, 'body'):
-            print(f"Cuerpo del error de Brevo: {e.body}")
-        return False
-    except Exception as ex:
-        print(f"Error general en envío de correo: {ex}")
-        return False
+    ok, _ = _enviar_correo_html(correo_paciente, nombre_paciente, "¡Bienvenida a NeuroPausa!", html)
+    return ok
 
 
 def get_recovery_serializer():
     return URLSafeTimedSerializer(app.secret_key)
 
 
+def _password_signature(password_hash):
+    return hashlib.sha256((password_hash or "").encode("utf-8")).hexdigest()[:24]
+
+
 def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_link):
-    try:
-        configuration = sib_api_v3_sdk.Configuration()
-        api_key = os.getenv("BREVO_API_KEY")
-        if not api_key:
-            print("ERROR: La variable BREVO_API_KEY no está configurada en el entorno.")
-            return False
-
-        configuration.api_key["api-key"] = api_key
-
-        api_instance = sib_api_v3_sdk.TransactionalEmailsApi(
-            sib_api_v3_sdk.ApiClient(configuration)
-        )
-
-        html = f"""
+    html = f"""
         <html>
         <body style="margin:0;padding:0;background:#F5F0E8;font-family:Arial, sans-serif;">
         <table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F0E8;padding:20px 0;">
@@ -204,27 +247,13 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
         </table></td></tr></table>
         </body></html>
         """
-
-        remitente = {"name": "NeuroPausa", "email": "neuropausa2@gmail.com"}
-        destinatario = [{"email": correo_paciente, "name": nombre_paciente}]
-
-        correo = sib_api_v3_sdk.SendSmtpEmail(
-            sender=remitente,
-            to=destinatario,
-            subject="Código para recuperar tu contraseña - NeuroPausa",
-            html_content=html
-        )
-
-        api_instance.send_transac_email(correo)
-        print(f"¡Correo de recuperación enviado a {correo_paciente}!")
-        return True
-
-    except ApiException as e:
-        print(f"Error de API Brevo en recuperación: {e}")
-        return False
-    except Exception as ex:
-        print(f"Error general en envío de correo de recuperación: {ex}")
-        return False
+    ok, _ = _enviar_correo_html(
+        correo_paciente,
+        nombre_paciente,
+        "Código para recuperar tu contraseña - NeuroPausa",
+        html,
+    )
+    return ok
 
 
 # ===========================================================
@@ -304,8 +333,8 @@ def login():
         cursor = conn.cursor()
 
         cursor.execute(
-            "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto FROM Usuario WHERE Correo = %s",
-            (correo,)
+            "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto FROM Usuario WHERE LOWER(Correo) = %s",
+            (correo.strip().lower(),)
         )
         usuario = cursor.fetchone()
         conn.close()
@@ -376,7 +405,7 @@ def solicitar_recuperacion():
             {
                 "correo": correo,
                 "code_hash": code_hash,
-                "pwd_sig": (password_hash or "")[:24]
+                "pwd_sig": _password_signature(password_hash)
             },
             salt="recuperar-contrasena"
         )
@@ -448,7 +477,7 @@ def restablecer_contrasena():
             conn.close()
             return jsonify({"error": "Cuenta no encontrada"}), 404
 
-        if (usuario[1] or "")[:24] != payload.get("pwd_sig"):
+        if _password_signature(usuario[1]) != payload.get("pwd_sig"):
             conn.close()
             return jsonify({"error": "Este código ya fue utilizado. Solicita uno nuevo si lo necesitas."}), 400
 
