@@ -22,19 +22,19 @@
             <form id="formulario-registro">
 
                 <div class="input-box">
-                    <input type="text" id="nombre-input" placeholder="Nombre" required>
+                    <input type="text" id="nombre-input" placeholder="Nombre" autocomplete="given-name" required>
                 </div>
 
                 <div class="input-box">
-                    <input type="text" id="apellido-input" placeholder="Apellido" required>
+                    <input type="text" id="apellido-input" placeholder="Apellido" autocomplete="family-name" required>
                 </div>
 
                 <div class="input-box">
-                    <input type="email" id="correo-input" placeholder="Correo electrónico" required>
+                    <input type="email" id="correo-input" placeholder="Correo electrónico" autocomplete="email" required>
                 </div>
 
                 <div class="input-box password-box">
-                    <input type="password" id="password-input" placeholder="Contraseña" required>
+                    <input type="password" id="password-input" placeholder="Contraseña" autocomplete="new-password" required>
                     <button type="button" class="toggle-password" data-target="password-input" aria-label="Mostrar contraseña" aria-pressed="false">
                         <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
@@ -56,7 +56,7 @@
                 </ul>
 
                 <div class="input-box password-box">
-                    <input type="password" id="confirmar-password-input" placeholder="Confirmar contraseña" required>
+                    <input type="password" id="confirmar-password-input" placeholder="Confirmar contraseña" autocomplete="new-password" required>
                     <button type="button" class="toggle-password" data-target="confirmar-password-input" aria-label="Mostrar confirmación de contraseña" aria-pressed="false">
                         <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>

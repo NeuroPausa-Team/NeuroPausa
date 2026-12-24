@@ -29,7 +29,7 @@
         <!-- Paso 1: Solicitar código -->
         <form id="formulario-solicitar" class="login-form">
             <div class="input-box">
-                <input type="email" id="correo-recuperar" placeholder="Correo electrónico registrado" required>
+                <input type="email" id="correo-recuperar" placeholder="Correo electrónico registrado" autocomplete="email" required>
             </div>
 
             <p id="mensaje-estado" class="auth-msg" style="display: none;"></p>
@@ -45,11 +45,11 @@
         <!-- Paso 2: Ingresar código y nueva contraseña -->
         <form id="formulario-restablecer" class="login-form" style="display: none;">
             <div class="input-box">
-                <input type="text" id="codigo-input" placeholder="Código de 6 dígitos" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" required>
+                <input type="text" id="codigo-input" placeholder="Código de 6 dígitos" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required>
             </div>
 
             <div class="input-box password-box">
-                <input type="password" id="nueva-password-input" placeholder="Nueva contraseña" required>
+                <input type="password" id="nueva-password-input" placeholder="Nueva contraseña" autocomplete="new-password" required>
                 <button type="button" class="toggle-password" data-target="nueva-password-input" aria-label="Mostrar contraseña" aria-pressed="false">
                     <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
@@ -71,7 +71,7 @@
             </ul>
 
             <div class="input-box password-box">
-                <input type="password" id="confirmar-password-input" placeholder="Confirmar nueva contraseña" required>
+                <input type="password" id="confirmar-password-input" placeholder="Confirmar nueva contraseña" autocomplete="new-password" required>
                 <button type="button" class="toggle-password" data-target="confirmar-password-input" aria-label="Mostrar confirmación de contraseña" aria-pressed="false">
                     <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/>
