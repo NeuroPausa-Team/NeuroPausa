@@ -9,8 +9,11 @@ import datetime
 import secrets
 import hashlib
 import smtplib
+import atexit
+from concurrent.futures import ThreadPoolExecutor
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+import psycopg2
 
 
 import sib_api_v3_sdk
@@ -57,6 +60,26 @@ CORS(
         "http://localhost:5500",
     ],
 )
+
+
+# Pool acotado de hilos para envío asíncrono de correos (evita bloquear workers HTTP)
+_email_executor = ThreadPoolExecutor(
+    max_workers=max(1, int(os.getenv("EMAIL_WORKERS", "4"))),
+    thread_name_prefix="email-worker",
+)
+atexit.register(_email_executor.shutdown, wait=False)
+
+
+def _enviar_bienvenida_safe(correo_paciente, nombre_paciente):
+    try:
+        enviar_bienvenida_paciente(correo_paciente, nombre_paciente)
+    except Exception:
+        print(f"ERROR en envío asíncrono de bienvenida a {correo_paciente}:")
+        print(traceback.format_exc())
+
+
+def enviar_bienvenida_async(correo_paciente, nombre_paciente):
+    _email_executor.submit(_enviar_bienvenida_safe, correo_paciente, nombre_paciente)
 
 
 # ===========================================================
@@ -301,10 +324,14 @@ def registrar_paciente():
                 )
             conn.commit()
 
-        enviar_bienvenida_paciente(correo, nombre)
+        enviar_bienvenida_async(correo.strip(), nombre)
 
         return jsonify({"mensaje": "Registro exitoso"}), 201
 
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({"error": "Este correo ya está registrado"}), 409
     except Exception:
         print("ERROR CRÍTICO EN /api/registrar:")
         print(traceback.format_exc())
@@ -347,6 +374,8 @@ def login():
             "onboardingCompleto": bool(onboarding_completo)
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR CRÍTICO EN /api/login:")
         print(traceback.format_exc())
@@ -418,6 +447,8 @@ def solicitar_recuperacion():
             "recoveryToken": token
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR CRÍTICO EN /api/solicitar-recuperacion:")
         print(traceback.format_exc())
@@ -483,6 +514,8 @@ def restablecer_contrasena():
             "mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR CRÍTICO EN /api/restablecer-contrasena:")
         print(traceback.format_exc())
@@ -518,6 +551,8 @@ def completar_onboarding():
 
         return jsonify({"mensaje": "Perfil completado"}), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/completar-onboarding:")
         print(traceback.format_exc())
@@ -598,6 +633,10 @@ def completar_perfil_basico():
 
         return jsonify({"mensaje": "Perfil completado"}), 201
 
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({"error": "Este DNI o perfil ya está registrado"}), 409
     except Exception:
         print("ERROR EN /api/completar-perfil-basico:")
         print(traceback.format_exc())
@@ -667,6 +706,8 @@ def registrar_diario():
 
         return jsonify({"mensaje": "Registro guardado correctamente"}), 201
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/registrar-diario:")
         print(traceback.format_exc())
@@ -724,6 +765,8 @@ def diario_reciente():
 
         return jsonify(registros), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/diario-reciente:")
         print(traceback.format_exc())
@@ -742,6 +785,8 @@ def indicadores_salud():
         resultado = salud_service.obtener_indicadores(session['user_id'])
         return jsonify(resultado), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/indicadores-salud:")
         print(traceback.format_exc())
@@ -806,6 +851,8 @@ def perfil_datos():
             "direccion": direccion
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/perfil-datos:")
         print(traceback.format_exc())
@@ -851,6 +898,8 @@ def actualizar_perfil():
 
         return jsonify({"mensaje": "Perfil actualizado correctamente"}), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/actualizar-perfil:")
         print(traceback.format_exc())
@@ -930,6 +979,17 @@ def agendar_cita():
                 dni_paciente = paciente_row[0]
 
                 cursor.execute(
+                    """SELECT 1 FROM Cita
+                    WHERE DNIDoctor = %s
+                      AND FechaHoraCita = %s
+                      AND COALESCE(Estado, 'Programada') != 'Cancelada'
+                    FOR UPDATE""",
+                    (dni_doctor, fecha_hora_local)
+                )
+                if cursor.fetchone():
+                    return jsonify({"error": "Ese horario ya fue reservado con este especialista"}), 409
+
+                cursor.execute(
                     """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
                     VALUES (%s, %s, %s, %s, %s, 'Programada')""",
                     (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora_local, modalidad)
@@ -939,6 +999,10 @@ def agendar_cita():
 
         return jsonify({"mensaje": "Cita agendada correctamente"}), 201
 
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({"error": "Ese horario ya fue reservado con este especialista"}), 409
     except Exception:
         print("ERROR EN /api/agendar-cita:")
         print(traceback.format_exc())
@@ -1048,6 +1112,8 @@ def resumen_inicio():
             "proximoChequeo": proximo_chequeo
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/resumen-inicio:")
         print(traceback.format_exc())
