@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import traceback
 import os
@@ -9,15 +10,18 @@ import datetime
 import secrets
 import hashlib
 import smtplib
+import atexit
+from concurrent.futures import ThreadPoolExecutor
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+import psycopg2
 
 
 import sib_api_v3_sdk
 from sib_api_v3_sdk.rest import ApiException
 
 sys.path.append(os.path.dirname(__file__))
-from database.conexion import get_connection
+from database.conexion import get_connection, PoolTimeoutError
 from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
 from services.especialistas_service import EspecialistasRepository, EspecialistasService
 
@@ -41,10 +45,38 @@ app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cambia_esto_por_una_clave_larga_y_random")
 
 IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
+if IS_PRODUCTION:
+    # Respeta X-Forwarded-For / X-Forwarded-Proto del reverse proxy (Render)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "None" if IS_PRODUCTION else "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
 app.config["SESSION_COOKIE_PARTITIONED"] = IS_PRODUCTION
+
+# ===========================================================
+# RATE LIMITING (Protección contra ráfagas y saturación de CPU)
+# ===========================================================
+try:
+    from flask_limiter import Limiter
+    from flask_limiter.util import get_remote_address
+
+    limiter = Limiter(
+        key_func=get_remote_address,
+        app=app,
+        storage_uri=os.getenv("RATE_LIMIT_STORAGE_URI", "memory://"),
+        default_limits=[os.getenv("RATE_LIMIT_DEFAULT", "200 per minute")],
+        enabled=os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "false",
+    )
+except ImportError:
+    class _NoOpLimiter:
+        def limit(self, *args, **kwargs):
+            def decorator(fn):
+                return fn
+            return decorator
+
+    limiter = _NoOpLimiter()
+    print("WARN: Flask-Limiter no está instalado; el rate limiting está desactivado en este entorno.")
 
 CORS(
     app,
@@ -57,6 +89,26 @@ CORS(
         "http://localhost:5500",
     ],
 )
+
+
+# Pool acotado de hilos para envío asíncrono de correos (evita bloquear workers HTTP)
+_email_executor = ThreadPoolExecutor(
+    max_workers=max(1, int(os.getenv("EMAIL_WORKERS", "4"))),
+    thread_name_prefix="email-worker",
+)
+atexit.register(_email_executor.shutdown, wait=False)
+
+
+def _enviar_bienvenida_safe(correo_paciente, nombre_paciente):
+    try:
+        enviar_bienvenida_paciente(correo_paciente, nombre_paciente)
+    except Exception:
+        print(f"ERROR en envío asíncrono de bienvenida a {correo_paciente}:")
+        print(traceback.format_exc())
+
+
+def enviar_bienvenida_async(correo_paciente, nombre_paciente):
+    _email_executor.submit(_enviar_bienvenida_safe, correo_paciente, nombre_paciente)
 
 
 # ===========================================================
@@ -261,6 +313,7 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
 # ===========================================================
 
 @app.route("/api/registrar", methods=["POST"])
+@limiter.limit("10 per minute")
 def registrar_paciente():
     try:
         datos = request.get_json()
@@ -282,33 +335,33 @@ def registrar_paciente():
         if len(password) < 8 or not any(c.isupper() for c in password) or not any(c.isdigit() for c in password):
             return jsonify({"error": "La contraseña debe tener al menos 8 caracteres, una mayúscula y un número"}), 400
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT IdUsuario FROM Usuario WHERE LOWER(Correo) = %s", (correo.strip().lower(),))
+                if cursor.fetchone():
+                    return jsonify({"error": "Este correo ya está registrado"}), 400
 
-        cursor.execute("SELECT IdUsuario FROM Usuario WHERE Correo = %s", (correo,))
-        if cursor.fetchone():
-            conn.close()
-            return jsonify({"error": "Este correo ya está registrado"}), 400
+                cursor.execute("SELECT IdRol FROM Rol WHERE NombreRol = %s", ("Paciente",))
+                rol_row = cursor.fetchone()
+                if not rol_row:
+                    return jsonify({"error": "Rol 'Paciente' no configurado en la base de datos"}), 500
+                id_rol = rol_row[0]
 
-        cursor.execute("SELECT IdRol FROM Rol WHERE NombreRol = %s", ("Paciente",))
-        rol_row = cursor.fetchone()
-        if not rol_row:
-            conn.close()
-            return jsonify({"error": "Rol 'Paciente' no configurado en la base de datos"}), 500
-        id_rol = rol_row[0]
+                password_hash = generate_password_hash(password)
+                cursor.execute(
+                    "INSERT INTO Usuario (IdRol, Correo, PasswordHash, Nombre, Apellidos) VALUES (%s, %s, %s, %s, %s)",
+                    (id_rol, correo.strip(), password_hash, nombre, apellidos)
+                )
+            conn.commit()
 
-        password_hash = generate_password_hash(password)
-        cursor.execute(
-            "INSERT INTO Usuario (IdRol, Correo, PasswordHash, Nombre, Apellidos) VALUES (%s, %s, %s, %s, %s)",
-            (id_rol, correo, password_hash, nombre, apellidos)
-        )
-        conn.commit()
-        conn.close()
-
-        enviar_bienvenida_paciente(correo, nombre)
+        enviar_bienvenida_async(correo.strip(), nombre)
 
         return jsonify({"mensaje": "Registro exitoso"}), 201
 
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({"error": "Este correo ya está registrado"}), 409
     except Exception:
         print("ERROR CRÍTICO EN /api/registrar:")
         print(traceback.format_exc())
@@ -320,6 +373,7 @@ def registrar_paciente():
 # ===========================================================
 
 @app.route("/api/login", methods=["POST"])
+@limiter.limit("15 per minute")
 def login():
     try:
         datos = request.get_json()
@@ -329,15 +383,13 @@ def login():
         if not correo or not password:
             return jsonify({"error": "Correo y contraseña son obligatorios"}), 400
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        cursor.execute(
-            "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto FROM Usuario WHERE LOWER(Correo) = %s",
-            (correo.strip().lower(),)
-        )
-        usuario = cursor.fetchone()
-        conn.close()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto FROM Usuario WHERE LOWER(Correo) = %s",
+                    (correo.strip().lower(),)
+                )
+                usuario = cursor.fetchone()
 
         if not usuario or not check_password_hash(usuario[1], password):
             return jsonify({"error": "Correo o contraseña incorrectos"}), 401
@@ -353,6 +405,8 @@ def login():
             "onboardingCompleto": bool(onboarding_completo)
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR CRÍTICO EN /api/login:")
         print(traceback.format_exc())
@@ -374,6 +428,7 @@ def logout():
 # ===========================================================
 
 @app.route("/api/solicitar-recuperacion", methods=["POST"])
+@limiter.limit("5 per minute")
 def solicitar_recuperacion():
     try:
         datos = request.get_json()
@@ -384,14 +439,13 @@ def solicitar_recuperacion():
         if not correo:
             return jsonify({"error": "Ingresa tu correo electrónico"}), 400
 
-        conn = get_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT IdUsuario, Nombre, PasswordHash FROM Usuario WHERE LOWER(Correo) = %s",
-            (correo,)
-        )
-        usuario = cursor.fetchone()
-        conn.close()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT IdUsuario, Nombre, PasswordHash FROM Usuario WHERE LOWER(Correo) = %s",
+                    (correo,)
+                )
+                usuario = cursor.fetchone()
 
         if not usuario:
             return jsonify({"error": "No existe una cuenta registrada con ese correo"}), 404
@@ -425,6 +479,8 @@ def solicitar_recuperacion():
             "recoveryToken": token
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR CRÍTICO EN /api/solicitar-recuperacion:")
         print(traceback.format_exc())
@@ -465,34 +521,33 @@ def restablecer_contrasena():
             return jsonify({"error": "El código de verificación es incorrecto"}), 400
 
         correo = payload.get("correo")
-        conn = get_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT IdUsuario, PasswordHash FROM Usuario WHERE LOWER(Correo) = %s",
-            (correo,)
-        )
-        usuario = cursor.fetchone()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT IdUsuario, PasswordHash FROM Usuario WHERE LOWER(Correo) = %s",
+                    (correo,)
+                )
+                usuario = cursor.fetchone()
 
-        if not usuario:
-            conn.close()
-            return jsonify({"error": "Cuenta no encontrada"}), 404
+                if not usuario:
+                    return jsonify({"error": "Cuenta no encontrada"}), 404
 
-        if _password_signature(usuario[1]) != payload.get("pwd_sig"):
-            conn.close()
-            return jsonify({"error": "Este código ya fue utilizado. Solicita uno nuevo si lo necesitas."}), 400
+                if _password_signature(usuario[1]) != payload.get("pwd_sig"):
+                    return jsonify({"error": "Este código ya fue utilizado. Solicita uno nuevo si lo necesitas."}), 400
 
-        nuevo_hash = generate_password_hash(nueva_password)
-        cursor.execute(
-            "UPDATE Usuario SET PasswordHash = %s WHERE IdUsuario = %s",
-            (nuevo_hash, usuario[0])
-        )
-        conn.commit()
-        conn.close()
+                nuevo_hash = generate_password_hash(nueva_password)
+                cursor.execute(
+                    "UPDATE Usuario SET PasswordHash = %s WHERE IdUsuario = %s",
+                    (nuevo_hash, usuario[0])
+                )
+            conn.commit()
 
         return jsonify({
             "mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR CRÍTICO EN /api/restablecer-contrasena:")
         print(traceback.format_exc())
@@ -516,19 +571,20 @@ def completar_onboarding():
 
         sintomas_texto = ", ".join(sintomas)
 
-        conn = get_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            """UPDATE Usuario 
-            SET Etapa = %s, SintomasInteres = %s, QueBuscas = %s, OnboardingCompleto = TRUE
-            WHERE IdUsuario = %s""",
-            (etapa, sintomas_texto, que_buscas, session['user_id'])
-        )
-        conn.commit()
-        conn.close()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """UPDATE Usuario 
+                    SET Etapa = %s, SintomasInteres = %s, QueBuscas = %s, OnboardingCompleto = TRUE
+                    WHERE IdUsuario = %s""",
+                    (etapa, sintomas_texto, que_buscas, session['user_id'])
+                )
+            conn.commit()
 
         return jsonify({"mensaje": "Perfil completado"}), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/completar-onboarding:")
         print(traceback.format_exc())
@@ -558,11 +614,10 @@ def estado_perfil():
     if 'user_id' not in session:
         return jsonify({"error": "No hay sesión activa"}), 401
 
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-    fila = cursor.fetchone()
-    conn.close()
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+            fila = cursor.fetchone()
 
     return jsonify({"tienePerfil": fila is not None}), 200
 
@@ -589,28 +644,31 @@ def completar_perfil_basico():
         if len(dni) != 8 or not dni.isdigit():
             return jsonify({"error": "El DNI debe tener 8 dígitos"}), 400
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT Nombre, Apellidos FROM Usuario WHERE IdUsuario = %s", (session['user_id'],))
+                usuario_row = cursor.fetchone()
+                if not usuario_row:
+                    return jsonify({"error": "Usuario no encontrado"}), 404
+                nombre, apellidos = usuario_row[0], usuario_row[1]
 
-        cursor.execute("SELECT Nombre, Apellidos FROM Usuario WHERE IdUsuario = %s", (session['user_id'],))
-        usuario_row = cursor.fetchone()
-        nombre, apellidos = usuario_row[0], usuario_row[1]
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE DNIPaciente = %s", (dni,))
+                if cursor.fetchone():
+                    return jsonify({"error": "Este DNI ya está registrado"}), 400
 
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE DNIPaciente = %s", (dni,))
-        if cursor.fetchone():
-            conn.close()
-            return jsonify({"error": "Este DNI ya está registrado"}), 400
-
-        cursor.execute(
-            """INSERT INTO Paciente (DNIPaciente, IdUsuario, Nombre, Apellidos, Edad, Direccion, Telefono)
-               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-            (dni, session['user_id'], nombre, apellidos, edad, direccion, telefono)
-        )
-        conn.commit()
-        conn.close()
+                cursor.execute(
+                    """INSERT INTO Paciente (DNIPaciente, IdUsuario, Nombre, Apellidos, Edad, Direccion, Telefono)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    (dni, session['user_id'], nombre, apellidos, edad, direccion, telefono)
+                )
+            conn.commit()
 
         return jsonify({"mensaje": "Perfil completado"}), 201
 
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({"error": "Este DNI o perfil ya está registrado"}), 409
     except Exception:
         print("ERROR EN /api/completar-perfil-basico:")
         print(traceback.format_exc())
@@ -623,11 +681,10 @@ def completar_perfil_basico():
 
 @app.route("/api/catalogo-sintomas", methods=["GET"])
 def catalogo_sintomas():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT IdCatSintoma, NombreSintoma, Categoria FROM CatlogoSintoma")
-    filas = cursor.fetchall()
-    conn.close()
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT IdCatSintoma, NombreSintoma, Categoria FROM CatlogoSintoma")
+            filas = cursor.fetchall()
 
     sintomas = [{"id": f[0], "nombre": f[1], "categoria": f[2]} for f in filas]
     return jsonify(sintomas), 200
@@ -643,16 +700,6 @@ def registrar_diario():
         if 'user_id' not in session:
             return jsonify({"error": "No has iniciado sesión"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        paciente_row = cursor.fetchone()
-        if not paciente_row:
-            conn.close()
-            return jsonify({"error": "Debes completar tu perfil (DNI) antes de usar el diario"}), 400
-        dni_paciente = paciente_row[0]
-
         datos = request.get_json()
         energia = datos.get("energia")  # "Difícil", "Regular", "Bien"
         comentarios = datos.get("comentarios", "")
@@ -662,30 +709,37 @@ def registrar_diario():
         calidad_sueno = mapa_energia.get(energia)
 
         if calidad_sueno is None:
-            conn.close()
             return jsonify({"error": "Selecciona tu nivel de energía"}), 400
 
-        cursor.execute(
-            """INSERT INTO DiarioSintoma (DNIPaciente, FechaRegistro, CalidadSueno, ComentariosGenerales)
-               VALUES (%s, CURRENT_DATE, %s, %s)
-               RETURNING IdDiario""",
-            (dni_paciente, calidad_sueno, comentarios)
-        )
-        id_diario = cursor.fetchone()[0]
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    return jsonify({"error": "Debes completar tu perfil (DNI) antes de usar el diario"}), 400
+                dni_paciente = paciente_row[0]
 
-        for s in sintomas:
-            cursor.execute(
-                """INSERT INTO DetalleDiarioSintoma (IdDiario, IdCatSintoma, Nivelinternsidad)
-                   VALUES (%s, %s, %s)""",
-                (id_diario, s["idCatSintoma"], s["intensidad"])
-            )
+                cursor.execute(
+                    """INSERT INTO DiarioSintoma (DNIPaciente, FechaRegistro, CalidadSueno, ComentariosGenerales)
+                       VALUES (%s, CURRENT_DATE, %s, %s)
+                       RETURNING IdDiario""",
+                    (dni_paciente, calidad_sueno, comentarios)
+                )
+                id_diario = cursor.fetchone()[0]
 
-        conn.commit()
-        conn.close()
+                for s in sintomas:
+                    cursor.execute(
+                        """INSERT INTO DetalleDiarioSintoma (IdDiario, IdCatSintoma, Nivelinternsidad)
+                           VALUES (%s, %s, %s)""",
+                        (id_diario, s["idCatSintoma"], s["intensidad"])
+                    )
+            conn.commit()
         salud_service.invalidar_cache(session['user_id'])
 
         return jsonify({"mensaje": "Registro guardado correctamente"}), 201
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/registrar-diario:")
         print(traceback.format_exc())
@@ -702,36 +756,33 @@ def diario_reciente():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    return jsonify([]), 200
+                dni_paciente = paciente_row[0]
 
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        paciente_row = cursor.fetchone()
-        if not paciente_row:
-            conn.close()
-            return jsonify([]), 200
-        dni_paciente = paciente_row[0]
-
-        cursor.execute(
-            """
-            SELECT
-                d.IdDiario,
-                d.FechaRegistro,
-                d.CalidadSueno,
-                STRING_AGG(c.NombreSintoma, ', ') AS Sintomas,
-                d.ComentariosGenerales
-            FROM DiarioSintoma d
-            LEFT JOIN DetalleDiarioSintoma dd ON dd.IdDiario = d.IdDiario
-            LEFT JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
-            WHERE d.DNIPaciente = %s
-            GROUP BY d.IdDiario, d.FechaRegistro, d.CalidadSueno, d.ComentariosGenerales
-            ORDER BY d.FechaRegistro DESC, d.IdDiario DESC
-            LIMIT 5
-            """,
-            (dni_paciente,)
-        )
-        filas = cursor.fetchall()
-        conn.close()
+                cursor.execute(
+                    """
+                    SELECT
+                        d.IdDiario,
+                        d.FechaRegistro,
+                        d.CalidadSueno,
+                        STRING_AGG(c.NombreSintoma, ', ') AS Sintomas,
+                        d.ComentariosGenerales
+                    FROM DiarioSintoma d
+                    LEFT JOIN DetalleDiarioSintoma dd ON dd.IdDiario = d.IdDiario
+                    LEFT JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
+                    WHERE d.DNIPaciente = %s
+                    GROUP BY d.IdDiario, d.FechaRegistro, d.CalidadSueno, d.ComentariosGenerales
+                    ORDER BY d.FechaRegistro DESC, d.IdDiario DESC
+                    LIMIT 5
+                    """,
+                    (dni_paciente,)
+                )
+                filas = cursor.fetchall()
 
         mapa_energia = {1: "Difícil", 3: "Regular", 5: "Bien"}
 
@@ -746,6 +797,8 @@ def diario_reciente():
 
         return jsonify(registros), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/diario-reciente:")
         print(traceback.format_exc())
@@ -764,6 +817,8 @@ def indicadores_salud():
         resultado = salud_service.obtener_indicadores(session['user_id'])
         return jsonify(resultado), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/indicadores-salud:")
         print(traceback.format_exc())
@@ -780,45 +835,42 @@ def perfil_datos():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro FROM Usuario WHERE IdUsuario = %s",
+                    (session['user_id'],)
+                )
+                u = cursor.fetchone()
+                nombre, apellidos, correo, etapa, fecha_registro = u
 
-        cursor.execute(
-            "SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro FROM Usuario WHERE IdUsuario = %s",
-            (session['user_id'],)
-        )
-        u = cursor.fetchone()
-        nombre, apellidos, correo, etapa, fecha_registro = u
+                # Buscar datos de Paciente si ya completó su perfil
+                cursor.execute(
+                    "SELECT DNIPaciente, Telefono, Direccion FROM Paciente WHERE IdUsuario = %s",
+                    (session['user_id'],)
+                )
+                p = cursor.fetchone()
+                telefono = p[1] if p else ""
+                direccion = p[2] if p else ""
+                dni_paciente = p[0] if p else None
 
-        # Buscar datos de Paciente si ya completó su perfil
-        cursor.execute(
-            "SELECT DNIPaciente, Telefono, Direccion FROM Paciente WHERE IdUsuario = %s",
-            (session['user_id'],)
-        )
-        p = cursor.fetchone()
-        telefono = p[1] if p else ""
-        direccion = p[2] if p else ""
-        dni_paciente = p[0] if p else None
-
-        # Calcular racha real (días consecutivos con registro en el Diario)
-        racha = 0
-        if dni_paciente:
-            cursor.execute(
-                """SELECT DISTINCT FechaRegistro::date AS Fecha
-                FROM DiarioSintoma WHERE DNIPaciente = %s
-                ORDER BY Fecha DESC""",
-                (dni_paciente,)
-            )
-            fechas = [f[0] for f in cursor.fetchall()]
-            if fechas:
-                racha = 1
-                for i in range(1, len(fechas)):
-                    if (fechas[i-1] - fechas[i]).days == 1:
-                        racha += 1
-                    else:
-                        break
-
-        conn.close()
+                # Calcular racha real (días consecutivos con registro en el Diario)
+                racha = 0
+                if dni_paciente:
+                    cursor.execute(
+                        """SELECT DISTINCT FechaRegistro::date AS Fecha
+                        FROM DiarioSintoma WHERE DNIPaciente = %s
+                        ORDER BY Fecha DESC""",
+                        (dni_paciente,)
+                    )
+                    fechas = [f[0] for f in cursor.fetchall()]
+                    if fechas:
+                        racha = 1
+                        for i in range(1, len(fechas)):
+                            if (fechas[i-1] - fechas[i]).days == 1:
+                                racha += 1
+                            else:
+                                break
 
         return jsonify({
             "nombre": nombre,
@@ -831,6 +883,8 @@ def perfil_datos():
             "direccion": direccion
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/perfil-datos:")
         print(traceback.format_exc())
@@ -856,29 +910,28 @@ def actualizar_perfil():
         if not nombre:
             return jsonify({"error": "El nombre es obligatorio"}), 400
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "UPDATE Usuario SET Nombre = %s, Apellidos = %s WHERE IdUsuario = %s",
+                    (nombre, apellidos, session['user_id'])
+                )
 
-        cursor.execute(
-            "UPDATE Usuario SET Nombre = %s, Apellidos = %s WHERE IdUsuario = %s",
-            (nombre, apellidos, session['user_id'])
-        )
-
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        p = cursor.fetchone()
-        if p:
-            cursor.execute(
-                "UPDATE Paciente SET Nombre = %s, Apellidos = %s, Telefono = %s, Direccion = %s WHERE IdUsuario = %s",
-                (nombre, apellidos, telefono, direccion, session['user_id'])
-            )
-
-        conn.commit()
-        conn.close()
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                p = cursor.fetchone()
+                if p:
+                    cursor.execute(
+                        "UPDATE Paciente SET Nombre = %s, Apellidos = %s, Telefono = %s, Direccion = %s WHERE IdUsuario = %s",
+                        (nombre, apellidos, telefono, direccion, session['user_id'])
+                    )
+            conn.commit()
 
         session['nombre'] = nombre
 
         return jsonify({"mensaje": "Perfil actualizado correctamente"}), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/actualizar-perfil:")
         print(traceback.format_exc())
@@ -926,29 +979,17 @@ def agendar_cita():
         if 'user_id' not in session:
             return jsonify({"error": "No has iniciado sesión"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        paciente_row = cursor.fetchone()
-        if not paciente_row:
-            conn.close()
-            return jsonify({"error": "Debes completar tu perfil (DNI) antes de agendar una cita"}), 400
-        dni_paciente = paciente_row[0]
-
         datos = request.get_json()
         dni_doctor = datos.get("dniDoctor")
         modalidad = datos.get("modalidad")  # "Presencial" | "Virtual"
         id_sede = datos.get("idSede")  # puede ser None si es Virtual
         fecha_hora = datos.get("fechaHora")  # ISO string, ej "2026-08-29T09:30:00"
 
-
         from datetime import datetime as dt, timezone, timedelta
         tz_peru = timezone(timedelta(hours=-5))
         try:
             fecha_hora_dt = dt.fromisoformat(fecha_hora.replace('Z', '+00:00'))
-        except ValueError:
-            conn.close()
+        except (ValueError, AttributeError):
             return jsonify({"error": "Formato de fecha inválido"}), 400
 
         # Normalizar siempre a hora local de Perú (UTC-5) sin tzinfo para TIMESTAMP WITHOUT TIME ZONE
@@ -959,20 +1000,41 @@ def agendar_cita():
 
         ahora_peru = dt.now(tz_peru).replace(tzinfo=None)
         if fecha_hora_local <= ahora_peru:
-            conn.close()
             return jsonify({"error": "No puedes agendar una cita en el pasado"}), 400
 
-        cursor.execute(
-            """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
-            VALUES (%s, %s, %s, %s, %s, 'Programada')""",
-            (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora_local, modalidad)
-        )
-        conn.commit()
-        conn.close()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    return jsonify({"error": "Debes completar tu perfil (DNI) antes de agendar una cita"}), 400
+                dni_paciente = paciente_row[0]
+
+                cursor.execute(
+                    """SELECT 1 FROM Cita
+                    WHERE DNIDoctor = %s
+                      AND FechaHoraCita = %s
+                      AND COALESCE(Estado, 'Programada') != 'Cancelada'
+                    FOR UPDATE""",
+                    (dni_doctor, fecha_hora_local)
+                )
+                if cursor.fetchone():
+                    return jsonify({"error": "Ese horario ya fue reservado con este especialista"}), 409
+
+                cursor.execute(
+                    """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
+                    VALUES (%s, %s, %s, %s, %s, 'Programada')""",
+                    (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora_local, modalidad)
+                )
+            conn.commit()
         especialistas_service.invalidar_citas_usuario(session['user_id'])
 
         return jsonify({"mensaje": "Cita agendada correctamente"}), 201
 
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({"error": "Ese horario ya fue reservado con este especialista"}), 409
     except Exception:
         print("ERROR EN /api/agendar-cita:")
         print(traceback.format_exc())
@@ -1007,78 +1069,74 @@ def resumen_inicio():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        conn = get_connection()
-        cursor = conn.cursor()
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                p = cursor.fetchone()
 
-        cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
-        p = cursor.fetchone()
+                if not p:
+                    return jsonify({"racha": 0, "sintomaFrecuente": "--"}), 200
 
-        if not p:
-            conn.close()
-            return jsonify({"racha": 0, "sintomaFrecuente": "--"}), 200
+                dni_paciente = p[0]
 
-        dni_paciente = p[0]
+                # Racha (días consecutivos)
+                cursor.execute(
+                    """SELECT DISTINCT FechaRegistro::date AS Fecha
+                    FROM DiarioSintoma WHERE DNIPaciente = %s
+                    ORDER BY Fecha DESC""",
+                    (dni_paciente,)
+                )
+                fechas = [f[0] for f in cursor.fetchall()]
+                racha = 0
+                if fechas:
+                    racha = 1
+                    for i in range(1, len(fechas)):
+                        if (fechas[i-1] - fechas[i]).days == 1:
+                            racha += 1
+                        else:
+                            break
 
-        # Racha (días consecutivos)
-        cursor.execute(
-            """SELECT DISTINCT FechaRegistro::date AS Fecha
-            FROM DiarioSintoma WHERE DNIPaciente = %s
-            ORDER BY Fecha DESC""",
-            (dni_paciente,)
-        )
-        fechas = [f[0] for f in cursor.fetchall()]
-        racha = 0
-        if fechas:
-            racha = 1
-            for i in range(1, len(fechas)):
-                if (fechas[i-1] - fechas[i]).days == 1:
-                    racha += 1
-                else:
-                    break
+                # Síntoma más frecuente (histórico, no solo la semana)
+                cursor.execute(
+                    """
+                    SELECT c.NombreSintoma, COUNT(*) AS Cantidad
+                    FROM DetalleDiarioSintoma dd
+                    JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
+                    JOIN DiarioSintoma d ON d.IdDiario = dd.IdDiario
+                    WHERE d.DNIPaciente = %s
+                    GROUP BY c.NombreSintoma
+                    ORDER BY Cantidad DESC
+                    LIMIT 1
+                    """,
+                    (dni_paciente,)
+                )
+                fila_sintoma = cursor.fetchone()
+                sintoma_frecuente = fila_sintoma[0] if fila_sintoma else "Sin datos"
 
-        # Síntoma más frecuente (histórico, no solo la semana)
-        cursor.execute(
-            """
-            SELECT c.NombreSintoma, COUNT(*) AS Cantidad
-            FROM DetalleDiarioSintoma dd
-            JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
-            JOIN DiarioSintoma d ON d.IdDiario = dd.IdDiario
-            WHERE d.DNIPaciente = %s
-            GROUP BY c.NombreSintoma
-            ORDER BY Cantidad DESC
-            LIMIT 1
-            """,
-            (dni_paciente,)
-        )
-        fila_sintoma = cursor.fetchone()
-        sintoma_frecuente = fila_sintoma[0] if fila_sintoma else "Sin datos"
-
-        # Próxima cita programada
-        cursor.execute(
-            """
-            SELECT c.FechaHoraCita, c.TipoCita, d.Nombre, d.Apellidos
-            FROM Cita c
-            JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
-            WHERE c.DNIPaciente = %s
-              AND c.FechaHoraCita >= (NOW() AT TIME ZONE 'America/Lima')
-              AND COALESCE(c.Estado, 'Programada') != 'Cancelada'
-            ORDER BY c.FechaHoraCita ASC
-            LIMIT 1
-            """,
-            (dni_paciente,)
-        )
-        fila_cita = cursor.fetchone()
-        proximo_chequeo = None
-        if fila_cita and fila_cita[0]:
-            nombres_masculinos = {"jorge", "ricardo", "carlos", "luis", "miguel", "diego", "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro"}
-            prefijo = "Dr." if (fila_cita[2] or "").strip().lower() in nombres_masculinos else "Dra."
-            proximo_chequeo = {
-                "fechaHora": fila_cita[0].isoformat(),
-                "modalidad": fila_cita[1] or "Presencial",
-                "doctor": f"{prefijo} {fila_cita[2]} {fila_cita[3]}".strip()
-            }
-
-        conn.close()
+                # Próxima cita programada
+                cursor.execute(
+                    """
+                    SELECT c.FechaHoraCita, c.TipoCita, d.Nombre, d.Apellidos
+                    FROM Cita c
+                    JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
+                    WHERE c.DNIPaciente = %s
+                      AND c.FechaHoraCita >= (NOW() AT TIME ZONE 'America/Lima')
+                      AND COALESCE(c.Estado, 'Programada') != 'Cancelada'
+                    ORDER BY c.FechaHoraCita ASC
+                    LIMIT 1
+                    """,
+                    (dni_paciente,)
+                )
+                fila_cita = cursor.fetchone()
+                proximo_chequeo = None
+                if fila_cita and fila_cita[0]:
+                    nombres_masculinos = {"jorge", "ricardo", "carlos", "luis", "miguel", "diego", "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro"}
+                    prefijo = "Dr." if (fila_cita[2] or "").strip().lower() in nombres_masculinos else "Dra."
+                    proximo_chequeo = {
+                        "fechaHora": fila_cita[0].isoformat(),
+                        "modalidad": fila_cita[1] or "Presencial",
+                        "doctor": f"{prefijo} {fila_cita[2]} {fila_cita[3]}".strip()
+                    }
 
         return jsonify({
             "racha": racha,
@@ -1086,6 +1144,8 @@ def resumen_inicio():
             "proximoChequeo": proximo_chequeo
         }), 200
 
+    except PoolTimeoutError:
+        raise
     except Exception:
         print("ERROR EN /api/resumen-inicio:")
         print(traceback.format_exc())
@@ -1479,6 +1539,20 @@ def stripe_webhook():
     except Exception as e:
         print("ERROR EN /api/stripe-webhook:", str(e))
         return jsonify({"error": str(e)}), 400
+
+
+@app.errorhandler(429)
+def handle_rate_limit_exceeded(err):
+    return jsonify({
+        "error": "Demasiadas solicitudes seguidas. Espera unos segundos e intenta nuevamente."
+    }), 429
+
+
+@app.errorhandler(PoolTimeoutError)
+def handle_pool_timeout(err):
+    resp = jsonify({"error": str(err)})
+    resp.headers["Retry-After"] = "3"
+    return resp, 503
 
 
 @app.route("/health", methods=["GET"])

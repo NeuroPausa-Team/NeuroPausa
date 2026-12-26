@@ -8,6 +8,10 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
 
 
+class PoolTimeoutError(TimeoutError):
+    """Se lanza cuando todas las conexiones del pool están ocupadas y vence el timeout."""
+
+
 class _PooledConnection:
     """
     Proxy sobre una conexión de psycopg2 que al llamar .close()
@@ -15,9 +19,10 @@ class _PooledConnection:
     Mantiene 100% compatibilidad con el resto del backend.
     """
 
-    def __init__(self, raw_conn, db_pool):
+    def __init__(self, raw_conn, db_pool, semaphore):
         self._conn = raw_conn
         self._pool = db_pool
+        self._semaphore = semaphore
         self._released = False
 
     def __getattr__(self, name):
@@ -40,6 +45,8 @@ class _PooledConnection:
                 self._pool.putconn(self._conn, close=True)
             except Exception:
                 pass
+        finally:
+            self._semaphore.release()
 
     def __enter__(self):
         return self
@@ -55,9 +62,10 @@ class _PooledConnection:
 
 class DatabasePool:
     """
-    Patrón Singleton + Object Pool (ThreadedConnectionPool).
-    Reutiliza conexiones abiertas hacia PostgreSQL/Supabase evitando
-    el costo de handshake TCP + TLS en cada petición HTTP.
+    Patrón Singleton + Object Pool (ThreadedConnectionPool) con semáforo de cola.
+    - Reutiliza conexiones abiertas hacia PostgreSQL/Supabase.
+    - Cuando todas las conexiones están ocupadas, espera ordenadamente hasta
+      DB_POOL_TIMEOUT segundos en lugar de fallar inmediatamente con PoolError.
     """
 
     _instance = None
@@ -69,6 +77,8 @@ class DatabasePool:
                 if cls._instance is None:
                     cls._instance = super().__new__(cls)
                     cls._instance._pool = None
+                    cls._instance._semaphore = None
+                    cls._instance._pool_timeout = 15.0
         return cls._instance
 
     def _init_pool(self):
@@ -78,9 +88,13 @@ class DatabasePool:
                     database_url = os.getenv("DATABASE_URL")
                     if not database_url:
                         raise ValueError("No se encontró DATABASE_URL en el archivo .env")
+                    minconn = max(1, int(os.getenv("DB_POOL_MIN", "1")))
+                    maxconn = max(minconn, int(os.getenv("DB_POOL_MAX", "10")))
+                    self._pool_timeout = float(os.getenv("DB_POOL_TIMEOUT", "15"))
+                    self._semaphore = threading.BoundedSemaphore(maxconn)
                     self._pool = pool.ThreadedConnectionPool(
-                        minconn=1,
-                        maxconn=10,
+                        minconn=minconn,
+                        maxconn=maxconn,
                         dsn=database_url,
                         connect_timeout=10,
                         keepalives=1,
@@ -91,12 +105,21 @@ class DatabasePool:
 
     def acquire(self):
         self._init_pool()
-        raw_conn = self._pool.getconn()
-        # Verificar si la conexión sigue viva; si el servidor la cerró, reemplazarla
-        if raw_conn.closed:
-            self._pool.putconn(raw_conn, close=True)
+        acquired = self._semaphore.acquire(timeout=self._pool_timeout)
+        if not acquired:
+            raise PoolTimeoutError(
+                "El servidor está atendiendo muchas solicitudes. Intenta nuevamente en unos segundos."
+            )
+        try:
             raw_conn = self._pool.getconn()
-        return _PooledConnection(raw_conn, self._pool)
+            # Verificar si la conexión sigue viva; si el servidor la cerró, reemplazarla
+            if raw_conn.closed:
+                self._pool.putconn(raw_conn, close=True)
+                raw_conn = self._pool.getconn()
+            return _PooledConnection(raw_conn, self._pool, self._semaphore)
+        except Exception:
+            self._semaphore.release()
+            raise
 
 
 _db_pool = DatabasePool()
