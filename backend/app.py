@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import traceback
 import os
@@ -44,10 +45,38 @@ app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cambia_esto_por_una_clave_larga_y_random")
 
 IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
+if IS_PRODUCTION:
+    # Respeta X-Forwarded-For / X-Forwarded-Proto del reverse proxy (Render)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "None" if IS_PRODUCTION else "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
 app.config["SESSION_COOKIE_PARTITIONED"] = IS_PRODUCTION
+
+# ===========================================================
+# RATE LIMITING (Protección contra ráfagas y saturación de CPU)
+# ===========================================================
+try:
+    from flask_limiter import Limiter
+    from flask_limiter.util import get_remote_address
+
+    limiter = Limiter(
+        key_func=get_remote_address,
+        app=app,
+        storage_uri=os.getenv("RATE_LIMIT_STORAGE_URI", "memory://"),
+        default_limits=[os.getenv("RATE_LIMIT_DEFAULT", "200 per minute")],
+        enabled=os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "false",
+    )
+except ImportError:
+    class _NoOpLimiter:
+        def limit(self, *args, **kwargs):
+            def decorator(fn):
+                return fn
+            return decorator
+
+    limiter = _NoOpLimiter()
+    print("WARN: Flask-Limiter no está instalado; el rate limiting está desactivado en este entorno.")
 
 CORS(
     app,
@@ -284,6 +313,7 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
 # ===========================================================
 
 @app.route("/api/registrar", methods=["POST"])
+@limiter.limit("10 per minute")
 def registrar_paciente():
     try:
         datos = request.get_json()
@@ -343,6 +373,7 @@ def registrar_paciente():
 # ===========================================================
 
 @app.route("/api/login", methods=["POST"])
+@limiter.limit("15 per minute")
 def login():
     try:
         datos = request.get_json()
@@ -397,6 +428,7 @@ def logout():
 # ===========================================================
 
 @app.route("/api/solicitar-recuperacion", methods=["POST"])
+@limiter.limit("5 per minute")
 def solicitar_recuperacion():
     try:
         datos = request.get_json()
@@ -1507,6 +1539,13 @@ def stripe_webhook():
     except Exception as e:
         print("ERROR EN /api/stripe-webhook:", str(e))
         return jsonify({"error": str(e)}), 400
+
+
+@app.errorhandler(429)
+def handle_rate_limit_exceeded(err):
+    return jsonify({
+        "error": "Demasiadas solicitudes seguidas. Espera unos segundos e intenta nuevamente."
+    }), 429
 
 
 @app.errorhandler(PoolTimeoutError)
