@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: neuropausa-backend-v2
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py wsgi:app
+    healthCheckPath: /health
+    envVars:
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: DB_POOL_MIN
+        value: "1"
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: DB_POOL_TIMEOUT
+        value: "15"
+      - key: SLOW_REQUEST_THRESHOLD_MS
+        value: "1500"
