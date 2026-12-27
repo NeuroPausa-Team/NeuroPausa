@@ -6,6 +6,9 @@
     <title>Especialistas - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesespecialistas.css">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/especialistas.domain.js?v=1"></script>
+    <script src="../../../shared/domains/citas.domain.js?v=1"></script>
     <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
@@ -34,7 +37,7 @@
         <!-- RF-40: Búsqueda por nombre y filtro por modalidad -->
         <div class="busqueda-filtros-bar" aria-label="Buscar y filtrar especialistas">
             <div class="buscador-box">
-                <span class="buscador-icono" aria-hidden="true">🔍</span>
+                <span class="buscador-icono" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
                 <input
                     type="search"
                     id="buscar-especialista"
@@ -89,7 +92,7 @@
 
             <!-- RF-49: Aviso automático de videollamada cuando elige modalidad Virtual -->
             <div id="virtual-info-box" class="virtual-info-box" style="display:none;">
-                <strong>💻 Consulta virtual por videollamada</strong>
+                <strong>Consulta virtual por videollamada</strong>
                 <p>Al confirmar tu cita, generaremos automáticamente tu enlace seguro de videollamada y podrás unirte directamente desde tu tarjeta de cita 15 minutos antes de la hora programada.</p>
             </div>
 
@@ -251,7 +254,9 @@
 </div>
 
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
     const CACHE_KEY_ESP = 'np_especialistas_bootstrap_v2';
 
     let doctorSeleccionado = null;
@@ -590,7 +595,9 @@
 
         const frag = document.createDocumentFragment();
         lista.forEach(c => {
-            const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
+            const fechaObj = c.fechaHora
+                ? (window.NeuroPausaConfig ? window.NeuroPausaConfig.parsearFechaSegura(c.fechaHora) : new Date(String(c.fechaHora).replace(' ', 'T')))
+                : null;
             const fechaLegible = fechaObj && !isNaN(fechaObj)
                 ? fechaObj.toLocaleString('es-PE', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                 : 'Fecha por confirmar';
@@ -609,11 +616,11 @@
             if (tabCat === 'proximas') {
                 const videoBtn = c.modalidad === 'Virtual'
                     ? (c.puedeUnirse && c.enlaceVirtual
-                        ? `<a class="btn-videollamada" href="${escaparHtml(c.enlaceVirtual)}" target="_blank" rel="noopener noreferrer">🎥 Unirme a consulta virtual</a>`
-                        : `<span class="video-pendiente-nota">🎥 El enlace de videollamada se activará 15 min antes</span>`)
+                        ? `<a class="btn-videollamada" href="${escaparHtml(c.enlaceVirtual)}" target="_blank" rel="noopener noreferrer">Unirme a consulta virtual</a>`
+                        : `<span class="video-pendiente-nota">El enlace de videollamada se activará 15 min antes</span>`)
                     : '';
                 const icsBtn = c.idCita
-                    ? `<a class="btn-ics" href="${API_URL}/api/citas/${c.idCita}/ics" target="_blank" rel="noopener">📅 .ics</a>`
+                    ? `<a class="btn-ics" href="${API_URL}/api/citas/${c.idCita}/ics" target="_blank" rel="noopener">Calendario .ics</a>`
                     : '';
                 const reprogBtn = c.puedeReprogramar
                     ? `<button type="button" class="btn-cita-sec btn-reprogramar">Reprogramar</button>`
@@ -1083,16 +1090,21 @@
     function renderComprobanteCita(comprobante) {
         const box = document.getElementById('comprobante-cita');
         if (!box || !comprobante) return;
-        const fechaLegible = new Date(comprobante.fechaHora).toLocaleString('es-PE', {
-            weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-        });
+        const fechaCompObj = window.NeuroPausaConfig
+            ? window.NeuroPausaConfig.parsearFechaSegura(comprobante.fechaHora)
+            : new Date(String(comprobante.fechaHora).replace(' ', 'T'));
+        const fechaLegible = fechaCompObj && !isNaN(fechaCompObj)
+            ? fechaCompObj.toLocaleString('es-PE', {
+                weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+            })
+            : 'Fecha por confirmar';
         const lugarHtml = comprobante.modalidad === 'Virtual'
             ? `<a href="${escaparHtml(comprobante.enlaceVirtual)}" target="_blank" rel="noopener noreferrer">${escaparHtml(comprobante.enlaceVirtual)}</a>`
             : escaparHtml(`${comprobante.sede || 'Sede NeuroPausa'}${comprobante.direccionSede ? ' · ' + comprobante.direccionSede : ''}`);
 
         box.innerHTML = `
             <div class="comprobante-header">
-                <strong>✅ Comprobante de reserva confirmada</strong>
+                <strong>Comprobante de reserva confirmada</strong>
                 <span class="comprobante-codigo">${escaparHtml(comprobante.codigoReserva)}</span>
             </div>
             <div class="comprobante-grid">
@@ -1102,7 +1114,7 @@
                 <div><strong>${comprobante.modalidad === 'Virtual' ? 'Enlace virtual' : 'Sede'}:</strong> ${lugarHtml}</div>
             </div>
             <div class="comprobante-acciones">
-                <a class="btn-ics" href="${API_URL}/api/citas/${comprobante.idCita}/ics" target="_blank" rel="noopener">📅 Descargar .ics (Calendario)</a>
+                <a class="btn-ics" href="${API_URL}/api/citas/${comprobante.idCita}/ics" target="_blank" rel="noopener">Descargar .ics (Calendario)</a>
             </div>
         `;
         box.style.display = 'block';
@@ -1201,7 +1213,7 @@
                 await Promise.all([cargarMisCitas(), cargarHorariosDisponibles()]);
             } else if (respuesta.status === 409) {
                 // RF-57: Alerta clara cuando el horario acaba de ser ocupado (409 Conflict)
-                errorMsg.textContent = `⚠️ ${data.error || 'Este horario acaba de ser ocupado por otra persona. Elige otro bloque disponible.'}`;
+                errorMsg.textContent = `${data.error || 'Este horario acaba de ser ocupado por otra persona. Elige otro bloque disponible.'}`;
                 errorMsg.classList.add('alerta-conflicto');
                 errorMsg.style.display = 'block';
                 await cargarHorariosDisponibles();

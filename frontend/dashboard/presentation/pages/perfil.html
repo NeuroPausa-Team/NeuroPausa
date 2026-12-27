@@ -6,6 +6,9 @@
     <title>Perfil - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesperfil.css">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/perfil.domain.js?v=1"></script>
+    <script src="../../../shared/domains/notificaciones.domain.js?v=1"></script>
     <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
@@ -386,7 +389,9 @@
 </div>
 
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
 
     async function init() {
         try {
@@ -527,9 +532,14 @@
                 el.checked = Boolean(info.compartirDiario);
             }
             if (estadoEl && info.actualizadoEn) {
-                const fechaFmt = new Date(info.actualizadoEn).toLocaleString('es-PE', {
-                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                });
+                const fechaActObj = window.NeuroPausaConfig
+                    ? window.NeuroPausaConfig.parsearFechaSegura(info.actualizadoEn)
+                    : new Date(String(info.actualizadoEn).replace(' ', 'T'));
+                const fechaFmt = fechaActObj && !isNaN(fechaActObj)
+                    ? fechaActObj.toLocaleString('es-PE', {
+                        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                    })
+                    : String(info.actualizadoEn);
                 estadoEl.className = 'notif-estado';
                 estadoEl.textContent = info.compartirDiario
                     ? `Consentimiento aceptado · Última actualización: ${fechaFmt}`
@@ -555,8 +565,11 @@
             });
             if (res.ok) {
                 const data = await res.json();
-                const fechaFmt = data.actualizadoEn
-                    ? ` (${new Date(data.actualizadoEn).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })})`
+                const fechaDataObj = data.actualizadoEn
+                    ? (window.NeuroPausaConfig ? window.NeuroPausaConfig.parsearFechaSegura(data.actualizadoEn) : new Date(String(data.actualizadoEn).replace(' ', 'T')))
+                    : null;
+                const fechaFmt = fechaDataObj && !isNaN(fechaDataObj)
+                    ? ` (${fechaDataObj.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })})`
                     : '';
                 if (estadoEl) {
                     estadoEl.className = 'notif-estado notif-estado--ok';

@@ -6,6 +6,8 @@
     <title>Diario - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesdiario.css">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/diario.domain.js?v=1"></script>
     <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
@@ -64,7 +66,7 @@
                     <h1>¿Cómo te sientes hoy?</h1>
                 </div>
                 <div class="racha-pill" id="racha-pill" aria-live="polite">
-                    🔥 Racha: <span id="racha-valor">0 días</span>
+                    Racha: <span id="racha-valor">0 días</span>
                 </div>
             </div>
 
@@ -155,22 +157,25 @@
                         </div>
                     </div>
 
-                    <div class="card">
-                        <label class="label-seccion">Registros recientes</label>
-                        <div class="filtros-historial">
-                            <input type="date" id="filtro-fecha" aria-label="Filtrar por fecha">
-                            <select id="filtro-sintoma" aria-label="Filtrar por síntoma">
-                                <option value="">Todos los síntomas</option>
-                            </select>
-                            <button type="button" class="btn-limpiar-filtros" onclick="limpiarFiltrosHistorial()">Limpiar</button>
-                        </div>
-                        <div id="lista-registros">
-                            <div class="skeleton-line"></div>
-                            <div class="skeleton-line" style="width:80%;"></div>
-                        </div>
-                    </div>
                 </aside>
             </div>
+
+            <section class="card card-registros-recientes" aria-label="Registros recientes">
+                <div class="registros-header-bar">
+                    <label class="label-seccion">Registros recientes</label>
+                    <div class="filtros-historial">
+                        <input type="date" id="filtro-fecha" aria-label="Filtrar por fecha">
+                        <select id="filtro-sintoma" aria-label="Filtrar por síntoma">
+                            <option value="">Todos los síntomas</option>
+                        </select>
+                        <button type="button" class="btn-limpiar-filtros" onclick="limpiarFiltrosHistorial()">Limpiar</button>
+                    </div>
+                </div>
+                <div id="lista-registros">
+                    <div class="skeleton-line"></div>
+                    <div class="skeleton-line" style="width:80%;"></div>
+                </div>
+            </section>
         </div>
 
     </main>
@@ -179,7 +184,9 @@
 <div id="diario-toast" class="diario-toast" role="status" aria-live="polite"></div>
 
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
     let catalogoSintomas = [];
     let energiaSeleccionada = null;
     // Map<idCatSintoma: number, intensidad: 1 | 3 | 5>

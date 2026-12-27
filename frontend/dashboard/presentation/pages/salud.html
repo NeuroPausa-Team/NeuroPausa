@@ -6,6 +6,8 @@
     <title>Salud - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylessalud.css">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/salud.domain.js?v=1"></script>
     <script src="../../application/scripts/session.js?v=1"></script>
     <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 </head>
@@ -106,9 +108,11 @@
 </div>
 
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-        ? 'http://127.0.0.1:5000'
-        : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+            ? 'http://127.0.0.1:5000'
+            : 'https://neuropausa-backend-v2.onrender.com');
 
     const RANGO_TEXTOS = {
         '7d': {

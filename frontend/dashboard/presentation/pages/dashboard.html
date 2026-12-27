@@ -6,6 +6,8 @@
     <title>Inicio - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesdashboard.css">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/citas.domain.js?v=1"></script>
     <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
@@ -211,7 +213,9 @@
 
 </div>
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
 
     let estadoSintomasResumen = {
         semana: null,
@@ -264,7 +268,9 @@
 
         contenedor.innerHTML = '';
         citas.slice(0, 3).forEach(c => {
-            const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
+            const fechaObj = c.fechaHora
+                ? (window.NeuroPausaConfig ? window.NeuroPausaConfig.parsearFechaSegura(c.fechaHora) : new Date(String(c.fechaHora).replace(' ', 'T')))
+                : null;
             const fechaTexto = fechaObj && !isNaN(fechaObj)
                 ? fechaObj.toLocaleString('es-PE', {
                     day: '2-digit',
@@ -400,7 +406,9 @@
             renderizarSintomaFrecuente(periodoInicial);
 
             if (data.proximoChequeo && data.proximoChequeo.fechaHora) {
-                const fechaObj = new Date(data.proximoChequeo.fechaHora);
+                const fechaObj = window.NeuroPausaConfig
+                    ? window.NeuroPausaConfig.parsearFechaSegura(data.proximoChequeo.fechaHora)
+                    : new Date(String(data.proximoChequeo.fechaHora).replace(' ', 'T'));
                 valorChequeo.textContent = !isNaN(fechaObj)
                     ? fechaObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
                     : 'Por confirmar';
@@ -506,7 +514,12 @@
             if (cancelarBar) cancelarBar.style.display = 'flex';
             if (cancelarTexto) {
                 if (fechaFin) {
-                    const fechaFmt = new Date(fechaFin).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const fechaFinObj = window.NeuroPausaConfig
+                        ? window.NeuroPausaConfig.parsearFechaSegura(fechaFin)
+                        : new Date(String(fechaFin).replace(' ', 'T'));
+                    const fechaFmt = fechaFinObj && !isNaN(fechaFinObj)
+                        ? fechaFinObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : String(fechaFin);
                     const nombrePlan = plan === 'anual' ? 'Premium Anual' : 'Premium Mensual';
                     const diasTxt = diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`;
                     cancelarTexto.textContent = `Plan ${nombrePlan} activo hasta el ${fechaFmt} (${diasTxt}). Puedes volver al plan gratuito cuando quieras.`;

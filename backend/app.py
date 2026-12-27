@@ -375,14 +375,14 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
         </td></tr>
 
         <tr><td style="padding:40px 30px;">
-        <h2 style="color:#2C3E50;margin-top:0;">¡Hola, {nombre_paciente}! 👋</h2>
+        <h2 style="color:#2C3E50;margin-top:0;">¡Hola, {nombre_paciente}!</h2>
         <p style="color:#555;font-size:16px;line-height:1.5;">
             Nos alegra mucho darte la bienvenida a <b>NeuroPausa</b>. Tu cuenta ha sido creada exitosamente y ya puedes acceder a todas nuestras herramientas diseñadas para ayudarte a encontrar el equilibrio y la tranquilidad en tu día a día.
         </p>
 
         <div style="background:#F8F9FA;border-left:4px solid #6B9E7E;padding:15px;margin:20px 0;border-radius:4px;">
             <p style="margin:0;color:#333;font-size:14px;">
-                💡 <b>Consejo rápido:</b> Recuerda tomar descansos activos durante tu jornada para cuidar tu salud mental y física.
+                <b>Consejo rápido:</b> Recuerda tomar descansos activos durante tu jornada para cuidar tu salud mental y física.
             </p>
         </div>
 
