@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Recuperar Contraseña - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/login.css?v=3">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/auth.domain.js?v=1"></script>
 </head>
 <body>
 
@@ -32,7 +35,7 @@
                 <input type="email" id="correo-recuperar" placeholder="Correo electrónico registrado" autocomplete="email" required>
             </div>
 
-            <p id="mensaje-estado" class="auth-msg" style="display: none;"></p>
+            <p id="mensaje-estado" class="auth-msg" role="status" aria-live="polite" style="display: none;"></p>
 
             <button type="submit" id="btn-solicitar">Enviar código</button>
 
@@ -86,7 +89,7 @@
                 </button>
             </div>
 
-            <p id="mensaje-estado-2" class="auth-msg" style="display: none;"></p>
+            <p id="mensaje-estado-2" class="auth-msg" role="status" aria-live="polite" style="display: none;"></p>
 
             <button type="submit" id="btn-restablecer">Cambiar contraseña</button>
 
@@ -108,9 +111,11 @@
 </div>
 
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-        ? 'http://127.0.0.1:5000'
-        : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+            ? 'http://127.0.0.1:5000'
+            : 'https://neuropausa-backend-v2.onrender.com');
 
     let recoveryToken = '';
 
@@ -182,9 +187,10 @@
 
         const correo = document.getElementById('correo-recuperar').value.trim();
         const boton = document.getElementById('btn-solicitar');
-        const textoOriginal = boton.textContent;
-        boton.textContent = 'Enviando...';
+        const textoOriginal = boton.innerHTML;
+        boton.innerHTML = '<span class="np-spinner" aria-hidden="true"></span>Enviando código...';
         boton.disabled = true;
+        boton.setAttribute('aria-busy', 'true');
 
         try {
             const resetBaseUrl = window.location.protocol.startsWith('http')
@@ -209,8 +215,9 @@
             console.error('Error al solicitar recuperación:', error);
             mostrarMensaje(msg1, 'No se pudo conectar con el servidor.', 'error');
         } finally {
-            boton.textContent = textoOriginal;
+            boton.innerHTML = textoOriginal;
             boton.disabled = false;
+            boton.removeAttribute('aria-busy');
         }
     });
 
@@ -234,9 +241,10 @@
         }
 
         const boton = document.getElementById('btn-restablecer');
-        const textoOriginal = boton.textContent;
-        boton.textContent = 'Actualizando...';
+        const textoOriginal = boton.innerHTML;
+        boton.innerHTML = '<span class="np-spinner" aria-hidden="true"></span>Actualizando...';
         boton.disabled = true;
+        boton.setAttribute('aria-busy', 'true');
 
         try {
             const respuesta = await fetch(`${API_URL}/api/restablecer-contrasena`, {
@@ -262,10 +270,11 @@
             }
         } catch (error) {
             console.error('Error al restablecer contraseña:', error);
-            mostrarMensaje(msg2, 'No se pudo conectar con el servidor.', 'error');
+            mostrarMensaje(msg2, 'No pudimos conectarnos en este momento. Inténtalo nuevamente.', 'error');
         } finally {
-            boton.textContent = textoOriginal;
+            boton.innerHTML = textoOriginal;
             boton.disabled = false;
+            boton.removeAttribute('aria-busy');
         }
     });
 

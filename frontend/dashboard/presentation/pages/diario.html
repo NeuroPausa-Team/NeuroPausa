@@ -5,12 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Diario - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesdiario.css">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/diario.domain.js?v=1"></script>
+    <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
+<a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
 <div class="app-container">
 
-    <div class="menu-toggle" id="menuToggle">☰</div>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú de navegación" aria-expanded="false">☰</button>
 
     <aside class="sidebar" id="sidebar">
         <div class="logo-sidebar">NeuroPausa</div>
@@ -24,7 +29,7 @@
         <button id="btn-logout" class="btn-logout">Cerrar sesión</button>
     </aside>
 
-    <main class="contenido">
+    <main class="contenido" id="contenido-principal">
 
         <!-- GATE: pide DNI si no tiene perfil -->
         <div id="gate-perfil" class="card" style="display:none;">
@@ -55,12 +60,24 @@
 
         <!-- FORMULARIO DEL DIARIO -->
         <div id="form-diario">
-            <p class="paso-label">Diario de síntomas</p>
-            <h1>¿Cómo te sientes hoy?</h1>
+            <div class="diario-header-top">
+                <div>
+                    <p class="paso-label">Diario de síntomas</p>
+                    <h1>¿Cómo te sientes hoy?</h1>
+                </div>
+                <div class="racha-pill" id="racha-pill" aria-live="polite">
+                    Racha: <span id="racha-valor">0 días</span>
+                </div>
+            </div>
 
             <div class="diario-layout">
                 <div class="diario-col-principal">
                     <div class="card">
+                        <div class="edicion-banner" id="edicion-banner">
+                            <span id="edicion-banner-texto">Editando registro</span>
+                            <button type="button" class="btn-cancelar-edicion" onclick="cancelarEdicion()">Cancelar</button>
+                        </div>
+
                         <label class="label-seccion">Tu energía general</label>
                         <div class="energia-grid">
                             <button type="button" class="energia-btn" data-valor="Difícil" onclick="seleccionarEnergia(this)">
@@ -74,6 +91,18 @@
                             </button>
                         </div>
 
+                        <label class="label-seccion" style="margin-top:24px;">Calidad de sueño de anoche</label>
+                        <div class="sueno-grid">
+                            <div class="sueno-campo">
+                                <label for="horas-sueno-input">Horas dormidas</label>
+                                <input type="number" id="horas-sueno-input" min="0" max="24" step="0.5" placeholder="Ej. 7.5">
+                            </div>
+                            <div class="sueno-campo">
+                                <label for="despertares-input">Despertares nocturnos</label>
+                                <input type="number" id="despertares-input" min="0" max="20" step="1" placeholder="Ej. 1">
+                            </div>
+                        </div>
+
                         <label class="label-seccion" style="margin-top:24px;">Síntomas de hoy</label>
                         <div class="chips-grid" id="chips-sintomas">
                             <span class="skeleton-chip"></span>
@@ -83,17 +112,23 @@
                             <span class="skeleton-chip"></span>
                         </div>
 
-                        <label class="label-seccion" style="margin-top:24px;">Notas (opcional)</label>
-                        <textarea id="comentarios-input" placeholder="Cuéntanos algo más sobre tu día..."></textarea>
+                        <div id="intensidades-container" class="intensidades-container" aria-live="polite"></div>
+
+                        <div class="notas-header">
+                            <label class="label-seccion" for="comentarios-input">Notas (opcional)</label>
+                            <span class="notas-contador" id="notas-contador">0 / 500</span>
+                        </div>
+                        <textarea id="comentarios-input" maxlength="500" placeholder="Cuéntanos detonantes, contexto emocional o medicación del día (máx. 500 caracteres)..."></textarea>
 
                         <p id="diario-error" class="mensaje-error"></p>
                         <p id="diario-exito" class="mensaje-exito"></p>
 
-                        <button class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
+                        <button type="button" id="btn-guardar-diario" class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
 
                         <div class="ia-box">
                             <p class="ia-label">● Tu asistente IA sugiere</p>
-                            <p class="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
+                            <p class="ia-texto" id="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
+                            <p class="ia-aviso" id="ia-aviso">Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica.</p>
                         </div>
                     </div>
                 </div>
@@ -111,56 +146,250 @@
                     </div>
 
                     <div class="card card-tips">
-                        <label class="label-seccion">Micro-hábitos para hoy</label>
-                        <div class="tip-item">
-                            <img src="../../../shared/assets/images/buensuenio.jpeg" alt="Sueño" class="tip-thumb">
-                            <div>
-                                <strong>Descanso consciente</strong>
-                                <p>Evita pantallas 45 min antes de dormir para mejorar la calidad del sueño.</p>
-                            </div>
+                        <div class="tips-header">
+                            <label class="label-seccion">Micro-hábitos para hoy</label>
+                            <span class="tips-progreso" id="tips-progreso">0/2 hoy</span>
                         </div>
-                        <div class="tip-item">
-                            <img src="../../../shared/assets/images/manejoestres.jpg" alt="Calma" class="tip-thumb">
-                            <div>
-                                <strong>Respiración 4-7-8</strong>
-                                <p>Inhala 4 s, sostén 7 s y exhala 8 s para calmar la mente en minutos.</p>
-                            </div>
+                        <p class="tips-contexto" id="tips-contexto">Sugerencias adaptadas a tus registros de hoy</p>
+                        <div id="lista-microhabitos">
+                            <div class="skeleton-line"></div>
+                            <div class="skeleton-line" style="width:85%;"></div>
                         </div>
                     </div>
 
-                    <div class="card">
-                        <label class="label-seccion">Registros recientes</label>
-                        <div id="lista-registros">
-                            <div class="skeleton-line"></div>
-                            <div class="skeleton-line" style="width:80%;"></div>
-                        </div>
-                    </div>
                 </aside>
             </div>
+
+            <section class="card card-registros-recientes" aria-label="Registros recientes">
+                <div class="registros-header-bar">
+                    <label class="label-seccion">Registros recientes</label>
+                    <div class="filtros-historial">
+                        <input type="date" id="filtro-fecha" aria-label="Filtrar por fecha">
+                        <select id="filtro-sintoma" aria-label="Filtrar por síntoma">
+                            <option value="">Todos los síntomas</option>
+                        </select>
+                        <button type="button" class="btn-limpiar-filtros" onclick="limpiarFiltrosHistorial()">Limpiar</button>
+                    </div>
+                </div>
+                <div id="lista-registros">
+                    <div class="skeleton-line"></div>
+                    <div class="skeleton-line" style="width:80%;"></div>
+                </div>
+            </section>
         </div>
 
     </main>
 </div>
 
+<div id="diario-toast" class="diario-toast" role="status" aria-live="polite"></div>
+
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
     let catalogoSintomas = [];
     let energiaSeleccionada = null;
-    let sintomasSeleccionados = new Set();
+    // Map<idCatSintoma: number, intensidad: 1 | 3 | 5>
+    let sintomasSeleccionados = new Map();
+    let registroEnEdicionId = null;
+    let guardandoDiario = false;
+    let toastTimer = null;
+
+    const comentariosInput = document.getElementById('comentarios-input');
+    const notasContador = document.getElementById('notas-contador');
+
+    function actualizarContadorNotas() {
+        const len = comentariosInput.value.length;
+        notasContador.textContent = `${len} / 500`;
+        notasContador.classList.toggle('limite', len >= 500);
+    }
+    comentariosInput.addEventListener('input', actualizarContadorNotas);
+
+    function mostrarToast(mensaje, esError = false) {
+        const toast = document.getElementById('diario-toast');
+        if (!toast) return;
+        toast.textContent = mensaje;
+        toast.classList.toggle('error', esError);
+        toast.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('visible');
+        }, 3200);
+    }
+
+    function actualizarRachaUI(racha) {
+        const el = document.getElementById('racha-valor');
+        if (!el) return;
+        const n = Number(racha || 0);
+        el.textContent = `${n} ${n === 1 ? 'día' : 'días'}`;
+    }
+
+    function poblarFiltroSintomas(lista) {
+        const select = document.getElementById('filtro-sintoma');
+        if (!select) return;
+        const valorPrevio = select.value;
+        select.innerHTML = '<option value="">Todos los síntomas</option>';
+        lista.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = String(s.id);
+            opt.textContent = s.nombre;
+            select.appendChild(opt);
+        });
+        select.value = valorPrevio;
+    }
 
     function renderChipsSintomas(lista) {
         const contenedor = document.getElementById('chips-sintomas');
         contenedor.innerHTML = '';
         lista.forEach(s => {
+            const idNum = Number(s.id);
             const chip = document.createElement('button');
             chip.type = 'button';
             chip.className = 'chip';
-            if (sintomasSeleccionados.has(s.id)) chip.classList.add('seleccionado');
+            if (sintomasSeleccionados.has(idNum)) chip.classList.add('seleccionado');
             chip.textContent = s.nombre;
-            chip.dataset.id = s.id;
-            chip.onclick = () => toggleChip(chip, s.id);
+            chip.dataset.id = idNum;
+            chip.onclick = () => toggleChip(chip, idNum);
             contenedor.appendChild(chip);
         });
+        poblarFiltroSintomas(lista);
+        renderPanelIntensidades();
+    }
+
+    function renderPanelIntensidades() {
+        const panel = document.getElementById('intensidades-container');
+        if (!panel) return;
+
+        if (sintomasSeleccionados.size === 0) {
+            panel.classList.remove('visible');
+            panel.innerHTML = '';
+            return;
+        }
+
+        panel.classList.add('visible');
+        panel.innerHTML = '<p class="intensidades-titulo">Intensidad por síntoma seleccionado</p>';
+
+        const niveles = [
+            { valor: 1, texto: 'Leve' },
+            { valor: 3, texto: 'Moderada' },
+            { valor: 5, texto: 'Intensa' }
+        ];
+
+        sintomasSeleccionados.forEach((intensidadActual, idNum) => {
+            const item = catalogoSintomas.find(c => Number(c.id) === idNum);
+            const nombre = item ? item.nombre : `Síntoma #${idNum}`;
+
+            const fila = document.createElement('div');
+            fila.className = 'intensidad-fila';
+
+            const label = document.createElement('span');
+            label.className = 'intensidad-nombre';
+            label.textContent = nombre;
+
+            const grupo = document.createElement('div');
+            grupo.className = 'intensidad-opciones';
+
+            niveles.forEach(n => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'intensidad-btn' + (intensidadActual === n.valor ? ' activo' : '');
+                btn.textContent = n.texto;
+                btn.onclick = () => {
+                    sintomasSeleccionados.set(idNum, n.valor);
+                    renderPanelIntensidades();
+                };
+                grupo.appendChild(btn);
+            });
+
+            fila.appendChild(label);
+            fila.appendChild(grupo);
+            panel.appendChild(fila);
+        });
+    }
+
+    function renderInsights(data) {
+        if (!data) return;
+
+        actualizarRachaUI(data.racha);
+
+        if (data.asistenteIA) {
+            document.getElementById('ia-texto').textContent = data.asistenteIA.mensaje || '';
+            if (data.asistenteIA.aviso) {
+                document.getElementById('ia-aviso').textContent = data.asistenteIA.aviso;
+            }
+        }
+
+        const contextoEl = document.getElementById('tips-contexto');
+        const progresoEl = document.getElementById('tips-progreso');
+        const listaEl = document.getElementById('lista-microhabitos');
+
+        const habitos = data.microhabitos || [];
+        const completados = habitos.filter(h => h.completado).length;
+        progresoEl.textContent = `${completados}/${habitos.length} hoy`;
+        contextoEl.textContent = data.sintomaPredominante
+            ? `Adaptados a tu síntoma más registrado: ${data.sintomaPredominante}`
+            : 'Sugerencias de bienestar diario para tu autocuidado';
+
+        listaEl.innerHTML = '';
+        habitos.forEach(h => {
+            const item = document.createElement('div');
+            item.className = 'tip-item' + (h.completado ? ' completado' : '');
+
+            const img = document.createElement('img');
+            img.src = h.imagen;
+            img.alt = h.titulo;
+            img.className = 'tip-thumb';
+            img.loading = 'lazy';
+
+            const body = document.createElement('div');
+            body.className = 'tip-body';
+            const title = document.createElement('strong');
+            title.textContent = h.titulo;
+            const desc = document.createElement('p');
+            desc.textContent = h.descripcion;
+            body.appendChild(title);
+            body.appendChild(desc);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tip-check-btn' + (h.completado ? ' completado' : '');
+            btn.textContent = h.completado ? '✓ Hecho' : 'Marcar';
+            btn.setAttribute('aria-pressed', String(Boolean(h.completado)));
+            btn.onclick = () => toggleMicrohabito(h.clave, !h.completado, btn);
+
+            item.appendChild(img);
+            item.appendChild(body);
+            item.appendChild(btn);
+            listaEl.appendChild(item);
+        });
+    }
+
+    async function toggleMicrohabito(clave, nuevoEstado, btn) {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${API_URL}/api/microhabitos/toggle`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ clave, completado: nuevoEstado })
+            });
+            if (res.status === 401) {
+                NeuroPausaSession.redirigirALogin();
+                return;
+            }
+            if (res.ok) {
+                mostrarToast(nuevoEstado ? '¡Micro-hábito completado hoy!' : 'Micro-hábito desmarcado');
+                await cargarInsightsDiario();
+            } else {
+                const err = await res.json();
+                mostrarToast(err.error || 'No se pudo actualizar el micro-hábito', true);
+            }
+        } catch (error) {
+            console.error(error);
+            mostrarToast('Error de conexión al guardar micro-hábito', true);
+        } finally {
+            btn.disabled = false;
+        }
     }
 
     function renderRegistrosRecientes(registros) {
@@ -168,7 +397,10 @@
         contenedor.innerHTML = '';
 
         if (!registros || registros.length === 0) {
-            contenedor.innerHTML = '<p class="sin-registros">Aún no tienes registros. ¡Empieza hoy!</p>';
+            const hayFiltro = document.getElementById('filtro-fecha').value || document.getElementById('filtro-sintoma').value;
+            contenedor.innerHTML = hayFiltro
+                ? '<p class="sin-registros">No se encontraron registros para el filtro aplicado.</p>'
+                : '<p class="sin-registros">Aún no tienes registros. ¡Empieza hoy!</p>';
             return;
         }
 
@@ -176,9 +408,6 @@
             const tieneNota = Boolean(r.nota && r.nota.trim().length > 0);
             const div = document.createElement('div');
             div.className = 'registro-item';
-            div.setAttribute('role', 'button');
-            div.setAttribute('tabindex', '0');
-            div.setAttribute('aria-expanded', 'false');
 
             const header = document.createElement('div');
             header.className = 'registro-header';
@@ -189,75 +418,194 @@
             titulo.textContent = `${r.energia} · ${r.sintomas}`;
             info.appendChild(titulo);
 
+            if (r.horasSueno !== null && r.horasSueno !== undefined) {
+                const suenoEl = document.createElement('div');
+                suenoEl.className = 'registro-sueno-meta';
+                const despTxt = r.despertaresNocturnos !== null && r.despertaresNocturnos !== undefined
+                    ? ` · ${r.despertaresNocturnos} ${r.despertaresNocturnos === 1 ? 'despertar' : 'despertares'}`
+                    : '';
+                suenoEl.textContent = `Sueño: ${r.horasSueno} h${despTxt}`;
+                info.appendChild(suenoEl);
+            }
+
             const meta = document.createElement('div');
             meta.className = 'registro-meta';
             const fechaSpan = document.createElement('span');
             fechaSpan.className = 'registro-fecha';
             fechaSpan.textContent = r.fecha;
-            const badge = document.createElement('span');
-            badge.className = tieneNota ? 'registro-nota-badge tiene-nota' : 'registro-nota-badge';
-            badge.textContent = tieneNota ? 'Ver nota ▾' : 'Sin nota';
             meta.appendChild(fechaSpan);
-            meta.appendChild(badge);
 
             header.appendChild(info);
             header.appendChild(meta);
+
+            const acciones = document.createElement('div');
+            acciones.className = 'registro-acciones';
+
+            const btnNota = document.createElement('button');
+            btnNota.type = 'button';
+            btnNota.className = 'btn-registro-accion';
+            btnNota.textContent = tieneNota ? 'Ver nota ▾' : 'Sin nota';
+            btnNota.disabled = !tieneNota;
+            btnNota.setAttribute('aria-expanded', 'false');
 
             const notaBox = document.createElement('div');
             notaBox.className = 'registro-nota-detalle';
             notaBox.textContent = tieneNota ? r.nota : 'No dejaste notas en este registro.';
 
-            const toggleNota = () => {
+            btnNota.addEventListener('click', (e) => {
+                e.stopPropagation();
                 const abierto = div.classList.toggle('abierto');
-                div.setAttribute('aria-expanded', String(abierto));
-                if (tieneNota) {
-                    badge.textContent = abierto ? 'Ocultar nota ▴' : 'Ver nota ▾';
-                }
-            };
-
-            div.addEventListener('click', toggleNota);
-            div.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    toggleNota();
-                }
+                btnNota.setAttribute('aria-expanded', String(abierto));
+                btnNota.textContent = abierto ? 'Ocultar nota ▴' : 'Ver nota ▾';
             });
 
+            const btnEditar = document.createElement('button');
+            btnEditar.type = 'button';
+            btnEditar.className = 'btn-registro-accion';
+            btnEditar.textContent = 'Editar';
+            btnEditar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                iniciarEdicionRegistro(r);
+            });
+
+            const btnEliminar = document.createElement('button');
+            btnEliminar.type = 'button';
+            btnEliminar.className = 'btn-registro-accion eliminar';
+            btnEliminar.textContent = 'Eliminar';
+            btnEliminar.addEventListener('click', (e) => {
+                e.stopPropagation();
+                eliminarRegistroDiario(r.idDiario);
+            });
+
+            acciones.appendChild(btnNota);
+            acciones.appendChild(btnEditar);
+            acciones.appendChild(btnEliminar);
+
             div.appendChild(header);
+            div.appendChild(acciones);
             div.appendChild(notaBox);
             contenedor.appendChild(div);
         });
     }
 
-    async function init() {
-        // Pintar catálogo cacheado al instante si existe para cero parpadeo
+    function iniciarEdicionRegistro(registro) {
+        registroEnEdicionId = registro.idDiario;
+
+        // Energía
+        energiaSeleccionada = registro.energia;
+        document.querySelectorAll('.energia-btn').forEach(b => {
+            b.classList.toggle('seleccionado', b.dataset.valor === registro.energia);
+        });
+
+        // Sueño
+        document.getElementById('horas-sueno-input').value =
+            registro.horasSueno !== null && registro.horasSueno !== undefined ? registro.horasSueno : '';
+        document.getElementById('despertares-input').value =
+            registro.despertaresNocturnos !== null && registro.despertaresNocturnos !== undefined ? registro.despertaresNocturnos : '';
+
+        // Síntomas e intensidades
+        sintomasSeleccionados.clear();
+        (registro.sintomasDetalle || []).forEach(det => {
+            if (det.idCatSintoma !== null && det.idCatSintoma !== undefined) {
+                const nivel = Number(det.intensidad || 3);
+                const normalizado = nivel <= 2 ? 1 : (nivel >= 4 ? 5 : 3);
+                sintomasSeleccionados.set(Number(det.idCatSintoma), normalizado);
+            }
+        });
+        renderChipsSintomas(catalogoSintomas);
+
+        // Notas
+        comentariosInput.value = registro.nota || '';
+        actualizarContadorNotas();
+
+        // Banner y botón
+        document.getElementById('edicion-banner-texto').textContent = `Editando registro del ${registro.fecha}`;
+        document.getElementById('edicion-banner').classList.add('activo');
+        document.getElementById('btn-guardar-diario').textContent = 'Guardar cambios';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelarEdicion() {
+        registroEnEdicionId = null;
+        document.getElementById('edicion-banner').classList.remove('activo');
+        document.getElementById('btn-guardar-diario').textContent = 'Guardar registro';
+        limpiarFormularioDiario();
+    }
+
+    function limpiarFormularioDiario() {
+        document.querySelectorAll('.energia-btn').forEach(b => b.classList.remove('seleccionado'));
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('seleccionado'));
+        energiaSeleccionada = null;
+        sintomasSeleccionados.clear();
+        renderPanelIntensidades();
+        document.getElementById('horas-sueno-input').value = '';
+        document.getElementById('despertares-input').value = '';
+        comentariosInput.value = '';
+        actualizarContadorNotas();
+    }
+
+    async function eliminarRegistroDiario(idDiario) {
+        if (!confirm('¿Seguro que deseas eliminar este registro de tu diario?')) return;
+
         try {
-            const cached = sessionStorage.getItem('np_catalogo_sintomas');
-            if (cached) {
-                catalogoSintomas = JSON.parse(cached);
-                renderChipsSintomas(catalogoSintomas);
+            const res = await fetch(`${API_URL}/api/diario/${idDiario}`, {
+                method: 'DELETE',
+                credentials: 'include'
+            });
+            if (res.status === 401) {
+                NeuroPausaSession.redirigirALogin();
+                return;
+            }
+            const data = await res.json();
+            if (res.ok) {
+                try { sessionStorage.removeItem('np_salud_indicadores'); } catch (_) {}
+                if (registroEnEdicionId === idDiario) cancelarEdicion();
+                actualizarRachaUI(data.racha);
+                mostrarToast('Registro eliminado correctamente');
+                await Promise.all([cargarRegistrosRecientes(), cargarInsightsDiario()]);
+            } else {
+                mostrarToast(data.error || 'No se pudo eliminar el registro', true);
+            }
+        } catch (error) {
+            console.error(error);
+            mostrarToast('No se pudo conectar con el servidor', true);
+        }
+    }
+
+    async function init() {
+        // Pintar catálogo cacheado al instante solo si la sesión está marcada en esta pestaña
+        try {
+            if (NeuroPausaSession.tieneSesionMarcada()) {
+                const cached = sessionStorage.getItem('np_catalogo_sintomas');
+                if (cached) {
+                    catalogoSintomas = JSON.parse(cached);
+                    renderChipsSintomas(catalogoSintomas);
+                }
             }
         } catch (_) {}
 
         try {
-            const [resUsuario, resEstado, resCatalogo, resRecientes] = await Promise.all([
+            const [resUsuario, resEstado, resCatalogo, resRecientes, resInsights] = await Promise.all([
                 fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' }),
                 fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' }),
                 fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' }),
-                fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' })
+                fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/diario-insights`, { credentials: 'include' })
             ]);
 
-            if (!resUsuario.ok) {
-                window.location.href = "../../../auth/presentation/pages/login.html";
+            if (!NeuroPausaSession.manejarRespuestaAuth(resUsuario)) {
                 return;
             }
 
-            const estado = await resEstado.json();
+            if (resEstado.ok) {
+                const estado = await resEstado.json();
 
-            if (!estado.tienePerfil) {
-                document.getElementById('form-diario').style.display = 'none';
-                document.getElementById('gate-perfil').style.display = 'block';
-                return;
+                if (!estado.tienePerfil) {
+                    document.getElementById('form-diario').style.display = 'none';
+                    document.getElementById('gate-perfil').style.display = 'block';
+                    return;
+                }
             }
 
             if (resCatalogo.ok) {
@@ -270,9 +618,14 @@
                 const registros = await resRecientes.json();
                 renderRegistrosRecientes(registros);
             }
+
+            if (resInsights.ok) {
+                const insights = await resInsights.json();
+                renderInsights(insights);
+            }
         } catch (error) {
             console.error(error);
-            window.location.href = "../../../auth/presentation/pages/login.html";
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
@@ -298,7 +651,7 @@
             if (respuesta.ok) {
                 document.getElementById('gate-perfil').style.display = 'none';
                 document.getElementById('form-diario').style.display = 'block';
-                await Promise.all([cargarFormularioDiario(), cargarRegistrosRecientes()]);
+                await Promise.all([cargarFormularioDiario(), cargarRegistrosRecientes(), cargarInsightsDiario()]);
             } else {
                 errorMsg.textContent = data.error || "Error al guardar";
                 errorMsg.style.display = 'block';
@@ -324,16 +677,21 @@
     }
 
     function toggleChip(chip, id) {
-        if (sintomasSeleccionados.has(id)) {
-            sintomasSeleccionados.delete(id);
+        const idNum = Number(id);
+        if (sintomasSeleccionados.has(idNum)) {
+            sintomasSeleccionados.delete(idNum);
             chip.classList.remove('seleccionado');
         } else {
-            sintomasSeleccionados.add(id);
+            sintomasSeleccionados.set(idNum, 3); // Moderada por defecto
             chip.classList.add('seleccionado');
         }
+        renderPanelIntensidades();
     }
 
     async function guardarDiario() {
+        // RF-22: Evitar envíos duplicados por doble clic rápido
+        if (guardandoDiario) return;
+
         const errorMsg = document.getElementById('diario-error');
         const exitoMsg = document.getElementById('diario-exito');
         errorMsg.style.display = 'none';
@@ -345,45 +703,103 @@
             return;
         }
 
-        const comentarios = document.getElementById('comentarios-input').value;
-        const sintomas = Array.from(sintomasSeleccionados).map(id => ({ idCatSintoma: parseInt(id), intensidad: 3 }));
+        const comentarios = comentariosInput.value.trim();
+        if (comentarios.length > 500) {
+            errorMsg.textContent = "Las notas no pueden superar los 500 caracteres";
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        const horasRaw = document.getElementById('horas-sueno-input').value;
+        const despRaw = document.getElementById('despertares-input').value;
+        const horasSueno = horasRaw !== '' ? parseFloat(horasRaw) : null;
+        const despertaresNocturnos = despRaw !== '' ? parseInt(despRaw, 10) : null;
+
+        const sintomas = Array.from(sintomasSeleccionados.entries()).map(([id, intensidad]) => ({
+            idCatSintoma: parseInt(id, 10),
+            intensidad
+        }));
+
+        const btnGuardar = document.getElementById('btn-guardar-diario');
+        const esEdicion = registroEnEdicionId !== null;
+        const url = esEdicion ? `${API_URL}/api/diario/${registroEnEdicionId}` : `${API_URL}/api/registrar-diario`;
+        const method = esEdicion ? 'PUT' : 'POST';
+
+        guardandoDiario = true;
+        btnGuardar.disabled = true;
+        btnGuardar.setAttribute('aria-busy', 'true');
+        btnGuardar.innerHTML = `<span class="np-spinner" aria-hidden="true"></span>${esEdicion ? 'Actualizando...' : 'Guardando...'}`;
 
         try {
-            const respuesta = await fetch(`${API_URL}/api/registrar-diario`, {
-                method: 'POST',
+            const respuesta = await fetch(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ energia: energiaSeleccionada, comentarios, sintomas })
+                body: JSON.stringify({
+                    energia: energiaSeleccionada,
+                    horasSueno,
+                    despertaresNocturnos,
+                    comentarios,
+                    sintomas
+                })
             });
+
+            if (respuesta.status === 401) {
+                NeuroPausaSession.redirigirALogin();
+                return;
+            }
 
             const data = await respuesta.json();
 
             if (respuesta.ok) {
                 try { sessionStorage.removeItem('np_salud_indicadores'); } catch (_) {}
-                exitoMsg.textContent = "¡Registro guardado! Gracias por compartir cómo te sientes.";
+                actualizarRachaUI(data.racha);
+
+                const msg = esEdicion
+                    ? '¡Registro actualizado correctamente!'
+                    : '¡Registro guardado! Gracias por compartir cómo te sientes.';
+                exitoMsg.textContent = msg;
                 exitoMsg.style.display = 'block';
+                mostrarToast(msg);
 
-                // Reset del formulario
-                document.querySelectorAll('.energia-btn').forEach(b => b.classList.remove('seleccionado'));
-                document.querySelectorAll('.chip').forEach(c => c.classList.remove('seleccionado'));
-                energiaSeleccionada = null;
-                sintomasSeleccionados.clear();
-                document.getElementById('comentarios-input').value = '';
+                if (esEdicion) {
+                    cancelarEdicion();
+                } else {
+                    limpiarFormularioDiario();
+                }
 
-                await cargarRegistrosRecientes();
+                await Promise.all([cargarRegistrosRecientes(), cargarInsightsDiario()]);
             } else {
                 errorMsg.textContent = data.error || "Error al guardar el registro";
                 errorMsg.style.display = 'block';
+                mostrarToast(data.error || "Error al guardar el registro", true);
             }
         } catch (error) {
             errorMsg.textContent = "No se pudo conectar con el servidor.";
             errorMsg.style.display = 'block';
+            mostrarToast("No se pudo conectar con el servidor.", true);
+        } finally {
+            guardandoDiario = false;
+            btnGuardar.disabled = false;
+            btnGuardar.removeAttribute('aria-busy');
+            btnGuardar.textContent = registroEnEdicionId !== null ? 'Guardar cambios' : 'Guardar registro';
         }
     }
 
     async function cargarRegistrosRecientes() {
         try {
-            const respuesta = await fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' });
+            const params = new URLSearchParams();
+            const fecha = document.getElementById('filtro-fecha').value;
+            const sintomaId = document.getElementById('filtro-sintoma').value;
+            if (fecha) params.set('fecha', fecha);
+            if (sintomaId) params.set('sintomaId', sintomaId);
+
+            const query = params.toString() ? `?${params.toString()}` : '';
+            const respuesta = await fetch(`${API_URL}/api/diario-reciente${query}`, { credentials: 'include' });
+            if (respuesta.status === 401) {
+                NeuroPausaSession.redirigirALogin();
+                return;
+            }
             const registros = await respuesta.json();
             renderRegistrosRecientes(registros);
         } catch (error) {
@@ -391,9 +807,28 @@
         }
     }
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "../../../auth/presentation/pages/login.html";
+    async function cargarInsightsDiario() {
+        try {
+            const respuesta = await fetch(`${API_URL}/api/diario-insights`, { credentials: 'include' });
+            if (!respuesta.ok) return;
+            const data = await respuesta.json();
+            renderInsights(data);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    function limpiarFiltrosHistorial() {
+        document.getElementById('filtro-fecha').value = '';
+        document.getElementById('filtro-sintoma').value = '';
+        cargarRegistrosRecientes();
+    }
+
+    document.getElementById('filtro-fecha').addEventListener('change', cargarRegistrosRecientes);
+    document.getElementById('filtro-sintoma').addEventListener('change', cargarRegistrosRecientes);
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        NeuroPausaSession.cerrarSesion();
     });
 
     (function setupMobileSidebar() {

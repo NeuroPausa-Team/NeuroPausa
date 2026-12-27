@@ -60,10 +60,11 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
     """
 
     # Crear el objeto de correo para Brevo
+    sender_email = (os.getenv("BREVO_SENDER_EMAIL") or "neuropausa2@gmail.com").strip()
     correo = sib_api_v3_sdk.SendSmtpEmail(
         sender={
             "name": "NeuroPausa",
-            "email": "neuropausa2@gmail.com"
+            "email": sender_email
         },
         to=[
             {

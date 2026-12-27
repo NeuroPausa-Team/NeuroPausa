@@ -5,12 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Salud - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylessalud.css">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/salud.domain.js?v=1"></script>
+    <script src="../../application/scripts/session.js?v=1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 </head>
 <body>
+<a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
 <div class="app-container">
 
-    <div class="menu-toggle" id="menuToggle">☰</div>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú de navegación" aria-expanded="false">☰</button>
 
     <aside class="sidebar" id="sidebar">
         <div class="logo-sidebar">NeuroPausa</div>
@@ -24,27 +30,60 @@
         <button id="btn-logout" class="btn-logout">Cerrar sesión</button>
     </aside>
 
-    <main class="contenido">
-        <p class="paso-label">Tus indicadores</p>
-        <h1>Salud de esta semana</h1>
+    <main class="contenido" id="contenido-principal">
+        <div class="salud-header">
+            <div>
+                <p class="paso-label">Tus indicadores</p>
+                <h1 id="titulo-salud">Salud de esta semana</h1>
+            </div>
+            <div class="salud-controles">
+                <div class="rango-selector" role="group" aria-label="Rango de tiempo">
+                    <button type="button" class="rango-btn active" data-rango="7d">Últimos 7 días</button>
+                    <button type="button" class="rango-btn" data-rango="30d">Últimos 30 días</button>
+                    <button type="button" class="rango-btn" data-rango="90d">Últimos 3 meses</button>
+                </div>
+                <button type="button" id="btn-exportar-pdf" class="btn-exportar-pdf">
+                    Exportar PDF
+                </button>
+            </div>
+        </div>
+
+        <div id="alerta-orientativa" class="alerta-orientativa" style="display:none;" role="status" aria-live="polite">
+            <div class="alerta-orientativa-body">
+                <div class="alerta-orientativa-top">
+                    <span class="alerta-orientativa-pill">Orientación preventiva</span>
+                    <button type="button" id="btn-cerrar-alerta" class="alerta-cerrar" aria-label="Ocultar aviso">×</button>
+                </div>
+                <strong id="alerta-titulo">Seguimiento orientativo de tus síntomas</strong>
+                <p id="alerta-mensaje"></p>
+                <div id="alerta-chips" class="alerta-chips"></div>
+                <a href="especialistas.html" id="alerta-cta" class="alerta-cta-link">Agendar con una especialista →</a>
+            </div>
+        </div>
 
         <div class="tarjetas-resumen">
             <div class="tarjeta">
                 <p class="tarjeta-label">Días registrados</p>
                 <p class="tarjeta-valor" id="dias-registrados">-- / 7</p>
+                <p class="tarjeta-subdetalle" id="dias-subdetalle">En el periodo seleccionado</p>
             </div>
             <div class="tarjeta">
                 <p class="tarjeta-label">Calidad de sueño</p>
                 <p class="tarjeta-valor" id="calidad-sueno">--</p>
+                <p class="tarjeta-subdetalle" id="sueno-subdetalle">Basado en tus registros reales</p>
             </div>
             <div class="tarjeta">
                 <p class="tarjeta-label">Nivel de energía</p>
                 <p class="tarjeta-valor" id="nivel-energia">--</p>
+                <p class="tarjeta-subdetalle" id="energia-subdetalle">Promedio del periodo</p>
             </div>
         </div>
 
         <div class="card">
-            <label class="label-seccion">Bienestar general — últimos 7 días</label>
+            <div class="card-header-flex">
+                <label class="label-seccion" id="titulo-grafico" style="margin:0;">Bienestar general — últimos 7 días</label>
+                <span class="grafico-leyenda">Pasa el cursor sobre una barra para ver el detalle</span>
+            </div>
             <div class="grafico-barras" id="grafico-bienestar">
                 <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:40%;"></div><span class="barra-label">·</span></div>
                 <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:65%;"></div><span class="barra-label">·</span></div>
@@ -57,7 +96,7 @@
         </div>
 
         <div class="card">
-            <label class="label-seccion">Síntomas registrados esta semana</label>
+            <label class="label-seccion" id="titulo-sintomas">Síntomas registrados esta semana</label>
             <div id="lista-sintomas-salud">
                 <div class="skeleton-line"></div>
                 <div class="skeleton-line" style="width:78%;"></div>
@@ -69,35 +108,173 @@
 </div>
 
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
-    const CACHE_KEY_SALUD = 'np_salud_indicadores';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+            ? 'http://127.0.0.1:5000'
+            : 'https://neuropausa-backend-v2.onrender.com');
+
+    const RANGO_TEXTOS = {
+        '7d': {
+            titulo: 'Salud de esta semana',
+            grafico: 'Bienestar general — últimos 7 días',
+            sintomas: 'Síntomas registrados esta semana',
+            sinRegistros: 'Aún no hay registros de síntomas en los últimos 7 días.'
+        },
+        '30d': {
+            titulo: 'Salud de los últimos 30 días',
+            grafico: 'Bienestar general — últimos 30 días',
+            sintomas: 'Síntomas registrados en los últimos 30 días',
+            sinRegistros: 'Aún no hay registros de síntomas en los últimos 30 días.'
+        },
+        '90d': {
+            titulo: 'Salud de los últimos 3 meses',
+            grafico: 'Bienestar general — últimos 3 meses',
+            sintomas: 'Síntomas registrados en los últimos 3 meses',
+            sinRegistros: 'Aún no hay registros de síntomas en los últimos 3 meses.'
+        }
+    };
+
+    let rangoActual = '7d';
+    let alertaOcultada = false;
+
+    function getCacheKey(rango) {
+        return `np_salud_indicadores_${rango}`;
+    }
+
+    function actualizarTitulosPorRango(rango) {
+        const cfg = RANGO_TEXTOS[rango] || RANGO_TEXTOS['7d'];
+        document.getElementById('titulo-salud').textContent = cfg.titulo;
+        document.getElementById('titulo-grafico').textContent = cfg.grafico;
+        document.getElementById('titulo-sintomas').textContent = cfg.sintomas;
+
+        document.querySelectorAll('.rango-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.rango === rango);
+        });
+    }
+
+    function renderAlertaOrientativa(alerta) {
+        const box = document.getElementById('alerta-orientativa');
+        if (!box) return;
+
+        if (!alerta || !alerta.activa || alertaOcultada) {
+            box.style.display = 'none';
+            return;
+        }
+
+        document.getElementById('alerta-titulo').textContent = alerta.titulo || 'Seguimiento orientativo de tus síntomas';
+        document.getElementById('alerta-mensaje').textContent = alerta.mensaje || '';
+        const cta = document.getElementById('alerta-cta');
+        cta.textContent = `${alerta.ctaTexto || 'Agendar con una especialista'} →`;
+        cta.href = alerta.ctaUrl || 'especialistas.html';
+
+        const chips = document.getElementById('alerta-chips');
+        chips.innerHTML = '';
+        (alerta.sintomasDetectados || []).forEach(s => {
+            const chip = document.createElement('span');
+            chip.className = 'alerta-chip';
+            chip.textContent = `${s.nombre} · ${s.diasConsecutivos} días seguidos`;
+            chips.appendChild(chip);
+        });
+
+        box.style.display = 'block';
+    }
 
     function renderIndicadores(data) {
-        document.getElementById('dias-registrados').textContent = `${data.diasRegistrados} / 7`;
-        document.getElementById('calidad-sueno').textContent = data.calidadSueno;
-        document.getElementById('nivel-energia').textContent = data.energia;
+        const rango = data.rango || rangoActual;
+        const totalDias = Number(data.totalDiasRango || 7);
+        const diasReg = Number(data.diasRegistrados || 0);
+        const cfg = RANGO_TEXTOS[rango] || RANGO_TEXTOS['7d'];
 
-        // Gráfico de barras usando DocumentFragment (1 solo reflow del DOM)
+        actualizarTitulosPorRango(rango);
+
+        // RF-31 y RF-32: KPIs
+        document.getElementById('dias-registrados').textContent = `${diasReg} / ${totalDias}`;
+        const pctDias = totalDias > 0 ? Math.round((diasReg / totalDias) * 100) : 0;
+        document.getElementById('dias-subdetalle').textContent = diasReg > 0
+            ? `${pctDias}% de días completados`
+            : 'Registra hoy en tu Diario';
+
+        document.getElementById('calidad-sueno').textContent = data.calidadSueno || 'Sin datos';
+        document.getElementById('nivel-energia').textContent = data.energia || 'Sin datos';
+
+        const prom = Number(data.promedioBienestar || 0);
+        document.getElementById('energia-subdetalle').textContent = prom > 0
+            ? `Promedio de bienestar: ${prom} / 5`
+            : 'Sin registros en este periodo';
+
+        // RF-37: Alerta orientativa
+        renderAlertaOrientativa(data.alertaOrientativa);
+
+        // RF-33: Gráfico de barras con tooltip interactivo
         const contenedorGrafico = document.getElementById('grafico-bienestar');
         const fragGrafico = document.createDocumentFragment();
         const maxValor = 5;
 
-        (data.bienestarSemana || []).forEach(dia => {
-            const alturaPorcentaje = (dia.valor / maxValor) * 100;
+        (data.bienestarSemana || []).forEach(item => {
+            const valor = Number(item.valor || 0);
+            const alturaPorcentaje = valor > 0 ? Math.max((valor / maxValor) * 100, 10) : 6;
+            const nivel = item.nivel || (valor > 0 ? 'Registrado' : 'Sin registro');
+            const claseNivel = valor === 0
+                ? 'barra-visual--vacia'
+                : (valor < 2.2 ? 'barra-visual--baja' : (valor < 3.8 ? 'barra-visual--media' : 'barra-visual--alta'));
+
             const barra = document.createElement('div');
             barra.className = 'barra-dia';
-            barra.innerHTML = `
-                <div class="barra-visual" style="height:${Math.max(alturaPorcentaje, 4)}%;"></div>
-                <span class="barra-label">${dia.dia}</span>
-            `;
+            barra.tabIndex = 0;
+
+            const tooltip = document.createElement('div');
+            tooltip.className = 'barra-tooltip';
+            tooltip.setAttribute('role', 'tooltip');
+
+            const ttFecha = document.createElement('strong');
+            ttFecha.textContent = item.fechaCorta ? `${item.dia} · ${item.fechaCorta}` : item.dia;
+            tooltip.appendChild(ttFecha);
+
+            const ttNivel = document.createElement('span');
+            ttNivel.textContent = valor > 0 ? `Energía: ${nivel} (${valor}/5)` : 'Sin registro en esta fecha';
+            tooltip.appendChild(ttNivel);
+
+            if (item.registros && item.registros > 0) {
+                const ttReg = document.createElement('span');
+                ttReg.className = 'tooltip-meta';
+                ttReg.textContent = rango === '7d'
+                    ? (item.registros === 1 ? '1 registro' : `${item.registros} registros`)
+                    : (item.registros === 1 ? '1 día registrado' : `${item.registros} días registrados`);
+                tooltip.appendChild(ttReg);
+            }
+
+            if (item.sintomas) {
+                const ttSint = document.createElement('span');
+                ttSint.className = 'tooltip-sintomas';
+                ttSint.textContent = `Síntomas: ${item.sintomas}`;
+                tooltip.appendChild(ttSint);
+            }
+
+            const barVisual = document.createElement('div');
+            barVisual.className = `barra-visual ${claseNivel}`;
+            barVisual.style.height = `${alturaPorcentaje}%`;
+
+            const label = document.createElement('span');
+            label.className = 'barra-label';
+            label.textContent = item.dia;
+
+            barra.appendChild(tooltip);
+            barra.appendChild(barVisual);
+            barra.appendChild(label);
             fragGrafico.appendChild(barra);
         });
         contenedorGrafico.replaceChildren(fragGrafico);
 
-        // Lista de síntomas usando DocumentFragment
+        // RF-34: Lista de síntomas ordenados de mayor a menor frecuencia
         const contenedorSintomas = document.getElementById('lista-sintomas-salud');
         if (!data.sintomas || data.sintomas.length === 0) {
-            contenedorSintomas.innerHTML = '<p class="sin-registros">Aún no hay suficientes registros esta semana.</p>';
+            contenedorSintomas.innerHTML = `
+                <div class="sin-registros-box">
+                    <p class="sin-registros">${cfg.sinRegistros}</p>
+                    <a href="diario.html" class="btn-ir-diario">Registrar en el Diario →</a>
+                </div>
+            `;
             return;
         }
 
@@ -105,51 +282,301 @@
         data.sintomas.forEach(s => {
             const div = document.createElement('div');
             div.className = 'sintoma-fila';
-            div.innerHTML = `
-                <div class="sintoma-encabezado">
-                    <span>${s.nombre}</span>
-                    <span>${s.porcentaje}%</span>
-                </div>
-                <div class="barra-progreso">
-                    <div class="barra-progreso-relleno" style="width:${s.porcentaje}%;"></div>
-                </div>
-            `;
+
+            const enc = document.createElement('div');
+            enc.className = 'sintoma-encabezado';
+
+            const nombreSpan = document.createElement('span');
+            nombreSpan.className = 'sintoma-nombre';
+            nombreSpan.textContent = s.nombre;
+
+            const detalleSpan = document.createElement('span');
+            detalleSpan.className = 'sintoma-porcentaje';
+            const partes = [`${s.porcentaje}%`];
+            if (s.cantidad) {
+                partes.push(s.cantidad === 1 ? '1 vez' : `${s.cantidad} veces`);
+            }
+            if (s.intensidadPromedio) {
+                partes.push(`Int. ${s.intensidadPromedio}/5`);
+            }
+            detalleSpan.textContent = partes.join(' · ');
+
+            enc.appendChild(nombreSpan);
+            enc.appendChild(detalleSpan);
+
+            const barraBg = document.createElement('div');
+            barraBg.className = 'barra-progreso';
+            const barraFill = document.createElement('div');
+            barraFill.className = 'barra-progreso-relleno';
+            barraFill.style.width = `${Math.min(100, Math.max(0, Number(s.porcentaje || 0)))}%`;
+            barraBg.appendChild(barraFill);
+
+            div.appendChild(enc);
+            div.appendChild(barraBg);
             fragSintomas.appendChild(div);
         });
         contenedorSintomas.replaceChildren(fragSintomas);
     }
 
-    // Patrón Stale-While-Revalidate: pinta en 0 ms desde caché local y actualiza en segundo plano
-    async function init() {
+    async function cargarIndicadores(rango = '7d') {
+        rangoActual = rango;
+        actualizarTitulosPorRango(rango);
+
         try {
-            const cached = sessionStorage.getItem(CACHE_KEY_SALUD);
-            if (cached) {
-                renderIndicadores(JSON.parse(cached));
+            if (NeuroPausaSession.tieneSesionMarcada()) {
+                const cached = sessionStorage.getItem(getCacheKey(rango));
+                if (cached) {
+                    renderIndicadores(JSON.parse(cached));
+                }
             }
         } catch (_) {}
 
         try {
-            // Una sola petición (evita waterfall secuencial con /api/usuario-actual)
-            const respuesta = await fetch(`${API_URL}/api/indicadores-salud`, { credentials: 'include' });
-            if (respuesta.status === 401) {
-                sessionStorage.removeItem(CACHE_KEY_SALUD);
-                window.location.href = "../../../auth/presentation/pages/login.html";
+            const respuesta = await fetch(`${API_URL}/api/indicadores-salud?rango=${encodeURIComponent(rango)}`, {
+                credentials: 'include'
+            });
+            if (!NeuroPausaSession.manejarRespuestaAuth(respuesta)) {
                 return;
             }
-            if (!respuesta.ok) throw new Error('Error al cargar indicadores de salud');
 
             const data = await respuesta.json();
-            try { sessionStorage.setItem(CACHE_KEY_SALUD, JSON.stringify(data)); } catch (_) {}
+            try { sessionStorage.setItem(getCacheKey(rango), JSON.stringify(data)); } catch (_) {}
             renderIndicadores(data);
         } catch (error) {
             console.error(error);
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        sessionStorage.removeItem(CACHE_KEY_SALUD);
-        await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "../../../auth/presentation/pages/login.html";
+    // RF-36: Exportar resumen de Salud y Diario en PDF
+    async function exportarPDF() {
+        const btn = document.getElementById('btn-exportar-pdf');
+        const textoOriginal = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Generando PDF...';
+
+        try {
+            const res = await fetch(`${API_URL}/api/resumen-salud-pdf?rango=${encodeURIComponent(rangoActual)}`, {
+                credentials: 'include'
+            });
+            if (!NeuroPausaSession.manejarRespuestaAuth(res)) {
+                return;
+            }
+            const payload = await res.json();
+
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                // Fallback seguro de impresión si jsPDF no cargó desde CDN
+                window.print();
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+            const pageW = doc.internal.pageSize.getWidth();
+            const pageH = doc.internal.pageSize.getHeight();
+            const margin = 44;
+            const contentW = pageW - margin * 2;
+            let y = 0;
+
+            const ensureSpace = (needed = 40) => {
+                if (y + needed > pageH - 54) {
+                    doc.addPage();
+                    y = 48;
+                }
+            };
+
+            // Encabezado NeuroPausa
+            doc.setFillColor(31, 51, 38);
+            doc.rect(0, 0, pageW, 82, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(20);
+            doc.text('NeuroPausa', margin, 36);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(11);
+            doc.text('Resumen de Salud y Diario para Consulta Médica', margin, 56);
+            doc.setFontSize(10);
+            doc.text(`Emitido: ${payload.generadoEn || ''}`, pageW - margin, 56, { align: 'right' });
+
+            y = 108;
+
+            // Datos de la paciente
+            const ind = payload.indicadores || {};
+            doc.setTextColor(44, 62, 80);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12);
+            doc.text(`Paciente: ${payload.paciente || 'Usuaria'}`, margin, y);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(10.5);
+            doc.setTextColor(90, 100, 95);
+            doc.text(`Etapa: ${payload.etapa || 'No definida'}   |   Periodo: ${ind.rangoEtiqueta || 'Últimos 7 días'}`, margin, y + 18);
+            y += 40;
+
+            // Tarjetas KPI
+            const kpis = [
+                { label: 'Días registrados', val: `${ind.diasRegistrados || 0} / ${ind.totalDiasRango || 7}` },
+                { label: 'Calidad de sueño', val: ind.calidadSueno || 'Sin datos' },
+                { label: 'Nivel de energía', val: ind.energia || 'Sin datos' },
+                { label: 'Bienestar prom.', val: ind.promedioBienestar ? `${ind.promedioBienestar} / 5` : 'Sin datos' }
+            ];
+            const boxW = (contentW - 24) / 4;
+            kpis.forEach((k, idx) => {
+                const bx = margin + idx * (boxW + 8);
+                doc.setFillColor(246, 249, 246);
+                doc.setDrawColor(215, 228, 218);
+                doc.roundedRect(bx, y, boxW, 52, 6, 6, 'FD');
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.5);
+                doc.setTextColor(110, 120, 114);
+                doc.text(k.label, bx + 10, y + 18);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(13);
+                doc.setTextColor(31, 51, 38);
+                doc.text(String(k.val), bx + 10, y + 38);
+            });
+            y += 72;
+
+            // Alerta orientativa si está activa
+            if (ind.alertaOrientativa && ind.alertaOrientativa.activa) {
+                const lines = doc.splitTextToSize(ind.alertaOrientativa.mensaje || '', contentW - 24);
+                const boxH = 32 + lines.length * 14;
+                ensureSpace(boxH + 14);
+                doc.setFillColor(252, 248, 242);
+                doc.setDrawColor(230, 213, 184);
+                doc.roundedRect(margin, y, contentW, boxH, 6, 6, 'FD');
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(10.5);
+                doc.setTextColor(150, 90, 38);
+                doc.text(ind.alertaOrientativa.titulo || 'Nota orientativa', margin + 12, y + 18);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(9.5);
+                doc.setTextColor(95, 72, 48);
+                doc.text(lines, margin + 12, y + 34);
+                y += boxH + 18;
+            }
+
+            // Síntomas más frecuentes
+            ensureSpace(50);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12.5);
+            doc.setTextColor(31, 51, 38);
+            doc.text('Síntomas más frecuentes en el periodo', margin, y);
+            y += 16;
+
+            const sintomas = ind.sintomas || [];
+            if (!sintomas.length) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                doc.setTextColor(120, 120, 120);
+                doc.text('No se registraron síntomas durante este periodo.', margin, y + 4);
+                y += 24;
+            } else {
+                sintomas.forEach(s => {
+                    ensureSpace(24);
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.setTextColor(44, 62, 80);
+                    doc.text(s.nombre, margin, y + 8);
+                    doc.setFont('helvetica', 'normal');
+                    doc.setTextColor(90, 100, 95);
+                    const detalle = `${s.porcentaje}% (${s.cantidad || 0} reg. · Int. ${s.intensidadPromedio || '-'}/5)`;
+                    doc.text(detalle, pageW - margin, y + 8, { align: 'right' });
+
+                    doc.setFillColor(239, 234, 225);
+                    doc.roundedRect(margin, y + 13, contentW, 5, 2, 2, 'F');
+                    doc.setFillColor(31, 51, 38);
+                    doc.roundedRect(margin, y + 13, Math.max(4, (contentW * Math.min(100, s.porcentaje)) / 100), 5, 2, 2, 'F');
+                    y += 28;
+                });
+                y += 8;
+            }
+
+            // Entradas del Diario
+            ensureSpace(50);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(12.5);
+            doc.setTextColor(31, 51, 38);
+            doc.text('Detalle de registros del Diario', margin, y);
+            y += 18;
+
+            const diario = payload.diario || [];
+            if (!diario.length) {
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(10);
+                doc.setTextColor(120, 120, 120);
+                doc.text('No hay entradas del diario en este periodo.', margin, y);
+            } else {
+                diario.forEach(entry => {
+                    const sintLines = doc.splitTextToSize(`Síntomas: ${entry.sintomas}`, contentW - 20);
+                    const notaLines = entry.nota ? doc.splitTextToSize(`Nota: ${entry.nota}`, contentW - 20) : [];
+                    const blockH = 26 + sintLines.length * 13 + notaLines.length * 13 + 8;
+                    ensureSpace(blockH + 10);
+
+                    doc.setFillColor(250, 249, 246);
+                    doc.setDrawColor(232, 228, 220);
+                    doc.roundedRect(margin, y, contentW, blockH, 5, 5, 'FD');
+
+                    doc.setFont('helvetica', 'bold');
+                    doc.setFontSize(10);
+                    doc.setTextColor(31, 51, 38);
+                    doc.text(`${entry.fecha}  —  Energía: ${entry.energia}`, margin + 10, y + 16);
+
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9.5);
+                    doc.setTextColor(65, 75, 70);
+                    doc.text(sintLines, margin + 10, y + 31);
+                    if (notaLines.length) {
+                        doc.setTextColor(100, 105, 102);
+                        doc.text(notaLines, margin + 10, y + 31 + sintLines.length * 13);
+                    }
+                    y += blockH + 8;
+                });
+            }
+
+            // Pie de página en todas las páginas
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let p = 1; p <= totalPages; p++) {
+                doc.setPage(p);
+                doc.setFont('helvetica', 'italic');
+                doc.setFontSize(8.5);
+                doc.setTextColor(135, 140, 136);
+                doc.text(
+                    'Este reporte es un apoyo informativo para su consulta médica y no sustituye un diagnóstico clínico.',
+                    margin,
+                    pageH - 24
+                );
+                doc.text(`Página ${p} de ${totalPages}`, pageW - margin, pageH - 24, { align: 'right' });
+            }
+
+            doc.save(`NeuroPausa_Resumen_Salud_${rangoActual}.pdf`);
+        } catch (error) {
+            console.error('Error al exportar PDF:', error);
+            alert('No se pudo generar el PDF en este momento. Intenta nuevamente.');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = textoOriginal;
+        }
+    }
+
+    document.querySelectorAll('.rango-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const nuevoRango = btn.dataset.rango;
+            if (nuevoRango && nuevoRango !== rangoActual) {
+                cargarIndicadores(nuevoRango);
+            }
+        });
+    });
+
+    document.getElementById('btn-exportar-pdf')?.addEventListener('click', exportarPDF);
+
+    document.getElementById('btn-cerrar-alerta')?.addEventListener('click', () => {
+        alertaOcultada = true;
+        const box = document.getElementById('alerta-orientativa');
+        if (box) box.style.display = 'none';
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        NeuroPausaSession.cerrarSesion();
     });
 
     (function setupMobileSidebar() {
@@ -185,7 +612,7 @@
         });
     })();
 
-    init();
+    cargarIndicadores('7d');
 </script>
 
 </body>

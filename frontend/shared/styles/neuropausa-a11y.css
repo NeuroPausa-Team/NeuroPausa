@@ -1,0 +1,201 @@
+/* ==========================================================================
+   NeuroPausa — Sistema base de Diseño Calmado, Accesibilidad (WCAG AA),
+   Responsividad Mobile-First (>= 360px) e Indicadores de Carga
+   (RNF-16, RNF-17, RNF-18, RNF-19, RNF-20)
+   ========================================================================== */
+
+:root {
+    /* RNF-17: Identidad visual calmada de NeuroPausa */
+    --np-green-deep: #162B22;
+    --np-green-primary: #1F3326;
+    --np-green-accent: #35513F;
+    --np-green-soft: #E8F0E9;
+    --np-cream-bg: #EFEAE1;
+    --np-cream-surface: #F5F0E8;
+    --np-white: #FFFFFF;
+
+    /* RNF-18: Texto de alto contraste WCAG AA (>= 4.5:1 sobre crema y blanco) */
+    --np-text-main: #1C2B23;
+    --np-text-muted: #4A5A51;
+    --np-error-text: #9B2C2C;
+    --np-error-bg: #FDF2F2;
+    --np-success-text: #1B5E20;
+    --np-success-bg: #EDF7EE;
+    --np-focus-ring: #162B22;
+}
+
+/* RNF-16: Prevención global de desbordamiento horizontal desde 360px */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* RNF-22: Normalización tipográfica y controles de búsqueda en Safari/Firefox/Chrome/Edge */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+img,
+svg,
+video,
+canvas {
+    max-width: 100%;
+}
+
+/* RNF-17: Coherencia de paleta verde oscuro #162B22 en barra lateral */
+.sidebar {
+    background-color: var(--np-green-deep);
+}
+
+/* RNF-18: Enlace "Saltar al contenido principal" para navegación por teclado */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 2000;
+    background: var(--np-green-deep);
+    color: var(--np-white);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(22, 43, 34, 0.28);
+}
+
+.skip-link:focus {
+    left: 12px;
+    outline: 3px solid var(--np-cream-surface);
+    outline-offset: 2px;
+}
+
+/* RNF-18: Foco visible accesible (Tab / Enter) en todos los controles */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible {
+    outline: 3px solid var(--np-focus-ring);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(22, 43, 34, 0.16);
+}
+
+.sidebar a:focus-visible,
+.sidebar button:focus-visible {
+    outline: 3px solid var(--np-cream-surface);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px rgba(245, 240, 232, 0.24);
+}
+
+/* Botón hamburguesa accesible (<button class="menu-toggle">) */
+button.menu-toggle {
+    border: none;
+    font-family: inherit;
+    line-height: 1;
+    min-width: 44px;
+    min-height: 44px;
+    background: var(--np-green-deep);
+    color: var(--np-white);
+}
+
+/* RNF-18: Mejorar contraste de textos secundarios apagados (WCAG AA) */
+.paso-label,
+.registro-fecha,
+.sin-registros,
+.sin-citas,
+.tarjeta-subdetalle {
+    color: var(--np-text-muted);
+}
+
+/* RNF-20: Indicadores visuales de carga (spinner inline y bloque) */
+@keyframes npSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.np-spinner {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: npSpin 0.7s linear infinite;
+    vertical-align: -2px;
+    margin-right: 8px;
+}
+
+.np-spinner-dark {
+    border-color: rgba(22, 43, 34, 0.2);
+    border-top-color: var(--np-green-deep);
+}
+
+.np-loading-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--np-text-muted);
+    font-size: 14px;
+    padding: 8px 0;
+}
+
+button[aria-busy="true"] {
+    cursor: wait;
+    opacity: 0.85;
+}
+
+/* RNF-16: Ajustes específicos para pantallas pequeñas desde 360px */
+@media (max-width: 400px) {
+    .contenido {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+    .card {
+        padding: 16px 14px !important;
+    }
+
+    .register-container {
+        padding: 12px !important;
+    }
+
+    .register-box,
+    .login-box {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    .citas-tabs,
+    .filtros-historial,
+    .rango-selector {
+        max-width: 100%;
+    }
+
+    .slots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* RNF-18: Respetar preferencia de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
