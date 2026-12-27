@@ -208,12 +208,15 @@ h1 {
     margin-bottom: 6px;
 }
 
-.input-box input {
+.input-box input,
+.input-box select {
     width: 100%;
     padding: 10px;
     border-radius: 8px;
     border: 1px solid #ddd;
     font-family: Arial, sans-serif;
+    background: white;
+    color: #2C3E50;
 }
 
 .btn-primario {
