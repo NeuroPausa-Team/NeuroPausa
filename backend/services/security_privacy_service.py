@@ -181,6 +181,9 @@ class InMemoryRateLimiter:
 
         return decorator
 
+    def exempt(self, fn):
+        return fn
+
 
 # ===========================================================
 # RNF-12: Rutas con datos sensibles de salud (no-store obligatorio)
