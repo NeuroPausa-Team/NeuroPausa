@@ -1971,6 +1971,107 @@ def exportar_datos_personales():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# ELIMINACIÓN DEFINITIVA DE CUENTA Y DATOS (RF-70)
+# ===========================================================
+
+@app.route("/api/eliminar-cuenta", methods=["POST"])
+@limiter.limit("5 per minute")
+def eliminar_cuenta():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        password = datos.get("password") or ""
+        confirmacion_texto = (datos.get("confirmacionTexto") or "").strip().upper()
+        confirmado = bool(datos.get("confirmado"))
+
+        # Doble confirmación de seguridad (RF-70)
+        if not confirmado or confirmacion_texto != "ELIMINAR":
+            return jsonify({
+                "error": "Debes confirmar la acción marcando la casilla y escribiendo exactamente ELIMINAR"
+            }), 400
+
+        if not password:
+            return jsonify({"error": "Ingresa tu contraseña actual para confirmar la eliminación"}), 400
+
+        user_id = session['user_id']
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT PasswordHash FROM Usuario WHERE IdUsuario = %s",
+                    (user_id,)
+                )
+                u = cursor.fetchone()
+                if not u:
+                    return jsonify({"error": "Usuario no encontrado"}), 404
+
+                if not check_password_hash(u[0], password):
+                    return jsonify({"error": "La contraseña ingresada es incorrecta"}), 401
+
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (user_id,))
+                p = cursor.fetchone()
+                dni_paciente = p[0] if p else None
+
+                if dni_paciente:
+                    cursor.execute(
+                        """DELETE FROM DetalleDiarioSintoma
+                           WHERE IdDiario IN (SELECT IdDiario FROM DiarioSintoma WHERE DNIPaciente = %s)""",
+                        (dni_paciente,)
+                    )
+                    cursor.execute("DELETE FROM DiarioSintoma WHERE DNIPaciente = %s", (dni_paciente,))
+
+                    # Tablas opcionales protegidas con SAVEPOINT
+                    for tabla_opt, col_opt, val_opt in [
+                        ("MicroHabitoDiario", "DNIPaciente", dni_paciente),
+                        ("Cita", "DNIPaciente", dni_paciente),
+                    ]:
+                        cursor.execute("SAVEPOINT sp_del_opt")
+                        try:
+                            cursor.execute(f"DELETE FROM {tabla_opt} WHERE {col_opt} = %s", (val_opt,))
+                            cursor.execute("RELEASE SAVEPOINT sp_del_opt")
+                        except Exception:
+                            cursor.execute("ROLLBACK TO SAVEPOINT sp_del_opt")
+
+                    cursor.execute("DELETE FROM Paciente WHERE IdUsuario = %s", (user_id,))
+
+                for tabla_u in ("SuscripcionUsuario", "SoporteTicket", "PreferenciaNotificacion"):
+                    cursor.execute("SAVEPOINT sp_del_u")
+                    try:
+                        cursor.execute(f"DELETE FROM {tabla_u} WHERE IdUsuario = %s", (user_id,))
+                        cursor.execute("RELEASE SAVEPOINT sp_del_u")
+                    except Exception:
+                        cursor.execute("ROLLBACK TO SAVEPOINT sp_del_u")
+
+                cursor.execute("DELETE FROM Usuario WHERE IdUsuario = %s", (user_id,))
+            conn.commit()
+
+        salud_service.invalidar_cache(user_id)
+        especialistas_service.invalidar_citas_usuario(user_id)
+
+        session.clear()
+        response = jsonify({"mensaje": "Tu cuenta y todos tus datos fueron eliminados definitivamente."})
+        response.delete_cookie(
+            app.config.get("SESSION_COOKIE_NAME", "session"),
+            path=app.config.get("SESSION_COOKIE_PATH", "/"),
+            domain=app.config.get("SESSION_COOKIE_DOMAIN"),
+            secure=app.config.get("SESSION_COOKIE_SECURE", False),
+            httponly=app.config.get("SESSION_COOKIE_HTTPONLY", True),
+            samesite=app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
+        )
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        return response, 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/eliminar-cuenta:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
