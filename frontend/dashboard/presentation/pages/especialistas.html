@@ -29,8 +29,42 @@
         <p class="paso-label">Atención profesional</p>
         <h1>Especialistas</h1>
 
+        <!-- RF-40: Búsqueda por nombre y filtro por modalidad -->
+        <div class="busqueda-filtros-bar" aria-label="Buscar y filtrar especialistas">
+            <div class="buscador-box">
+                <span class="buscador-icono" aria-hidden="true">🔍</span>
+                <input
+                    type="search"
+                    id="buscar-especialista"
+                    class="buscador-input"
+                    placeholder="Buscar especialista por nombre..."
+                    autocomplete="off"
+                    aria-label="Buscar especialista por nombre"
+                >
+                <button
+                    type="button"
+                    id="btn-limpiar-busqueda"
+                    class="buscador-limpiar"
+                    aria-label="Limpiar búsqueda"
+                    style="display:none;"
+                >✕</button>
+            </div>
+
+            <div class="modalidad-filtros" id="filtros-modalidad" role="group" aria-label="Filtrar por modalidad">
+                <button type="button" class="modalidad-chip activo" data-modalidad="">Todas</button>
+                <button type="button" class="modalidad-chip" data-modalidad="Presencial">Presencial</button>
+                <button type="button" class="modalidad-chip" data-modalidad="Virtual">Virtual</button>
+            </div>
+        </div>
+
+        <!-- RF-39: Filtro por categoría sin recargar -->
         <div class="filtros" id="filtros-especialidad">
             <button class="filtro-chip activo" data-id="">Todas</button>
+        </div>
+
+        <div class="resultados-barra" id="resultados-barra" style="display:none;">
+            <span id="resultados-contador"></span>
+            <button type="button" id="btn-limpiar-filtros" class="btn-link-limpiar" style="display:none;">Limpiar filtros</button>
         </div>
 
         <div class="doctores-grid" id="doctores-grid">
@@ -46,9 +80,10 @@
 
             <label class="label-seccion">Modalidad</label>
             <div class="modalidad-grid">
-                <button type="button" class="modalidad-btn" data-valor="Presencial" onclick="seleccionarModalidad(this)">Presencial</button>
-                <button type="button" class="modalidad-btn" data-valor="Virtual" onclick="seleccionarModalidad(this)">Virtual</button>
+                <button type="button" class="modalidad-btn" id="btn-mod-presencial" data-valor="Presencial" onclick="seleccionarModalidad(this)">Presencial</button>
+                <button type="button" class="modalidad-btn" id="btn-mod-virtual" data-valor="Virtual" onclick="seleccionarModalidad(this)">Virtual</button>
             </div>
+            <p id="modalidad-aviso" class="modalidad-aviso" style="display:none;"></p>
 
             <div id="sedes-box">
                 <label class="label-seccion" style="margin-top:20px;">Elige una clínica</label>
@@ -57,16 +92,16 @@
 
             <label class="label-seccion" style="margin-top:20px;">Elige fecha y hora</label>
             <div class="fecha-hora-grid">
-            <div class="input-box">
-                    <label>Fecha</label>
+                <div class="input-box">
+                    <label for="fecha-cita-input">Fecha</label>
                     <input type="date" id="fecha-cita-input">
+                </div>
+                <div class="input-box">
+                    <label for="hora-cita-input">Hora</label>
+                    <input type="time" id="hora-cita-input">
+                </div>
             </div>
-        <div class="input-box">
-        <label>Hora</label>
-        <input type="time" id="hora-cita-input">
-    </div>
-</div>
-<p id="horario-error" class="mensaje-error"></p>    
+            <p id="horario-error" class="mensaje-error"></p>
 
             <p id="cita-error" class="mensaje-error"></p>
             <p id="cita-exito" class="mensaje-exito"></p>
@@ -90,15 +125,132 @@
 
 </div>
 
+<!-- RF-41: Modal de Perfil Ampliado del Especialista -->
+<div class="perfil-modal-overlay" id="modal-perfil-especialista" role="dialog" aria-modal="true" aria-labelledby="perfil-modal-nombre" hidden>
+    <div class="perfil-modal-card">
+        <button type="button" class="perfil-modal-cerrar" id="btn-cerrar-modal-perfil" aria-label="Cerrar perfil">✕</button>
+
+        <div class="perfil-modal-header">
+            <div class="perfil-modal-avatar" id="perfil-modal-avatar"></div>
+            <div class="perfil-modal-titulos">
+                <span class="perfil-modal-especialidad" id="perfil-modal-especialidad"></span>
+                <h2 id="perfil-modal-nombre"></h2>
+                <div class="perfil-modal-modalidad" id="perfil-modal-modalidad"></div>
+            </div>
+        </div>
+
+        <div class="perfil-modal-body">
+            <div class="perfil-bloque">
+                <h3>Sobre la especialista</h3>
+                <p id="perfil-modal-biografia"></p>
+            </div>
+
+            <div class="perfil-bloque">
+                <h3>Experiencia en menopausia y salud femenina</h3>
+                <p id="perfil-modal-experiencia"></p>
+            </div>
+
+            <div class="perfil-bloque">
+                <h3>Idiomas</h3>
+                <div class="perfil-idiomas-lista" id="perfil-modal-idiomas"></div>
+            </div>
+
+            <div class="perfil-bloque">
+                <h3>Sedes y modalidad de atención</h3>
+                <div class="perfil-sedes-lista" id="perfil-modal-sedes"></div>
+            </div>
+        </div>
+
+        <div class="perfil-modal-footer">
+            <button type="button" class="btn-secundario-modal" id="btn-cerrar-modal-footer">Cerrar</button>
+            <button type="button" class="btn-primario-modal" id="btn-agendar-desde-perfil">Agendar cita</button>
+        </div>
+    </div>
+</div>
+
 <script>
     const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
-    const CACHE_KEY_ESP = 'np_especialistas_bootstrap';
+    const CACHE_KEY_ESP = 'np_especialistas_bootstrap_v2';
 
     let doctorSeleccionado = null;
+    let doctorPerfilActual = null;
     let modalidadSeleccionada = null;
     let sedeSeleccionada = null;
     let doctoresTodos = [];
     let especialidadActiva = '';
+    let modalidadFiltro = '';
+    let textoBusqueda = '';
+
+    function normalizarTexto(texto) {
+        return String(texto || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }
+
+    function escaparHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function obtenerIniciales(doctor) {
+        if (doctor.iniciales) return doctor.iniciales;
+        const partes = (doctor.nombre || '').replace(/^(Dra\.|Dr\.)\s*/i, '').trim().split(/\s+/);
+        return ((partes[0]?.[0] || '') + (partes[1]?.[0] || '')).toUpperCase() || 'NP';
+    }
+
+    function obtenerModalidadInfo(doctor) {
+        const ofreceVirtual = typeof doctor.ofreceVirtual === 'boolean'
+            ? doctor.ofreceVirtual
+            : !doctor.centroAfiliado;
+        const ofrecePresencial = typeof doctor.ofrecePresencial === 'boolean'
+            ? doctor.ofrecePresencial
+            : true;
+
+        if (ofreceVirtual && ofrecePresencial) {
+            return {
+                ofreceVirtual: true,
+                ofrecePresencial: true,
+                etiqueta: doctor.modalidadEtiqueta || 'Virtual y presencial',
+                clase: 'badge-ambas'
+            };
+        }
+        if (ofreceVirtual) {
+            return {
+                ofreceVirtual: true,
+                ofrecePresencial: false,
+                etiqueta: doctor.modalidadEtiqueta || 'Solo virtual (en línea)',
+                clase: 'badge-virtual'
+            };
+        }
+        return {
+            ofreceVirtual: false,
+            ofrecePresencial: true,
+            etiqueta: doctor.modalidadEtiqueta || 'Solo presencial en clínica',
+            clase: 'badge-presencial'
+        };
+    }
+
+    function renderAvatarContenido(contenedor, doctor) {
+        const iniciales = obtenerIniciales(doctor);
+        contenedor.textContent = iniciales;
+        if (doctor.fotoUrl) {
+            const img = document.createElement('img');
+            img.src = doctor.fotoUrl;
+            img.alt = doctor.nombre || 'Especialista';
+            img.className = 'doctor-avatar-img';
+            img.onerror = () => {
+                contenedor.textContent = iniciales;
+            };
+            contenedor.replaceChildren(img);
+        }
+    }
 
     function renderEspecialidades(especialidades) {
         const contenedor = document.getElementById('filtros-especialidad');
@@ -123,43 +275,196 @@
         contenedor.replaceChildren(frag);
     }
 
-    // Filtrado en memoria O(n): 0 ms de latencia sin volver a consultar al servidor
+    // RF-39 + RF-40: Filtrado combinado en memoria O(n) sin recargar la página
+    function aplicarFiltros() {
+        const qNorm = normalizarTexto(textoBusqueda);
+        const modNorm = normalizarTexto(modalidadFiltro);
+
+        const filtrados = doctoresTodos.filter(d => {
+            if (especialidadActiva && String(d.idEspecialidad) !== especialidadActiva) {
+                return false;
+            }
+            const mod = obtenerModalidadInfo(d);
+            if (modNorm === 'virtual' && !mod.ofreceVirtual) {
+                return false;
+            }
+            if (modNorm === 'presencial' && !mod.ofrecePresencial) {
+                return false;
+            }
+            if (qNorm) {
+                const haystack = normalizarTexto(`${d.nombre || ''} ${d.especialidad || ''} ${d.sedePrincipal || d.centroAfiliado || ''}`);
+                if (!haystack.includes(qNorm)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+
+        actualizarBarraResultados(filtrados.length, doctoresTodos.length);
+        renderDoctores(filtrados);
+    }
+
+    function actualizarBarraResultados(visibles, total) {
+        const barra = document.getElementById('resultados-barra');
+        const contador = document.getElementById('resultados-contador');
+        const btnLimpiar = document.getElementById('btn-limpiar-filtros');
+
+        if (!total) {
+            barra.style.display = 'none';
+            return;
+        }
+
+        const hayFiltros = Boolean(especialidadActiva || modalidadFiltro || textoBusqueda.trim());
+        barra.style.display = 'flex';
+        contador.textContent = hayFiltros
+            ? `Mostrando ${visibles} de ${total} especialistas`
+            : `${total} ${total === 1 ? 'especialista disponible' : 'especialistas disponibles'}`;
+        btnLimpiar.style.display = hayFiltros ? 'inline-block' : 'none';
+    }
+
+    function limpiarTodosLosFiltros() {
+        especialidadActiva = '';
+        modalidadFiltro = '';
+        textoBusqueda = '';
+
+        const inputBuscar = document.getElementById('buscar-especialista');
+        if (inputBuscar) inputBuscar.value = '';
+        const btnLimpiarBusq = document.getElementById('btn-limpiar-busqueda');
+        if (btnLimpiarBusq) btnLimpiarBusq.style.display = 'none';
+
+        document.querySelectorAll('#filtros-especialidad .filtro-chip').forEach(b => {
+            b.classList.toggle('activo', b.dataset.id === '');
+        });
+        document.querySelectorAll('#filtros-modalidad .modalidad-chip').forEach(b => {
+            b.classList.toggle('activo', b.dataset.modalidad === '');
+        });
+
+        aplicarFiltros();
+    }
+
     function filtrarPorEspecialidad(id, btnClickeado) {
         especialidadActiva = id ? String(id) : '';
-        document.querySelectorAll('.filtro-chip').forEach(b => b.classList.remove('activo'));
+        document.querySelectorAll('#filtros-especialidad .filtro-chip').forEach(b => b.classList.remove('activo'));
         btnClickeado.classList.add('activo');
-        const filtrados = especialidadActiva
-            ? doctoresTodos.filter(d => String(d.idEspecialidad) === especialidadActiva)
-            : doctoresTodos;
-        renderDoctores(filtrados);
+        aplicarFiltros();
     }
 
     function renderDoctores(doctores) {
         const grid = document.getElementById('doctores-grid');
         if (!doctores || doctores.length === 0) {
-            grid.innerHTML = '<p class="sin-citas">No hay especialistas disponibles en esta categoría.</p>';
+            const hayFiltros = Boolean(especialidadActiva || modalidadFiltro || textoBusqueda.trim());
+            grid.innerHTML = `
+                <div class="sin-citas empty-especialistas">
+                    <p>${hayFiltros ? 'No encontramos especialistas que coincidan con tu búsqueda o filtros.' : 'No hay especialistas disponibles en esta categoría.'}</p>
+                    ${hayFiltros ? '<button type="button" class="btn-limpiar-empty" id="btn-empty-limpiar">Ver todos los especialistas</button>' : ''}
+                </div>
+            `;
+            const btnEmpty = document.getElementById('btn-empty-limpiar');
+            if (btnEmpty) btnEmpty.onclick = limpiarTodosLosFiltros;
             return;
         }
 
         const frag = document.createDocumentFragment();
         doctores.forEach(d => {
-            const partes = d.nombre.replace(/^(Dra\.|Dr\.)\s*/i, '').trim().split(/\s+/);
-            const iniciales = ((partes[0]?.[0] || '') + (partes[1]?.[0] || '')).toUpperCase() || 'NP';
+            const mod = obtenerModalidadInfo(d);
+            const sedeTexto = d.centroAfiliado
+                ? `Atiende en ${d.centroAfiliado}`
+                : (d.sedePrincipal ? `Sede: ${d.sedePrincipal}` : 'Sedes NeuroPausa');
+
             const card = document.createElement('div');
             card.className = 'doctor-card';
             card.innerHTML = `
-                <div class="doctor-avatar">${iniciales}</div>
-                <div class="doctor-info">
-                    <p class="doctor-nombre">${d.nombre}</p>
-                    <p class="doctor-especialidad">${d.especialidad}</p>
-                    ${d.centroAfiliado ? `<p class="doctor-centro">Atiende en ${d.centroAfiliado}</p>` : '<p class="doctor-centro">Atención virtual y en sedes NeuroPausa</p>'}
+                <div class="doctor-card-main">
+                    <div class="doctor-avatar" title="Ver perfil de ${escaparHtml(d.nombre)}"></div>
+                    <div class="doctor-info">
+                        <p class="doctor-nombre">${escaparHtml(d.nombre)}</p>
+                        <p class="doctor-especialidad">${escaparHtml(d.especialidad)}</p>
+                        <p class="doctor-centro">${escaparHtml(sedeTexto)}</p>
+                        <span class="doctor-modalidad-badge ${mod.clase}">${escaparHtml(mod.etiqueta)}</span>
+                    </div>
                 </div>
-                <button class="btn-agendar">Agendar cita</button>
+                <div class="doctor-acciones">
+                    <button type="button" class="btn-ver-perfil">Ver perfil</button>
+                    <button type="button" class="btn-agendar">Agendar cita</button>
+                </div>
             `;
+            const avatarEl = card.querySelector('.doctor-avatar');
+            renderAvatarContenido(avatarEl, d);
+            avatarEl.onclick = () => abrirModalPerfil(d);
+            card.querySelector('.doctor-nombre').onclick = () => abrirModalPerfil(d);
+            card.querySelector('.btn-ver-perfil').onclick = () => abrirModalPerfil(d);
             card.querySelector('.btn-agendar').onclick = () => abrirPanelAgendar(d);
             frag.appendChild(card);
         });
         grid.replaceChildren(frag);
+    }
+
+    // RF-41: Perfil ampliado del especialista
+    function abrirModalPerfil(doctor) {
+        doctorPerfilActual = doctor;
+        const overlay = document.getElementById('modal-perfil-especialista');
+        const avatarEl = document.getElementById('perfil-modal-avatar');
+        const espEl = document.getElementById('perfil-modal-especialidad');
+        const nombreEl = document.getElementById('perfil-modal-nombre');
+        const modEl = document.getElementById('perfil-modal-modalidad');
+        const bioEl = document.getElementById('perfil-modal-biografia');
+        const expEl = document.getElementById('perfil-modal-experiencia');
+        const idiomasEl = document.getElementById('perfil-modal-idiomas');
+        const sedesEl = document.getElementById('perfil-modal-sedes');
+
+        renderAvatarContenido(avatarEl, doctor);
+        espEl.textContent = doctor.especialidad || 'Especialista';
+        nombreEl.textContent = doctor.nombre || '';
+
+        const mod = obtenerModalidadInfo(doctor);
+        modEl.innerHTML = `<span class="doctor-modalidad-badge ${mod.clase}">${escaparHtml(mod.etiqueta)}</span>`;
+
+        bioEl.textContent = doctor.biografia || 'Profesional de la salud comprometida con el acompañamiento cercano y personalizado en salud femenina.';
+        expEl.textContent = doctor.experienciaMenopausia || 'Experiencia clínica en el acompañamiento de síntomas y bienestar durante la perimenopausia y menopausia.';
+
+        const idiomas = Array.isArray(doctor.idiomas) && doctor.idiomas.length > 0 ? doctor.idiomas : ['Español'];
+        idiomasEl.innerHTML = idiomas
+            .map(idioma => `<span class="perfil-idioma-tag">${escaparHtml(idioma)}</span>`)
+            .join('');
+
+        const sedesHtml = [];
+        if (mod.ofreceVirtual) {
+            sedesHtml.push(`
+                <div class="perfil-sede-row perfil-sede-virtual">
+                    <strong>Consulta virtual (en línea)</strong>
+                    <span>Videoconsulta segura desde cualquier lugar</span>
+                </div>
+            `);
+        }
+
+        const sedesDoc = Array.isArray(doctor.sedesDisponibles) && doctor.sedesDisponibles.length > 0
+            ? doctor.sedesDisponibles
+            : (doctor.centroAfiliado
+                ? [{ nombre: doctor.centroAfiliado, direccion: 'Clínica afiliada' }]
+                : (mod.ofrecePresencial ? (window.sedesDisponibles || []) : []));
+
+        sedesDoc.forEach(s => {
+            sedesHtml.push(`
+                <div class="perfil-sede-row">
+                    <strong>${escaparHtml(s.nombre)}</strong>
+                    <span>${escaparHtml(s.direccion || 'Atención presencial en clínica')}</span>
+                </div>
+            `);
+        });
+
+        sedesEl.innerHTML = sedesHtml.length > 0
+            ? sedesHtml.join('')
+            : '<p class="perfil-sin-dato">Consultar sedes disponibles al agendar.</p>';
+
+        overlay.hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarModalPerfil() {
+        const overlay = document.getElementById('modal-perfil-especialista');
+        if (!overlay) return;
+        overlay.hidden = true;
+        document.body.style.overflow = '';
     }
 
     function renderMisCitas(citas) {
@@ -193,15 +498,15 @@
             card.innerHTML = `
                 <div class="cita-card-top">
                     <div>
-                        <p class="cita-doctor">${c.doctor}</p>
-                        <p class="cita-especialidad">${c.especialidad}</p>
+                        <p class="cita-doctor">${escaparHtml(c.doctor)}</p>
+                        <p class="cita-especialidad">${escaparHtml(c.especialidad)}</p>
                     </div>
-                    <span class="cita-estado ${estadoClase}">${estadoTexto}</span>
+                    <span class="cita-estado ${estadoClase}">${escaparHtml(estadoTexto)}</span>
                 </div>
                 <div class="cita-detalles">
-                    <div class="cita-detalle-row"><strong>Fecha y hora:</strong> <span>${fechaLegible}</span></div>
-                    <div class="cita-detalle-row"><strong>Modalidad:</strong> <span class="cita-modalidad-badge">${c.modalidad}</span></div>
-                    <div class="cita-detalle-row"><strong>Lugar:</strong> <span>${ubicacion}</span></div>
+                    <div class="cita-detalle-row"><strong>Fecha y hora:</strong> <span>${escaparHtml(fechaLegible)}</span></div>
+                    <div class="cita-detalle-row"><strong>Modalidad:</strong> <span class="cita-modalidad-badge">${escaparHtml(c.modalidad)}</span></div>
+                    <div class="cita-detalle-row"><strong>Lugar:</strong> <span>${escaparHtml(ubicacion)}</span></div>
                 </div>
             `;
             frag.appendChild(card);
@@ -213,14 +518,11 @@
         doctoresTodos = data.doctores || [];
         window.sedesDisponibles = data.sedes || [];
         renderEspecialidades(data.especialidades || []);
-        const filtrados = especialidadActiva
-            ? doctoresTodos.filter(d => String(d.idEspecialidad) === especialidadActiva)
-            : doctoresTodos;
-        renderDoctores(filtrados);
+        aplicarFiltros();
         renderMisCitas(data.citas || []);
     }
 
-    // Patrón Stale-While-Revalidate + 1 sola petición bootstrap (antes eran 5)
+    // Patrón Stale-While-Revalidate + 1 sola petición bootstrap
     async function init() {
         try {
             if (NeuroPausaSession.tieneSesionMarcada()) {
@@ -252,7 +554,6 @@
             if (!respuesta.ok) throw new Error('Error al cargar citas');
             const citas = await respuesta.json();
             renderMisCitas(citas);
-            // Actualizar también la caché local
             try {
                 const cached = sessionStorage.getItem(CACHE_KEY_ESP);
                 if (cached) {
@@ -267,143 +568,244 @@
     }
 
     function abrirPanelAgendar(doctor) {
-    doctorSeleccionado = doctor;
-    modalidadSeleccionada = null;
-    sedeSeleccionada = null;
+        doctorSeleccionado = doctor;
+        modalidadSeleccionada = null;
+        sedeSeleccionada = null;
 
-    document.getElementById('agendar-titulo').textContent = `Agendar cita con ${doctor.nombre}`;
-    document.getElementById('agendar-subtitulo').textContent = `${doctor.especialidad} · elige cómo quieres tu cita`;
+        const mod = obtenerModalidadInfo(doctor);
+        const btnPres = document.getElementById('btn-mod-presencial');
+        const btnVirt = document.getElementById('btn-mod-virtual');
+        const avisoMod = document.getElementById('modalidad-aviso');
 
-    document.querySelectorAll('.modalidad-btn').forEach(b => b.classList.remove('seleccionado'));
-    document.getElementById('cita-error').style.display = 'none';
-    document.getElementById('cita-exito').style.display = 'none';
-    document.getElementById('horario-error').style.display = 'none';
+        document.getElementById('agendar-titulo').textContent = `Agendar cita con ${doctor.nombre}`;
+        document.getElementById('agendar-subtitulo').textContent = `${doctor.especialidad} · ${mod.etiqueta}`;
 
-    // Restringir fecha mínima a hoy
-    const hoy = new Date();
-    const fechaMinima = hoy.toISOString().split('T')[0];
-    const fechaInput = document.getElementById('fecha-cita-input');
-    fechaInput.min = fechaMinima;
-    fechaInput.value = '';
-    document.getElementById('hora-cita-input').value = '';
+        document.querySelectorAll('.modalidad-btn').forEach(b => {
+            b.classList.remove('seleccionado', 'no-disponible');
+            b.disabled = false;
+        });
 
-    renderSedes();
+        avisoMod.style.display = 'none';
+        avisoMod.textContent = '';
 
-    document.getElementById('panel-agendar').style.display = 'block';
-    document.getElementById('panel-agendar').scrollIntoView({ behavior: 'smooth' });
-}
+        // RF-42: Respetar modalidades ofrecidas por el especialista
+        if (!mod.ofreceVirtual) {
+            btnVirt.disabled = true;
+            btnVirt.classList.add('no-disponible');
+            avisoMod.textContent = 'Esta especialista atiende únicamente de forma presencial en clínica.';
+            avisoMod.style.display = 'block';
+        }
+        if (!mod.ofrecePresencial) {
+            btnPres.disabled = true;
+            btnPres.classList.add('no-disponible');
+            avisoMod.textContent = 'Esta especialista atiende únicamente en modalidad virtual (en línea).';
+            avisoMod.style.display = 'block';
+        }
 
-function validarFechaHora() {
-    const errorMsg = document.getElementById('horario-error');
-    errorMsg.style.display = 'none';
+        document.getElementById('cita-error').style.display = 'none';
+        document.getElementById('cita-exito').style.display = 'none';
+        document.getElementById('horario-error').style.display = 'none';
 
-    const fechaStr = document.getElementById('fecha-cita-input').value;
-    const horaStr = document.getElementById('hora-cita-input').value;
+        const hoy = new Date();
+        const fechaMinima = hoy.toISOString().split('T')[0];
+        const fechaInput = document.getElementById('fecha-cita-input');
+        fechaInput.min = fechaMinima;
+        fechaInput.value = '';
+        document.getElementById('hora-cita-input').value = '';
 
-    if (!fechaStr || !horaStr) {
-        errorMsg.textContent = "Selecciona fecha y hora";
-        errorMsg.style.display = 'block';
-        return null;
+        renderSedes(doctor);
+
+        // Preseleccionar automáticamente si solo ofrece una modalidad
+        if (!mod.ofreceVirtual && mod.ofrecePresencial) {
+            seleccionarModalidad(btnPres);
+        } else if (mod.ofreceVirtual && !mod.ofrecePresencial) {
+            seleccionarModalidad(btnVirt);
+        } else {
+            document.getElementById('sedes-box').style.display = 'block';
+        }
+
+        document.getElementById('panel-agendar').style.display = 'block';
+        document.getElementById('panel-agendar').scrollIntoView({ behavior: 'smooth' });
     }
 
-    const fechaHoraElegida = new Date(`${fechaStr}T${horaStr}:00`);
-    const ahora = new Date();
+    function validarFechaHora() {
+        const errorMsg = document.getElementById('horario-error');
+        errorMsg.style.display = 'none';
 
-    if (fechaHoraElegida <= ahora) {
-        errorMsg.textContent = "No puedes elegir una fecha u hora que ya pasó";
-        errorMsg.style.display = 'block';
-        return null;
+        const fechaStr = document.getElementById('fecha-cita-input').value;
+        const horaStr = document.getElementById('hora-cita-input').value;
+
+        if (!fechaStr || !horaStr) {
+            errorMsg.textContent = 'Selecciona fecha y hora';
+            errorMsg.style.display = 'block';
+            return null;
+        }
+
+        const fechaHoraElegida = new Date(`${fechaStr}T${horaStr}:00`);
+        const ahora = new Date();
+
+        if (fechaHoraElegida <= ahora) {
+            errorMsg.textContent = 'No puedes elegir una fecha u hora que ya pasó';
+            errorMsg.style.display = 'block';
+            return null;
+        }
+
+        return `${fechaStr}T${horaStr}:00`;
     }
-
-    return `${fechaStr}T${horaStr}:00`;
-}
 
     function seleccionarModalidad(btn) {
+        if (btn.disabled) return;
         document.querySelectorAll('.modalidad-btn').forEach(b => b.classList.remove('seleccionado'));
         btn.classList.add('seleccionado');
         modalidadSeleccionada = btn.dataset.valor;
         document.getElementById('sedes-box').style.display = modalidadSeleccionada === 'Presencial' ? 'block' : 'none';
     }
 
-    function renderSedes() {
+    function renderSedes(doctor) {
         const contenedor = document.getElementById('lista-sedes');
         contenedor.innerHTML = '';
-        (window.sedesDisponibles || []).forEach(s => {
+
+        const sedesDoctorValidas = Array.isArray(doctor?.sedesDisponibles)
+            ? doctor.sedesDisponibles.filter(s => s && s.id !== null && s.id !== undefined)
+            : [];
+        const sedesParaMostrar = sedesDoctorValidas.length > 0
+            ? sedesDoctorValidas
+            : (window.sedesDisponibles || []);
+
+        sedesParaMostrar.forEach((s, idx) => {
             const div = document.createElement('div');
             div.className = 'sede-item';
-            div.innerHTML = `<strong>${s.nombre}</strong><span>${s.direccion}</span>`;
+            div.innerHTML = `<strong>${escaparHtml(s.nombre)}</strong><span>${escaparHtml(s.direccion || '')}</span>`;
             div.onclick = () => {
                 document.querySelectorAll('.sede-item').forEach(el => el.classList.remove('seleccionado'));
                 div.classList.add('seleccionado');
                 sedeSeleccionada = s.id;
             };
             contenedor.appendChild(div);
+
+            if (sedesParaMostrar.length === 1 && idx === 0) {
+                div.classList.add('seleccionado');
+                sedeSeleccionada = s.id;
+            }
         });
     }
-
-
-
-
-
-
-
-
-
-
-
-
-    
 
     async function confirmarCita() {
-    const errorMsg = document.getElementById('cita-error');
-    const exitoMsg = document.getElementById('cita-exito');
-    errorMsg.style.display = 'none';
-    exitoMsg.style.display = 'none';
+        const errorMsg = document.getElementById('cita-error');
+        const exitoMsg = document.getElementById('cita-exito');
+        errorMsg.style.display = 'none';
+        exitoMsg.style.display = 'none';
 
-    if (!modalidadSeleccionada) {
-        errorMsg.textContent = "Selecciona una modalidad";
-        errorMsg.style.display = 'block';
-        return;
-    }
-    if (modalidadSeleccionada === 'Presencial' && !sedeSeleccionada) {
-        errorMsg.textContent = "Selecciona una clínica";
-        errorMsg.style.display = 'block';
-        return;
-    }
+        if (!modalidadSeleccionada) {
+            errorMsg.textContent = 'Selecciona una modalidad';
+            errorMsg.style.display = 'block';
+            return;
+        }
+        if (modalidadSeleccionada === 'Presencial' && !sedeSeleccionada) {
+            errorMsg.textContent = 'Selecciona una clínica';
+            errorMsg.style.display = 'block';
+            return;
+        }
 
-    const fechaHoraISO = validarFechaHora();
-    if (!fechaHoraISO) return;
+        const fechaHoraISO = validarFechaHora();
+        if (!fechaHoraISO) return;
 
-    try {
-        const respuesta = await fetch(`${API_URL}/api/agendar-cita`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-                dniDoctor: doctorSeleccionado.dni,
-                modalidad: modalidadSeleccionada,
-                idSede: sedeSeleccionada,
-                fechaHora: fechaHoraISO
-            })
-        });
+        try {
+            const respuesta = await fetch(`${API_URL}/api/agendar-cita`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    dniDoctor: doctorSeleccionado.dni,
+                    modalidad: modalidadSeleccionada,
+                    idSede: sedeSeleccionada,
+                    fechaHora: fechaHoraISO
+                })
+            });
 
-        const data = await respuesta.json();
+            const data = await respuesta.json();
 
-        if (respuesta.ok) {
-            const fechaLegible = new Date(fechaHoraISO).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
-            exitoMsg.textContent = `Cita confirmada con ${doctorSeleccionado.nombre} para ${fechaLegible}. Modalidad ${modalidadSeleccionada}.`;
-            exitoMsg.style.display = 'block';
-            await cargarMisCitas();
-        } else {
-            errorMsg.textContent = data.error || "Error al agendar la cita";
+            if (respuesta.ok) {
+                const fechaLegible = new Date(fechaHoraISO).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
+                exitoMsg.textContent = `Cita confirmada con ${doctorSeleccionado.nombre} para ${fechaLegible}. Modalidad ${modalidadSeleccionada}.`;
+                exitoMsg.style.display = 'block';
+                await cargarMisCitas();
+            } else {
+                errorMsg.textContent = data.error || 'Error al agendar la cita';
+                errorMsg.style.display = 'block';
+            }
+        } catch (error) {
+            errorMsg.textContent = 'No se pudo conectar con el servidor.';
             errorMsg.style.display = 'block';
         }
-    } catch (error) {
-        errorMsg.textContent = "No se pudo conectar con el servidor.";
-        errorMsg.style.display = 'block';
     }
-}
 
+    // Eventos de búsqueda y filtro por modalidad (RF-40)
+    (function setupFiltrosYModal() {
+        const inputBuscar = document.getElementById('buscar-especialista');
+        const btnLimpiarBusq = document.getElementById('btn-limpiar-busqueda');
+        const btnLimpiarTodos = document.getElementById('btn-limpiar-filtros');
+
+        if (inputBuscar) {
+            inputBuscar.addEventListener('input', (e) => {
+                textoBusqueda = e.target.value || '';
+                if (btnLimpiarBusq) {
+                    btnLimpiarBusq.style.display = textoBusqueda.trim() ? 'inline-flex' : 'none';
+                }
+                aplicarFiltros();
+            });
+        }
+
+        if (btnLimpiarBusq) {
+            btnLimpiarBusq.addEventListener('click', () => {
+                textoBusqueda = '';
+                inputBuscar.value = '';
+                btnLimpiarBusq.style.display = 'none';
+                inputBuscar.focus();
+                aplicarFiltros();
+            });
+        }
+
+        if (btnLimpiarTodos) {
+            btnLimpiarTodos.addEventListener('click', limpiarTodosLosFiltros);
+        }
+
+        document.querySelectorAll('#filtros-modalidad .modalidad-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                modalidadFiltro = btn.dataset.modalidad || '';
+                document.querySelectorAll('#filtros-modalidad .modalidad-chip').forEach(b => b.classList.remove('activo'));
+                btn.classList.add('activo');
+                aplicarFiltros();
+            });
+        });
+
+        // Eventos del modal de perfil ampliado (RF-41)
+        const overlay = document.getElementById('modal-perfil-especialista');
+        const btnCerrar = document.getElementById('btn-cerrar-modal-perfil');
+        const btnCerrarFooter = document.getElementById('btn-cerrar-modal-footer');
+        const btnAgendarPerfil = document.getElementById('btn-agendar-desde-perfil');
+
+        if (btnCerrar) btnCerrar.addEventListener('click', cerrarModalPerfil);
+        if (btnCerrarFooter) btnCerrarFooter.addEventListener('click', cerrarModalPerfil);
+        if (overlay) {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === overlay) cerrarModalPerfil();
+            });
+        }
+        if (btnAgendarPerfil) {
+            btnAgendarPerfil.addEventListener('click', () => {
+                const doc = doctorPerfilActual;
+                cerrarModalPerfil();
+                if (doc) abrirPanelAgendar(doc);
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && overlay && !overlay.hidden) {
+                cerrarModalPerfil();
+            }
+        });
+    })();
 
     document.getElementById('btn-logout').addEventListener('click', () => {
         NeuroPausaSession.cerrarSesion();
