@@ -42,6 +42,16 @@ from services.diario_service import (
     seleccionar_microhabitos_contextuales,
     validar_entrada_diario,
 )
+from services.citas_rules_service import (
+    ahora_peru,
+    generar_bloques_dia,
+    generar_codigo_reserva,
+    generar_contenido_ics,
+    generar_enlace_videollamada,
+    normalizar_fecha_hora_peru,
+    puede_reprogramar_cita,
+    validar_horario_cita,
+)
 
 salud_service = SaludService(
     repository=SaludRepository(get_connection),
@@ -1692,7 +1702,84 @@ def sedes():
 
 
 # ===========================================================
-# AGENDAR CITA
+# HORARIOS DISPONIBLES (RF-44, RF-45, RF-46, RF-47, RF-48)
+# ===========================================================
+
+@app.route("/api/horarios-disponibles", methods=["GET"])
+def horarios_disponibles():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        dni_doctor = (request.args.get("dniDoctor") or "").strip()
+        fecha_str = (request.args.get("fecha") or "").strip()
+        modalidad = (request.args.get("modalidad") or "Presencial").strip()
+
+        if not dni_doctor or not fecha_str:
+            return jsonify({"error": "dniDoctor y fecha son obligatorios"}), 400
+        if modalidad not in ("Presencial", "Virtual"):
+            return jsonify({"error": "Modalidad inválida"}), 400
+
+        try:
+            fecha_obj = datetime.date.fromisoformat(fecha_str)
+        except ValueError:
+            return jsonify({"error": "Formato de fecha inválido (usa YYYY-MM-DD)"}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                pac_row = cursor.fetchone()
+                dni_paciente = pac_row[0] if pac_row else None
+
+                cursor.execute(
+                    """
+                    SELECT FechaHoraCita
+                    FROM Cita
+                    WHERE DNIDoctor = %s
+                      AND FechaHoraCita::date = %s
+                      AND COALESCE(Estado, 'Programada') <> 'Cancelada'
+                    """,
+                    (dni_doctor, fecha_obj),
+                )
+                ocupados_doctor = {r[0].strftime("%H:%M") for r in cursor.fetchall() if r[0]}
+
+                ocupados_paciente = set()
+                if dni_paciente:
+                    cursor.execute(
+                        """
+                        SELECT FechaHoraCita
+                        FROM Cita
+                        WHERE DNIPaciente = %s
+                          AND FechaHoraCita::date = %s
+                          AND COALESCE(Estado, 'Programada') <> 'Cancelada'
+                        """,
+                        (dni_paciente, fecha_obj),
+                    )
+                    ocupados_paciente = {r[0].strftime("%H:%M") for r in cursor.fetchall() if r[0]}
+
+        bloques = generar_bloques_dia(
+            fecha=fecha_obj,
+            modalidad=modalidad,
+            ocupados_doctor=ocupados_doctor,
+            ocupados_paciente=ocupados_paciente,
+        )
+        return jsonify({
+            "fecha": fecha_obj.isoformat(),
+            "modalidad": modalidad,
+            "bloques": bloques,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/horarios-disponibles:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# AGENDAR CITA (RF-43..RF-49, RF-54, RF-57)
 # ===========================================================
 
 @app.route("/api/agendar-cita", methods=["POST"])
@@ -1701,14 +1788,18 @@ def agendar_cita():
         if 'user_id' not in session:
             return jsonify({"error": "No has iniciado sesión"}), 401
 
-        datos = request.get_json()
-        dni_doctor = datos.get("dniDoctor")
+        datos = request.get_json() or {}
+        dni_doctor = (datos.get("dniDoctor") or "").strip()
         modalidad = (datos.get("modalidad") or "").strip()  # "Presencial" | "Virtual"
-        id_sede = datos.get("idSede")  # puede ser None si es Virtual
-        fecha_hora = datos.get("fechaHora")  # ISO string, ej "2026-08-29T09:30:00"
+        id_sede = datos.get("idSede")  # None si es Virtual
+        fecha_hora = datos.get("fechaHora")  # ISO string, ej "2026-12-29T09:30:00"
 
+        if not dni_doctor:
+            return jsonify({"error": "Selecciona un especialista"}), 400
         if modalidad not in ("Presencial", "Virtual"):
             return jsonify({"error": "Modalidad inválida. Elige Presencial o Virtual"}), 400
+        if modalidad == "Presencial" and not id_sede:
+            return jsonify({"error": "Selecciona una sede clínica para citas presenciales"}), 400
 
         # RF-42: Validar que el especialista ofrezca la modalidad seleccionada
         doctor_info = especialistas_service.obtener_doctor_por_dni(dni_doctor)
@@ -1722,56 +1813,110 @@ def agendar_cita():
                     "error": "Este especialista atiende únicamente en modalidad virtual"
                 }), 400
 
-        from datetime import datetime as dt, timezone, timedelta
-        tz_peru = timezone(timedelta(hours=-5))
-        try:
-            fecha_hora_dt = dt.fromisoformat(fecha_hora.replace('Z', '+00:00'))
-        except (ValueError, AttributeError):
-            return jsonify({"error": "Formato de fecha inválido"}), 400
+        # RF-44, RF-45, RF-46: Validar fecha/hora futura en UTC-5, horario laboral y bloque de 30 min
+        fecha_hora_local, err_fecha = normalizar_fecha_hora_peru(fecha_hora)
+        if err_fecha:
+            return jsonify({"error": err_fecha}), 400
 
-        # Normalizar siempre a hora local de Perú (UTC-5) sin tzinfo para TIMESTAMP WITHOUT TIME ZONE
-        if fecha_hora_dt.tzinfo is not None:
-            fecha_hora_local = fecha_hora_dt.astimezone(tz_peru).replace(tzinfo=None)
-        else:
-            fecha_hora_local = fecha_hora_dt
-
-        ahora_peru = dt.now(tz_peru).replace(tzinfo=None)
-        if fecha_hora_local <= ahora_peru:
-            return jsonify({"error": "No puedes agendar una cita en el pasado"}), 400
+        horario_ok, err_horario = validar_horario_cita(fecha_hora_local, modalidad)
+        if not horario_ok:
+            return jsonify({"error": err_horario}), 400
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
+                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 paciente_row = cursor.fetchone()
                 if not paciente_row:
                     return jsonify({"error": "Debes completar tu perfil (DNI) antes de agendar una cita"}), 400
                 dni_paciente = paciente_row[0]
 
+                # RF-47: Anti-colisión para el mismo doctor y horario
                 cursor.execute(
                     """SELECT 1 FROM Cita
                     WHERE DNIDoctor = %s
                       AND FechaHoraCita = %s
-                      AND COALESCE(Estado, 'Programada') != 'Cancelada'
+                      AND COALESCE(Estado, 'Programada') <> 'Cancelada'
                     FOR UPDATE""",
-                    (dni_doctor, fecha_hora_local)
+                    (dni_doctor, fecha_hora_local),
                 )
                 if cursor.fetchone():
-                    return jsonify({"error": "Ese horario ya fue reservado con este especialista"}), 409
+                    return jsonify({
+                        "error": "Este horario acaba de ser ocupado con este especialista. Por favor elige otro bloque disponible.",
+                        "conflictType": "doctor",
+                    }), 409
 
+                # RF-48: Anti-colisión para la misma paciente a la misma fecha y hora
+                cursor.execute(
+                    """SELECT 1 FROM Cita
+                    WHERE DNIPaciente = %s
+                      AND FechaHoraCita = %s
+                      AND COALESCE(Estado, 'Programada') <> 'Cancelada'
+                    FOR UPDATE""",
+                    (dni_paciente, fecha_hora_local),
+                )
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "Ya tienes otra cita confirmada en esa misma fecha y hora. Elige un horario distinto.",
+                        "conflictType": "paciente",
+                    }), 409
+
+                sede_final = id_sede if modalidad == "Presencial" else None
                 cursor.execute(
                     """INSERT INTO Cita (DNIPaciente, DNIDoctor, IdSede, FechaHoraCita, TipoCita, Estado)
-                    VALUES (%s, %s, %s, %s, %s, 'Programada')""",
-                    (dni_paciente, dni_doctor, id_sede if modalidad == "Presencial" else None, fecha_hora_local, modalidad)
+                    VALUES (%s, %s, %s, %s, %s, 'Confirmada')
+                    RETURNING IdCita""",
+                    (dni_paciente, dni_doctor, sede_final, fecha_hora_local, modalidad),
                 )
+                id_cita = cursor.fetchone()[0]
+                codigo_reserva = generar_codigo_reserva(id_cita, fecha_hora_local)
+                enlace_virtual = generar_enlace_videollamada(codigo_reserva) if modalidad == "Virtual" else None
+
+                cursor.execute(
+                    "UPDATE Cita SET CodigoReserva = %s, EnlaceVirtual = %s WHERE IdCita = %s",
+                    (codigo_reserva, enlace_virtual, id_cita),
+                )
+
+                sede_nombre = ""
+                sede_direccion = ""
+                if sede_final:
+                    cursor.execute("SELECT NombreSede, Direccion FROM Sede WHERE IdSede = %s", (sede_final,))
+                    s_row = cursor.fetchone()
+                    if s_row:
+                        sede_nombre, sede_direccion = s_row[0] or "", s_row[1] or ""
             conn.commit()
         especialistas_service.invalidar_citas_usuario(session['user_id'])
 
-        return jsonify({"mensaje": "Cita agendada correctamente"}), 201
+        comprobante = {
+            "idCita": id_cita,
+            "codigoReserva": codigo_reserva,
+            "doctor": doctor_info["nombre"] if doctor_info else "Especialista NeuroPausa",
+            "especialidad": doctor_info["especialidad"] if doctor_info else "Especialista",
+            "modalidad": modalidad,
+            "fechaHora": fecha_hora_local.isoformat(),
+            "sede": sede_nombre,
+            "direccionSede": sede_direccion,
+            "enlaceVirtual": enlace_virtual or "",
+            "estado": "Confirmada",
+        }
+        return jsonify({
+            "mensaje": "Cita agendada correctamente",
+            "comprobante": comprobante,
+        }), 201
 
     except PoolTimeoutError:
         raise
-    except psycopg2.IntegrityError:
-        return jsonify({"error": "Ese horario ya fue reservado con este especialista"}), 409
+    except psycopg2.IntegrityError as ie:
+        msg_ie = str(ie).lower()
+        if "paciente" in msg_ie:
+            return jsonify({
+                "error": "Ya tienes otra cita confirmada en esa misma fecha y hora.",
+                "conflictType": "paciente",
+            }), 409
+        return jsonify({
+            "error": "Este horario acaba de ser ocupado por otra persona. Por favor selecciona otro bloque.",
+            "conflictType": "doctor",
+        }), 409
     except Exception:
         print("ERROR EN /api/agendar-cita:")
         print(traceback.format_exc())

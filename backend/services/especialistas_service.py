@@ -2,6 +2,14 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional
 from services.salud_service import TTLCache
+from services.citas_rules_service import (
+    ahora_peru,
+    cita_ya_finalizo,
+    generar_codigo_reserva,
+    generar_enlace_videollamada,
+    puede_reprogramar_cita,
+    puede_unirse_videollamada,
+)
 
 
 NOMBRES_MASCULINOS = {
@@ -353,16 +361,72 @@ class EspecialistasRepository:
         finally:
             conn.close()
 
+    def _asegurar_esquema_citas(self, conn, cursor) -> None:
+        if getattr(self, "_citas_schema_checked", False):
+            return
+        try:
+            cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS CodigoReserva VARCHAR(40)")
+            cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS EnlaceVirtual TEXT")
+            cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS Calificacion INTEGER")
+            cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS ResenaPrivada TEXT")
+            # RF-47 y RF-48: Índices únicos parciales anti-colisiones en BD (solo citas activas no canceladas)
+            cursor.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_cita_doctor_horario_activo
+                ON Cita (DNIDoctor, FechaHoraCita)
+                WHERE COALESCE(Estado, 'Programada') <> 'Cancelada'
+                """
+            )
+            cursor.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS uq_cita_paciente_horario_activo
+                ON Cita (DNIPaciente, FechaHoraCita)
+                WHERE COALESCE(Estado, 'Programada') <> 'Cancelada'
+                """
+            )
+            conn.commit()
+            self._citas_schema_checked = True
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+
     def obtener_citas_usuario(self, user_id: int) -> List[Dict[str, Any]]:
         conn = self._get_connection()
         try:
             cursor = conn.cursor()
+            self._asegurar_esquema_citas(conn, cursor)
+            ahora = ahora_peru()
+
+            # RF-52: Marcar automáticamente como Realizada las citas cuya fecha y hora ya finalizaron (+30 min)
+            try:
+                limite_finalizada = ahora - __import__("datetime").timedelta(minutes=30)
+                cursor.execute(
+                    """
+                    UPDATE Cita
+                    SET Estado = 'Realizada'
+                    WHERE DNIPaciente = (SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s LIMIT 1)
+                      AND COALESCE(Estado, 'Programada') IN ('Programada', 'Confirmada')
+                      AND FechaHoraCita <= %s
+                    """,
+                    (user_id, limite_finalizada),
+                )
+                conn.commit()
+            except Exception:
+                try:
+                    conn.rollback()
+                except Exception:
+                    pass
+
             cursor.execute(
                 """
                 SELECT
+                    c.IdCita,
                     c.FechaHoraCita,
                     c.TipoCita,
                     c.Estado,
+                    d.DNIDoctor,
                     d.Nombre,
                     d.Apellidos,
                     (
@@ -371,8 +435,13 @@ class EspecialistasRepository:
                         JOIN EspecialidadMedica e ON e.IdEspecialidad = de.IdEspecialidad
                         WHERE de.DNIDoctor = d.DNIDoctor
                     ) AS Especialidad,
+                    c.IdSede,
                     s.NombreSede,
-                    s.Direccion
+                    s.Direccion,
+                    c.CodigoReserva,
+                    c.EnlaceVirtual,
+                    c.Calificacion,
+                    c.ResenaPrivada
                 FROM Cita c
                 JOIN Paciente p ON p.DNIPaciente = c.DNIPaciente
                 JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
@@ -385,15 +454,48 @@ class EspecialistasRepository:
             filas = cursor.fetchall()
             citas = []
             for f in filas:
-                fecha_dt = f[0]
+                id_cita = f[0]
+                fecha_dt = f[1]
+                modalidad = f[2] or "Presencial"
+                estado_raw = f[3] or "Programada"
+                if estado_raw in ("Programada", "Confirmada") and fecha_dt and cita_ya_finalizo(fecha_dt, ahora):
+                    estado_norm = "Realizada"
+                elif estado_raw == "Programada":
+                    estado_norm = "Confirmada"
+                else:
+                    estado_norm = estado_raw
+
+                codigo = (f[11] or "").strip() or (
+                    generar_codigo_reserva(id_cita, fecha_dt) if fecha_dt else f"NP-{id_cita:04d}"
+                )
+                enlace = (f[12] or "").strip() or (
+                    generar_enlace_videollamada(codigo) if modalidad == "Virtual" else ""
+                )
+                puede_unirse = puede_unirse_videollamada(fecha_dt, modalidad, estado_norm, ahora)
+                puede_reprog, _ = (
+                    puede_reprogramar_cita(fecha_dt, estado_norm, ahora)
+                    if fecha_dt
+                    else (False, None)
+                )
+
                 citas.append({
+                    "idCita": id_cita,
+                    "codigoReserva": codigo,
                     "fechaHora": fecha_dt.isoformat() if fecha_dt else "",
-                    "modalidad": f[1] or "Presencial",
-                    "estado": f[2] or "Programada",
-                    "doctor": _formatear_nombre_doctor(f[3] or "", f[4] or ""),
-                    "especialidad": f[5] or "Especialista",
-                    "sede": f[6] or "",
-                    "direccionSede": f[7] or "",
+                    "modalidad": modalidad,
+                    "estado": estado_norm,
+                    "dniDoctor": f[4],
+                    "doctor": _formatear_nombre_doctor(f[5] or "", f[6] or ""),
+                    "especialidad": f[7] or "Especialista",
+                    "idSede": f[8],
+                    "sede": f[9] or "",
+                    "direccionSede": f[10] or "",
+                    "enlaceVirtual": enlace if modalidad == "Virtual" else "",
+                    "puedeUnirse": puede_unirse,
+                    "puedeReprogramar": puede_reprog,
+                    "puedeCancelar": estado_norm == "Confirmada" and bool(fecha_dt and fecha_dt > ahora),
+                    "calificacion": int(f[13]) if f[13] is not None else None,
+                    "resenaPrivada": (f[14] or "").strip(),
                 })
             return citas
         finally:
