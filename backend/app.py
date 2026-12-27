@@ -29,6 +29,7 @@ from services.salud_service import SaludRepository, SaludService, EvaluadorSalud
 from services.especialistas_service import EspecialistasRepository, EspecialistasService
 from services.notificaciones_service import NotificacionesService
 from services.auditoria_service import AuditoriaService
+from services.admin_service import AdminService
 from services.doctor_service import (
     DoctorRepository,
     normalizar_rol,
@@ -176,6 +177,11 @@ SLOW_REQUEST_THRESHOLD_MS = float(os.getenv("SLOW_REQUEST_THRESHOLD_MS", "1500")
 @app.before_request
 def _registrar_inicio_peticion():
     g._request_started_at = time.perf_counter()
+    # RNF-06: Exigir HTTPS en producción (detrás del reverse proxy de Render)
+    if IS_PRODUCTION and request.path not in ("/health", "/ping"):
+        proto = (request.headers.get("X-Forwarded-Proto") or request.scheme or "").split(",")[0].strip().lower()
+        if proto and proto != "https":
+            return jsonify({"error": "Todas las comunicaciones deben realizarse por HTTPS."}), 403
 
 
 @app.after_request
@@ -186,6 +192,23 @@ def _agregar_header_latencia(response):
         response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
         if elapsed_ms > SLOW_REQUEST_THRESHOLD_MS and request.path.startswith("/api/"):
             print(f"WARN LATENCIA RNF-01: {request.method} {request.path} tardó {elapsed_ms:.1f} ms")
+
+    # RNF-06: Cabeceras de seguridad de transporte y navegador
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    if IS_PRODUCTION or request.is_secure:
+        response.headers.setdefault(
+            "Strict-Transport-Security",
+            "max-age=31536000; includeSubDomains; preload",
+        )
+
+    # RNF-12: Nunca cachear respuestas con datos sensibles de salud en navegador o proxies
+    if es_ruta_datos_sensibles(request.path):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+
     return response
 
 CORS(
@@ -316,6 +339,7 @@ def _enviar_correo_html(correo_destino, nombre_destino, asunto, html_content):
 
 # Servicio transversal de auditoría, logs Brevo y privacidad (RF-83..RF-85)
 auditoria_service = AuditoriaService(connection_factory=get_connection)
+admin_service = AdminService(connection_factory=get_connection)
 
 
 # Servicio de notificaciones y recordatorios automáticos por correo (RF-59..RF-64)
@@ -2902,6 +2926,10 @@ def actualizar_consentimiento_privacidad():
             compartir_diario=compartir,
             ip_origen=ip_origen.split(",")[0].strip(),
         )
+        try:
+            doctor_repo.actualizar_consentimiento_diario_usuario(session['user_id'], compartir)
+        except Exception:
+            pass
         mensaje = (
             "Has autorizado compartir tu Diario de síntomas con tus especialistas."
             if compartir else
@@ -3880,6 +3908,271 @@ def privacidad_consentimiento_medico():
         raise
     except Exception:
         print("ERROR EN /api/privacidad/consentimiento-medico:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# MÓDULO 10: PANEL DE ADMINISTRADOR (RF-80, RF-81, RF-84)
+# ===========================================================
+
+def _requiere_rol_admin():
+    if "user_id" not in session:
+        return jsonify({"error": "No hay sesión activa"}), 401
+    if normalizar_rol(session.get("rol")) != "Admin":
+        return jsonify({"error": "Acceso restringido a administradores"}), 403
+    return None
+
+
+def _ip_cliente():
+    return (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+
+
+@app.route("/api/admin/especialidades", methods=["GET"])
+def admin_listar_especialidades():
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    return jsonify(admin_service.listar_especialidades()), 200
+
+
+@app.route("/api/admin/especialistas", methods=["GET"])
+def admin_listar_especialistas():
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        return jsonify(admin_service.listar_especialistas()), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/admin/especialistas:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/especialistas", methods=["POST"])
+def admin_crear_especialista():
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        res, err_msg, code = admin_service.crear_especialista(datos)
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        especialistas_service._cache_catalogo.invalidate(especialistas_service.CATALOGO_KEY)
+        auditoria_service.registrar_evento(
+            tipo_evento="ESPECIALISTA_CREADO",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Doctor",
+            entidad_id=res["dni"],
+            detalle={"nombre": res["nombre"], "correo": res["correo"]},
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Especialista creado correctamente", "especialista": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/admin/especialistas:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/especialistas/<dni>", methods=["PUT"])
+def admin_editar_especialista(dni):
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        res, err_msg, code = admin_service.editar_especialista(dni, datos)
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        especialistas_service._cache_catalogo.invalidate(especialistas_service.CATALOGO_KEY)
+        auditoria_service.registrar_evento(
+            tipo_evento="ESPECIALISTA_EDITADO",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Doctor",
+            entidad_id=dni,
+            detalle={"nombre": res["nombre"]},
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Especialista actualizado correctamente", "especialista": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/admin/especialistas:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/especialistas/<dni>/estado", methods=["PATCH"])
+def admin_estado_especialista(dni):
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        activo = bool(datos.get("activo", True))
+        res, err_msg, code = admin_service.cambiar_estado_especialista(dni, activo)
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        especialistas_service._cache_catalogo.invalidate(especialistas_service.CATALOGO_KEY)
+        auditoria_service.registrar_evento(
+            tipo_evento="ESPECIALISTA_ESTADO",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Doctor",
+            entidad_id=dni,
+            detalle={"activo": activo, "nombre": res["nombre"]},
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Estado actualizado", "especialista": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PATCH /api/admin/especialistas/estado:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/sedes", methods=["GET"])
+def admin_listar_sedes():
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        return jsonify(admin_service.listar_sedes()), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/admin/sedes:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/sedes", methods=["POST"])
+def admin_crear_sede():
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        res, err_msg, code = admin_service.crear_sede(datos)
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        especialistas_service._cache_catalogo.invalidate(especialistas_service.CATALOGO_KEY)
+        auditoria_service.registrar_evento(
+            tipo_evento="SEDE_CREADA",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Sede",
+            entidad_id=res["id"],
+            detalle=res,
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Sede creada correctamente", "sede": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/admin/sedes:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/sedes/<int:id_sede>", methods=["PUT"])
+def admin_editar_sede(id_sede):
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        res, err_msg, code = admin_service.editar_sede(id_sede, datos)
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        especialistas_service._cache_catalogo.invalidate(especialistas_service.CATALOGO_KEY)
+        auditoria_service.registrar_evento(
+            tipo_evento="SEDE_EDITADA",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Sede",
+            entidad_id=id_sede,
+            detalle=res,
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Sede actualizada correctamente", "sede": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/admin/sedes:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/sedes/<int:id_sede>/estado", methods=["PATCH"])
+def admin_estado_sede(id_sede):
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        activo = bool(datos.get("activo", True))
+        res, err_msg, code = admin_service.cambiar_estado_sede(id_sede, activo)
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        especialistas_service._cache_catalogo.invalidate(especialistas_service.CATALOGO_KEY)
+        auditoria_service.registrar_evento(
+            tipo_evento="SEDE_ESTADO",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Sede",
+            entidad_id=id_sede,
+            detalle=res,
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Estado de sede actualizado", "sede": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PATCH /api/admin/sedes/estado:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/usuarios/<int:id_usuario>/rol", methods=["PUT"])
+def admin_cambiar_rol_usuario(id_usuario):
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        datos = request.get_json() or {}
+        res, err_msg, code = admin_service.cambiar_rol_usuario(id_usuario, datos.get("rol"))
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        auditoria_service.registrar_evento(
+            tipo_evento="CAMBIO_ROL",
+            id_usuario=session.get("user_id"),
+            rol_usuario="Admin",
+            entidad="Usuario",
+            entidad_id=id_usuario,
+            detalle=res,
+            ip_origen=_ip_cliente(),
+        )
+        return jsonify({"mensaje": "Rol actualizado correctamente", "cambio": res}), code
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/admin/usuarios/rol:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
