@@ -117,7 +117,9 @@ if (respuesta.ok) {
         sessionStorage.setItem('np_auth_ok', '1');
         sessionStorage.setItem('np_user_rol', data.rol || 'Paciente');
     } catch (_) {}
-    if (data.rol === 'Doctor') {
+    if (data.rol === 'Admin') {
+        window.location.href = "../../../dashboard/presentation/pages/panel-admin.html";
+    } else if (data.rol === 'Doctor') {
         window.location.href = "../../../dashboard/presentation/pages/panel-medico.html";
     } else if (!data.onboardingCompleto) {
         window.location.href = "onboarding.html";
