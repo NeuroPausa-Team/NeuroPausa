@@ -252,8 +252,6 @@
                     </div>
                 </div>
             </div>
-
-            <button class="btn-logout-danger" id="btn-logout-card">Cerrar sesión</button>
         </div>
 
         <div class="card">
@@ -326,6 +324,19 @@
         <div class="modal-acciones">
             <button type="button" class="btn-secundario" onclick="cerrarModalEliminarCuenta()">Cancelar</button>
             <button type="button" class="btn-peligro-solido" id="btn-confirmar-eliminar" onclick="confirmarEliminacionCuenta()">Eliminar definitivamente</button>
+        </div>
+    </div>
+</div>
+
+<!-- RF-72: Modal de confirmación clara para cerrar sesión (ubicación única en sidebar) -->
+<div class="modal-overlay" id="modal-confirmar-logout" role="dialog" aria-modal="true" aria-labelledby="modal-logout-titulo" hidden>
+    <div class="modal-card">
+        <button type="button" class="modal-cerrar" onclick="cerrarModalLogout()" aria-label="Cerrar">✕</button>
+        <h2 id="modal-logout-titulo" class="modal-titulo">¿Cerrar sesión?</h2>
+        <p class="modal-desc">Tu sesión actual en NeuroPausa se cerrará de forma segura en este dispositivo. Podrás volver a ingresar cuando lo desees.</p>
+        <div class="modal-acciones">
+            <button type="button" class="btn-secundario" onclick="cerrarModalLogout()">Quedarme aquí</button>
+            <button type="button" class="btn-primario" id="btn-confirmar-logout" onclick="confirmarCerrarSesion()">Sí, cerrar sesión</button>
         </div>
     </div>
 </div>
@@ -791,12 +802,41 @@
         }
     }
 
-    function cerrarSesion() {
+    // RF-72: Única ubicación consistente de Cerrar sesión (sidebar) con confirmación clara
+    function abrirModalLogout() {
+        const modal = document.getElementById('modal-confirmar-logout');
+        if (!modal) {
+            NeuroPausaSession.cerrarSesion();
+            return;
+        }
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarModalLogout() {
+        const modal = document.getElementById('modal-confirmar-logout');
+        if (!modal) return;
+        modal.hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    function confirmarCerrarSesion() {
+        cerrarModalLogout();
         NeuroPausaSession.cerrarSesion();
     }
 
-    document.getElementById('btn-logout-sidebar').addEventListener('click', cerrarSesion);
-    document.getElementById('btn-logout-card').addEventListener('click', cerrarSesion);
+    document.getElementById('btn-logout-sidebar').addEventListener('click', abrirModalLogout);
+    document.getElementById('modal-confirmar-logout')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modal-confirmar-logout') cerrarModalLogout();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const mDel = document.getElementById('modal-eliminar-cuenta');
+        if (mDel && !mDel.hidden) cerrarModalEliminarCuenta();
+        const mLog = document.getElementById('modal-confirmar-logout');
+        if (mLog && !mLog.hidden) cerrarModalLogout();
+    });
 
     (function setupMobileSidebar() {
         const toggle = document.getElementById('menuToggle');

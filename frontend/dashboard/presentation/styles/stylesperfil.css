@@ -325,19 +325,6 @@ h1 {
     line-height: 1.45;
 }
 
-.btn-logout-danger {
-    width: 100%;
-    background: white;
-    border: 1px solid #e0a0a0;
-    color: #c0392b;
-    padding: 14px;
-    border-radius: 30px;
-    margin-top: 16px;
-    cursor: pointer;
-    font-weight: bold;
-    font-family: Arial, sans-serif;
-}
-
 .mensaje-error { color: #c0392b; display: none; font-size: 13px; margin-bottom: 10px; }
 .mensaje-exito { color: #2E7D32; display: none; font-size: 13px; margin-bottom: 10px; }
 
@@ -666,4 +653,6 @@ input:checked + .slider-toggle:before { transform: translateX(18px); }
 
     .datos-grid { flex-direction: column; gap: 12px; }
     .perfil-header { flex-wrap: wrap; }
+    .modal-acciones { flex-direction: column-reverse; }
+    .modal-acciones button { width: 100%; }
 }
