@@ -92,14 +92,49 @@
                 </div>
             </div>
 
-            <!-- ACORDEÓN: NOTIFICACIONES -->
+            <!-- ACORDEÓN: NOTIFICACIONES (RF-63) -->
             <div class="acordeon">
                 <button class="acordeon-header" onclick="toggleAcordeon('panel-notif')">
                     <span>Notificaciones</span>
                     <span class="chevron">›</span>
                 </button>
                 <div class="acordeon-panel" id="panel-notif">
-                    <p class="texto-simple">Próximamente podrás configurar recordatorios para tu diario y citas.</p>
+                    <p class="texto-simple notif-intro">Elige qué correos y recordatorios deseas recibir en tu correo registrado:</p>
+
+                    <div class="toggle-fila">
+                        <div class="notif-texto">
+                            <strong>Recordatorios y avisos de citas</strong>
+                            <span class="notif-desc">Confirmación inmediata, recordatorios 24h y 1h antes, reprogramaciones y cancelaciones.</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="notif-citas" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-fila">
+                        <div class="notif-texto">
+                            <strong>Recordatorio diario del Diario</strong>
+                            <span class="notif-desc">Un recordatorio amigable para registrar cómo te sientes y mantener tu racha.</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="notif-diario" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+
+                    <div class="toggle-fila">
+                        <div class="notif-texto">
+                            <strong>Consejos semanales de bienestar</strong>
+                            <span class="notif-desc">Guías prácticas sobre sueño, manejo del estrés y autocuidado en tu correo.</span>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="notif-consejos" checked>
+                            <span class="slider-toggle"></span>
+                        </label>
+                    </div>
+
+                    <p id="notif-estado" class="notif-estado" role="status" aria-live="polite"></p>
                 </div>
             </div>
 
@@ -187,11 +222,71 @@
                 selectTrato.value = data.tratoPreferido || 'femenino';
             }
 
+            cargarPreferenciasNotificaciones();
+
         } catch (error) {
             console.error(error);
             NeuroPausaSession.manejarErrorRedAuth();
         }
     }
+
+    async function cargarPreferenciasNotificaciones() {
+        try {
+            const res = await fetch(`${API_URL}/api/notificaciones/preferencias`, { credentials: 'include' });
+            if (!res.ok) return;
+            const prefs = await res.json();
+            const elCitas = document.getElementById('notif-citas');
+            const elDiario = document.getElementById('notif-diario');
+            const elConsejos = document.getElementById('notif-consejos');
+            if (elCitas) elCitas.checked = prefs.notifCitas !== false;
+            if (elDiario) elDiario.checked = prefs.notifDiario !== false;
+            if (elConsejos) elConsejos.checked = prefs.notifConsejos !== false;
+        } catch (error) {
+            console.error('Error al cargar preferencias de notificaciones:', error);
+        }
+    }
+
+    async function guardarPreferenciasNotificaciones() {
+        const estadoEl = document.getElementById('notif-estado');
+        const payload = {
+            notifCitas: document.getElementById('notif-citas')?.checked ?? true,
+            notifDiario: document.getElementById('notif-diario')?.checked ?? true,
+            notifConsejos: document.getElementById('notif-consejos')?.checked ?? true,
+        };
+        if (estadoEl) {
+            estadoEl.className = 'notif-estado';
+            estadoEl.textContent = 'Guardando preferencias...';
+        }
+        try {
+            const res = await fetch(`${API_URL}/api/notificaciones/preferencias`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify(payload),
+            });
+            if (res.ok) {
+                if (estadoEl) {
+                    estadoEl.className = 'notif-estado notif-estado--ok';
+                    estadoEl.textContent = 'Preferencias de notificaciones guardadas ✓';
+                }
+            } else {
+                const err = await res.json().catch(() => ({}));
+                if (estadoEl) {
+                    estadoEl.className = 'notif-estado notif-estado--err';
+                    estadoEl.textContent = err.error || 'No se pudieron guardar tus preferencias.';
+                }
+            }
+        } catch (error) {
+            if (estadoEl) {
+                estadoEl.className = 'notif-estado notif-estado--err';
+                estadoEl.textContent = 'Error de conexión al guardar preferencias.';
+            }
+        }
+    }
+
+    ['notif-citas', 'notif-diario', 'notif-consejos'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', guardarPreferenciasNotificaciones);
+    });
 
     function toggleAcordeon(id) {
         const panel = document.getElementById(id);
