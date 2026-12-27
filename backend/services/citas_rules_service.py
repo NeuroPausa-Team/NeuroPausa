@@ -1,8 +1,11 @@
 import datetime
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
-
-TZ_PERU = datetime.timezone(datetime.timedelta(hours=-5))
+from services.integridad_service import (
+    TZ_LIMA as TZ_PERU,
+    ahora_lima as ahora_peru,
+    normalizar_datetime_lima as normalizar_fecha_hora_peru,
+)
 
 # RF-45 y RF-46: Reglas de horario laboral y bloques de 30 minutos
 DURACION_BLOQUE_MINUTOS = 30
@@ -12,27 +15,6 @@ HORA_INICIO_VIRTUAL = 7       # 07:00 a. m. (extendido configurable)
 HORA_FIN_VIRTUAL = 22         # 10:00 p. m. (último inicio 21:30)
 ANTICIPACION_REPROGRAMAR_HORAS = 2
 VENTANA_UNIRSE_VIDEOLLAMADA_MIN = 15
-
-
-def ahora_peru() -> datetime.datetime:
-    """Hora actual de Perú (UTC-5) sin tzinfo para comparar con TIMESTAMP WITHOUT TIME ZONE."""
-    return datetime.datetime.now(TZ_PERU).replace(tzinfo=None)
-
-
-def normalizar_fecha_hora_peru(fecha_hora_str: Optional[str]) -> Tuple[Optional[datetime.datetime], Optional[str]]:
-    if not fecha_hora_str or not isinstance(fecha_hora_str, str):
-        return None, "Formato de fecha y hora inválido"
-    try:
-        dt_val = datetime.datetime.fromisoformat(fecha_hora_str.strip().replace("Z", "+00:00"))
-    except ValueError:
-        return None, "Formato de fecha y hora inválido"
-
-    if dt_val.tzinfo is not None:
-        dt_local = dt_val.astimezone(TZ_PERU).replace(tzinfo=None)
-    else:
-        dt_local = dt_val
-
-    return dt_local.replace(microsecond=0), None
 
 
 def obtener_rango_horario(

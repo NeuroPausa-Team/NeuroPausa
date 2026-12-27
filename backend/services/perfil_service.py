@@ -2,6 +2,7 @@ import datetime
 import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
+from services.integridad_service import hoy_lima
 
 MESES_ES = {
     1: "Enero",
@@ -108,7 +109,7 @@ def validar_fecha_nacimiento(fecha_raw: Any) -> Tuple[bool, Optional[datetime.da
     except ValueError:
         return False, None, "Formato de fecha de nacimiento inválido (usa YYYY-MM-DD)"
 
-    hoy = datetime.date.today()
+    hoy = hoy_lima()
     if fecha >= hoy:
         return False, None, "La fecha de nacimiento debe ser anterior a hoy"
 
