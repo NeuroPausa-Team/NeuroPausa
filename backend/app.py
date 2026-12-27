@@ -2160,24 +2160,28 @@ def eliminar_cuenta():
                     )
                     cursor.execute("DELETE FROM DiarioSintoma WHERE DNIPaciente = %s", (dni_paciente,))
 
-                    # Tablas opcionales protegidas con SAVEPOINT
-                    for tabla_opt, col_opt, val_opt in [
-                        ("MicroHabitoDiario", "DNIPaciente", dni_paciente),
-                        ("Cita", "DNIPaciente", dni_paciente),
-                    ]:
+                    # Tablas opcionales protegidas con SAVEPOINT (sentencias SQL estáticas parametrizadas - RNF-07)
+                    for sql_opt in (
+                        "DELETE FROM MicroHabitoDiario WHERE DNIPaciente = %s",
+                        "DELETE FROM Cita WHERE DNIPaciente = %s",
+                    ):
                         cursor.execute("SAVEPOINT sp_del_opt")
                         try:
-                            cursor.execute(f"DELETE FROM {tabla_opt} WHERE {col_opt} = %s", (val_opt,))
+                            cursor.execute(sql_opt, (dni_paciente,))
                             cursor.execute("RELEASE SAVEPOINT sp_del_opt")
                         except Exception:
                             cursor.execute("ROLLBACK TO SAVEPOINT sp_del_opt")
 
                     cursor.execute("DELETE FROM Paciente WHERE IdUsuario = %s", (user_id,))
 
-                for tabla_u in ("SuscripcionUsuario", "SoporteTicket", "PreferenciaNotificacion"):
+                for sql_u in (
+                    "DELETE FROM SuscripcionUsuario WHERE IdUsuario = %s",
+                    "DELETE FROM SoporteTicket WHERE IdUsuario = %s",
+                    "DELETE FROM PreferenciaNotificacion WHERE IdUsuario = %s",
+                ):
                     cursor.execute("SAVEPOINT sp_del_u")
                     try:
-                        cursor.execute(f"DELETE FROM {tabla_u} WHERE IdUsuario = %s", (user_id,))
+                        cursor.execute(sql_u, (user_id,))
                         cursor.execute("RELEASE SAVEPOINT sp_del_u")
                     except Exception:
                         cursor.execute("ROLLBACK TO SAVEPOINT sp_del_u")
