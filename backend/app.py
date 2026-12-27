@@ -59,6 +59,7 @@ from services.citas_rules_service import (
     generar_codigo_reserva,
     generar_contenido_ics,
     generar_enlace_videollamada,
+    hora_en_ventanas_doctor,
     normalizar_fecha_hora_peru,
     puede_reprogramar_cita,
     validar_horario_cita,
@@ -2282,6 +2283,8 @@ def horarios_disponibles():
         dni_doctor = (request.args.get("dniDoctor") or "").strip()
         fecha_str = (request.args.get("fecha") or "").strip()
         modalidad = (request.args.get("modalidad") or "Presencial").strip()
+        id_sede_raw = (request.args.get("idSede") or "").strip()
+        id_sede = int(id_sede_raw) if id_sede_raw.isdigit() else None
 
         if not dni_doctor or not fecha_str:
             return jsonify({"error": "dniDoctor y fecha son obligatorios"}), 400
@@ -2292,6 +2295,14 @@ def horarios_disponibles():
             fecha_obj = datetime.date.fromisoformat(fecha_str)
         except ValueError:
             return jsonify({"error": "Formato de fecha inválido (usa YYYY-MM-DD)"}), 400
+
+        # RF-75: Consultar horarios personalizados y bloqueos configurados por el doctor
+        reglas_doc = doctor_repo.obtener_reglas_fecha_para_reserva(
+            dni_doctor=dni_doctor,
+            fecha=fecha_obj,
+            modalidad=modalidad,
+            id_sede=id_sede if modalidad == "Presencial" else None,
+        )
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
@@ -2331,10 +2342,15 @@ def horarios_disponibles():
             modalidad=modalidad,
             ocupados_doctor=ocupados_doctor,
             ocupados_paciente=ocupados_paciente,
+            bloqueado_doctor=reglas_doc["bloqueado"],
+            usa_disponibilidad_doctor=reglas_doc["usaPersonalizado"],
+            ventanas_doctor=reglas_doc["ventanas"],
         )
         return jsonify({
             "fecha": fecha_obj.isoformat(),
             "modalidad": modalidad,
+            "bloqueado": reglas_doc["bloqueado"],
+            "motivoBloqueo": reglas_doc["motivoBloqueo"],
             "bloques": bloques,
         }), 200
 
@@ -2389,6 +2405,23 @@ def agendar_cita():
         horario_ok, err_horario = validar_horario_cita(fecha_hora_local, modalidad)
         if not horario_ok:
             return jsonify({"error": err_horario}), 400
+
+        # RF-75: Verificar bloqueos de descanso/vacaciones y horarios configurados por el doctor
+        sede_int = int(id_sede) if (modalidad == "Presencial" and str(id_sede).isdigit()) else None
+        reglas_doc = doctor_repo.obtener_reglas_fecha_para_reserva(
+            dni_doctor=dni_doctor,
+            fecha=fecha_hora_local.date(),
+            modalidad=modalidad,
+            id_sede=sede_int,
+        )
+        if reglas_doc["bloqueado"]:
+            return jsonify({
+                "error": f"El especialista no atiende en esa fecha ({reglas_doc['motivoBloqueo']}). Por favor elige otro día."
+            }), 400
+        if reglas_doc["usaPersonalizado"] and not hora_en_ventanas_doctor(fecha_hora_local.time(), reglas_doc["ventanas"]):
+            return jsonify({
+                "error": "El especialista no tiene disponibilidad configurada en ese horario o sede. Elige un bloque disponible."
+            }), 400
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
@@ -2539,7 +2572,7 @@ def reprogramar_cita(id_cita):
 
                 cursor.execute(
                     """
-                    SELECT IdCita, DNIDoctor, FechaHoraCita, TipoCita, Estado, CodigoReserva
+                    SELECT IdCita, DNIDoctor, FechaHoraCita, TipoCita, Estado, CodigoReserva, IdSede
                     FROM Cita
                     WHERE IdCita = %s AND DNIPaciente = %s
                     FOR UPDATE
@@ -2550,7 +2583,7 @@ def reprogramar_cita(id_cita):
                 if not cita_row:
                     return jsonify({"error": "Cita no encontrada"}), 404
 
-                _, dni_doctor, fecha_actual, modalidad, estado_actual, _ = cita_row
+                _, dni_doctor, fecha_actual, modalidad, estado_actual, _, id_sede_actual = cita_row
                 puede, err_reprog = puede_reprogramar_cita(fecha_actual, estado_actual)
                 if not puede:
                     return jsonify({"error": err_reprog}), 400
@@ -2558,6 +2591,22 @@ def reprogramar_cita(id_cita):
                 horario_ok, err_horario = validar_horario_cita(nueva_fecha_local, modalidad or "Presencial")
                 if not horario_ok:
                     return jsonify({"error": err_horario}), 400
+
+                # RF-75: Validar bloqueos y horarios personalizados del doctor al reprogramar
+                reglas_doc = doctor_repo.obtener_reglas_fecha_para_reserva(
+                    dni_doctor=dni_doctor,
+                    fecha=nueva_fecha_local.date(),
+                    modalidad=modalidad or "Presencial",
+                    id_sede=id_sede_actual if (modalidad or "Presencial") == "Presencial" else None,
+                )
+                if reglas_doc["bloqueado"]:
+                    return jsonify({
+                        "error": f"El especialista no atiende en esa fecha ({reglas_doc['motivoBloqueo']}). Elige otro día."
+                    }), 400
+                if reglas_doc["usaPersonalizado"] and not hora_en_ventanas_doctor(nueva_fecha_local.time(), reglas_doc["ventanas"]):
+                    return jsonify({
+                        "error": "El especialista no tiene disponibilidad configurada en ese nuevo horario."
+                    }), 400
 
                 # RF-47: Anti-colisión doctor
                 cursor.execute(

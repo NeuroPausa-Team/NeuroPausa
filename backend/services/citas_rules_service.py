@@ -83,6 +83,20 @@ def validar_horario_cita(
     return True, None
 
 
+def hora_en_ventanas_doctor(
+    hora_local: datetime.time,
+    ventanas: List[Tuple[datetime.time, datetime.time]],
+) -> bool:
+    """RF-75: Verifica si un bloque de 30 min cabe dentro de alguna ventana horaria del doctor."""
+    min_slot = hora_local.hour * 60 + hora_local.minute
+    for h_ini, h_fin in ventanas:
+        min_ini = h_ini.hour * 60 + h_ini.minute
+        min_fin = h_fin.hour * 60 + h_fin.minute
+        if min_slot >= min_ini and (min_slot + DURACION_BLOQUE_MINUTOS) <= min_fin:
+            return True
+    return False
+
+
 def generar_bloques_dia(
     fecha: datetime.date,
     modalidad: str,
@@ -91,17 +105,54 @@ def generar_bloques_dia(
     ahora: Optional[datetime.datetime] = None,
     hora_inicio_virtual: int = HORA_INICIO_VIRTUAL,
     hora_fin_virtual: int = HORA_FIN_VIRTUAL,
+    bloqueado_doctor: bool = False,
+    usa_disponibilidad_doctor: bool = False,
+    ventanas_doctor: Optional[List[Tuple[datetime.time, datetime.time]]] = None,
 ) -> List[Dict[str, Any]]:
     """
-    RF-45 + RF-46: Genera todos los bloques de 30 minutos de una fecha y marca
-    disponibilidad real excluyendo horarios pasados, ocupados del doctor y de la paciente.
+    RF-45 + RF-46 + RF-75: Genera todos los bloques de 30 minutos de una fecha y marca
+    disponibilidad real excluyendo horarios pasados, bloqueos/horarios del doctor,
+    ocupados del doctor y ocupados de la paciente.
     """
+    if bloqueado_doctor:
+        return []
+
     ref_ahora = ahora or ahora_peru()
     doc_occ = ocupados_doctor or set()
     pac_occ = ocupados_paciente or set()
     h_ini, h_fin = obtener_rango_horario(modalidad, hora_inicio_virtual, hora_fin_virtual)
 
     bloques: List[Dict[str, Any]] = []
+    if usa_disponibilidad_doctor:
+        ventanas = ventanas_doctor or []
+        if not ventanas:
+            return []
+        horas_vistas: Set[str] = set()
+        for v_ini, v_fin in sorted(ventanas, key=lambda x: (x[0], x[1])):
+            actual = datetime.datetime(fecha.year, fecha.month, fecha.day, v_ini.hour, v_ini.minute, 0)
+            limite = datetime.datetime(fecha.year, fecha.month, fecha.day, v_fin.hour, v_fin.minute, 0)
+            while actual + datetime.timedelta(minutes=DURACION_BLOQUE_MINUTOS) <= limite:
+                hora_str = actual.strftime("%H:%M")
+                if hora_str not in horas_vistas:
+                    horas_vistas.add(hora_str)
+                    iso_str = actual.isoformat(timespec="seconds")
+                    motivo = None
+                    if actual <= ref_ahora:
+                        motivo = "pasado"
+                    elif hora_str in doc_occ:
+                        motivo = "ocupado_doctor"
+                    elif hora_str in pac_occ:
+                        motivo = "ocupado_paciente"
+                    bloques.append({
+                        "hora": hora_str,
+                        "etiqueta": actual.strftime("%I:%M %p").lstrip("0").lower(),
+                        "fechaHora": iso_str,
+                        "disponible": motivo is None,
+                        "motivo": motivo,
+                    })
+                actual += datetime.timedelta(minutes=DURACION_BLOQUE_MINUTOS)
+        return bloques
+
     actual = datetime.datetime(fecha.year, fecha.month, fecha.day, h_ini, 0, 0)
     limite = datetime.datetime(fecha.year, fecha.month, fecha.day, h_fin, 0, 0)
 
