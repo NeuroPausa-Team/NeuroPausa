@@ -29,9 +29,12 @@ body {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    bottom: 0;
     height: 100vh;
+    z-index: 90;
     overflow-y: auto;
 }
 
@@ -93,6 +96,8 @@ body {
 
 .contenido {
     flex: 1;
+    margin-left: 220px;
+    min-width: 0;
     padding: 40px;
     max-width: 1000px;
     animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -148,11 +153,24 @@ h1 {
 }
 
 .badge {
+    display: inline-block;
     background: #F1EDE3;
     color: #7A6A4F;
-    font-size: 11px;
-    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 11px;
     border-radius: 20px;
+}
+
+.badge-premium {
+    background: #E6F4EA;
+    color: #1E6B34;
+    border: 1px solid #c3e2cc;
+}
+
+.badge-free {
+    background: #F1EDE3;
+    color: #7A6A4F;
 }
 
 .datos-grid {
@@ -199,6 +217,45 @@ h1 {
 
 .texto-simple { color: #666; font-size: 14px; margin: 0; }
 
+.notif-intro {
+    margin-bottom: 10px;
+}
+
+.notif-texto {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-right: 16px;
+}
+
+.notif-texto strong {
+    color: #2C3E50;
+    font-size: 14px;
+}
+
+.notif-desc {
+    color: #777;
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.notif-estado {
+    margin: 10px 0 0 0;
+    font-size: 12.5px;
+    color: #777;
+    min-height: 18px;
+}
+
+.notif-estado--ok {
+    color: #2E7D32;
+    font-weight: 600;
+}
+
+.notif-estado--err {
+    color: #c0392b;
+    font-weight: 600;
+}
+
 .input-box { margin-bottom: 14px; }
 
 .input-box label {
@@ -208,12 +265,17 @@ h1 {
     margin-bottom: 6px;
 }
 
-.input-box input {
+.input-box input,
+.input-box select,
+.input-box textarea {
     width: 100%;
     padding: 10px;
     border-radius: 8px;
     border: 1px solid #ddd;
     font-family: Arial, sans-serif;
+    background: white;
+    color: #2C3E50;
+    resize: vertical;
 }
 
 .btn-primario {
@@ -227,17 +289,45 @@ h1 {
     font-size: 14px;
 }
 
-.btn-logout-danger {
-    width: 100%;
-    background: white;
-    border: 1px solid #e0a0a0;
-    color: #c0392b;
-    padding: 14px;
+.btn-secundario {
+    background: #F4F7F4;
+    color: #1F3326;
+    border: 1px solid #c6d3c9;
+    padding: 11px 22px;
     border-radius: 30px;
-    margin-top: 16px;
+    font-weight: 600;
     cursor: pointer;
-    font-weight: bold;
-    font-family: Arial, sans-serif;
+    font-size: 13.5px;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-secundario:hover {
+    background: #E8F0E9;
+    border-color: #1F3326;
+}
+
+.btn-secundario:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.subseccion-ajustes {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #ece9e2;
+}
+
+.subseccion-titulo {
+    margin: 0 0 6px 0;
+    font-size: 14.5px;
+    color: #2C3E50;
+}
+
+.texto-ayuda {
+    margin: 0 0 14px 0;
+    font-size: 12.5px;
+    color: #777;
+    line-height: 1.45;
 }
 
 .mensaje-error { color: #c0392b; display: none; font-size: 13px; margin-bottom: 10px; }
@@ -299,6 +389,227 @@ h1 {
 input:checked + .slider-toggle { background-color: #1F3326; }
 input:checked + .slider-toggle:before { transform: translateX(18px); }
 
+/* PRIVACIDAD, PORTABILIDAD Y ZONA DE PELIGRO (RF-68, RF-69, RF-70) */
+.privacidad-info-box {
+    background: #F7F5F0;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.privacidad-lista {
+    margin: 8px 0 10px 0;
+    padding-left: 18px;
+    color: #4a554e;
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.privacidad-lista li {
+    margin-bottom: 6px;
+}
+
+.privacidad-link {
+    display: inline-block;
+    color: #1F3326;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
+.portabilidad-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.zona-peligro {
+    margin-top: 22px;
+    padding: 16px;
+    border-radius: 10px;
+    background: #FDF4F4;
+    border: 1px solid #f0c9c9;
+}
+
+.zona-peligro-titulo {
+    margin: 0 0 6px 0;
+    font-size: 14.5px;
+    color: #a93226;
+}
+
+.btn-peligro-outline {
+    background: #ffffff;
+    color: #b83227;
+    border: 1.5px solid #d9827b;
+    padding: 10px 20px;
+    border-radius: 26px;
+    font-weight: 600;
+    font-size: 13.5px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.btn-peligro-outline:hover {
+    background: #c0392b;
+    color: #ffffff;
+    border-color: #c0392b;
+}
+
+.btn-peligro-solido {
+    background: #c0392b;
+    color: #ffffff;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 26px;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.btn-peligro-solido:hover { background: #a93226; }
+.btn-peligro-solido:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.ia-explicacion {
+    margin-bottom: 10px;
+}
+
+/* MODALES DE CONFIRMACIÓN (RF-70, RF-72) */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 30, 22, 0.55);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    z-index: 220;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal-card {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    position: relative;
+    box-shadow: 0 18px 46px rgba(15, 25, 19, 0.25);
+    animation: fadeInUp 0.2s ease both;
+}
+
+.modal-cerrar {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: #f1f4f1;
+    color: #2C3E50;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.modal-titulo-peligro {
+    font-family: 'Georgia', serif;
+    color: #a93226;
+    margin: 0 0 10px 0;
+    font-size: 20px;
+    padding-right: 28px;
+}
+
+.modal-titulo {
+    font-family: 'Georgia', serif;
+    color: #2C3E50;
+    margin: 0 0 10px 0;
+    font-size: 20px;
+    padding-right: 28px;
+}
+
+.modal-desc {
+    color: #555;
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin: 0 0 16px 0;
+}
+
+.checkbox-confirmacion {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #FAF7F1;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #333;
+    cursor: pointer;
+}
+
+.checkbox-confirmacion input {
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.modal-acciones {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+/* AYUDA Y FAQ (RF-71) */
+.faq-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.faq-item {
+    background: #F7F5F0;
+    border: 1px solid #ece7dc;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.faq-item summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13.5px;
+    color: #1F3326;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.faq-item summary::after {
+    content: '+';
+    font-size: 16px;
+    color: #6B9E7E;
+    flex-shrink: 0;
+}
+
+.faq-item[open] summary::after {
+    content: '−';
+}
+
+.faq-item p {
+    margin: 8px 0 2px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #4f5b53;
+}
+
 /* ============ RESPONSIVE ============ */
 @media (max-width: 768px) {
     body { overflow-x: hidden; }
@@ -316,6 +627,7 @@ input:checked + .slider-toggle:before { transform: translateX(18px); }
         position: fixed;
         inset: 0;
         background: rgba(15, 25, 19, 0.45);
+        -webkit-backdrop-filter: blur(2px);
         backdrop-filter: blur(2px);
         z-index: 85;
         opacity: 0;
@@ -343,9 +655,12 @@ input:checked + .slider-toggle:before { transform: translateX(18px); }
         width: 100%;
         max-width: 100%;
         min-width: 0;
+        margin-left: 0;
         padding: 76px 16px 36px 16px;
     }
 
     .datos-grid { flex-direction: column; gap: 12px; }
     .perfil-header { flex-wrap: wrap; }
+    .modal-acciones { flex-direction: column-reverse; }
+    .modal-acciones button { width: 100%; }
 }

@@ -5,13 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inicio - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesdashboard.css">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/domains/citas.domain.js?v=1"></script>
+    <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
+<a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 <div id="dashboard-top-loader" class="dashboard-top-loader" aria-hidden="true"></div>
 
 <div class="dashboard-container">
 
-    <div class="menu-toggle" id="menuToggle">☰</div>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú de navegación" aria-expanded="false">☰</button>
     <!-- SIDEBAR -->
     <aside class="sidebar" id = "sidebar">
         <div class="logo-sidebar">
@@ -30,24 +35,47 @@
     </aside>
 
     <!-- CONTENIDO PRINCIPAL -->
-    <main class="contenido">
-        <p class="saludo-chico">Hola de nuevo</p>
+    <main class="contenido" id="contenido-principal">
+        <p class="saludo-chico" id="saludo-chico">Hola de nuevo</p>
         <h1 id="nombre-usuario"><span class="skeleton skeleton-title" aria-label="Cargando nombre"></span></h1>
+        <p class="saludo-mensaje" id="mensaje-saludo"><span class="skeleton skeleton-line skeleton-line--lg"></span></p>
 
         <div class="tarjetas-resumen">
-            <div class="tarjeta">
-                <p class="tarjeta-label">Racha de registro</p>
+            <a href="diario.html" class="tarjeta tarjeta-link tarjeta--racha">
+                <div class="tarjeta-top">
+                    <p class="tarjeta-label">Racha de registro</p>
+                    <span class="racha-pill" id="racha-pill">Constancia</span>
+                </div>
                 <p class="tarjeta-valor" id="valor-racha"><span class="skeleton skeleton-kpi"></span></p>
-            </div>
+                <p class="tarjeta-subdetalle" id="racha-subdetalle"><span class="skeleton skeleton-sub"></span></p>
+            </a>
             <div class="tarjeta">
-                <p class="tarjeta-label">Síntoma más frecuente</p>
+                <div class="tarjeta-top">
+                    <p class="tarjeta-label">Síntoma más frecuente</p>
+                    <div class="periodo-toggle" role="group" aria-label="Periodo de síntoma más frecuente">
+                        <button type="button" id="btn-periodo-semana" class="periodo-btn active" data-periodo="semana">Semana</button>
+                        <button type="button" id="btn-periodo-mes" class="periodo-btn" data-periodo="mes">Mes</button>
+                    </div>
+                </div>
                 <p class="tarjeta-valor" id="valor-sintoma"><span class="skeleton skeleton-kpi skeleton-kpi--wide"></span></p>
+                <p class="tarjeta-subdetalle" id="sintoma-subdetalle"><span class="skeleton skeleton-sub"></span></p>
             </div>
             <a href="especialistas.html#mis-citas" class="tarjeta tarjeta-link">
                 <p class="tarjeta-label">Próximo chequeo</p>
                 <p class="tarjeta-valor" id="proximo-chequeo-valor"><span class="skeleton skeleton-kpi skeleton-kpi--wide"></span></p>
                 <p class="tarjeta-subdetalle" id="proximo-chequeo-detalle"><span class="skeleton skeleton-sub"></span></p>
             </a>
+        </div>
+
+        <div id="inicio-empty-guide" class="inicio-empty-guide" style="display:none;" role="region" aria-label="Guía para empezar">
+            <div class="inicio-empty-texto">
+                <strong id="inicio-empty-titulo">¡Empieza tu seguimiento en NeuroPausa!</strong>
+                <p id="inicio-empty-desc">Aún no tienes registros en tu diario ni citas agendadas. Da tu primer paso hoy para conocer mejor cómo te sientes.</p>
+            </div>
+            <div class="inicio-empty-acciones">
+                <a href="diario.html" id="btn-empty-primer-registro" class="btn-cta-primario">Crear mi primer registro</a>
+                <a href="especialistas.html" id="btn-empty-primera-cita" class="btn-cta-secundario">Agendar mi primera cita</a>
+            </div>
         </div>
 
         <div class="acciones-box">
@@ -70,7 +98,7 @@
 
         <div class="citas-resumen-box" id="citas-resumen-box">
             <div class="bienestar-header">
-                <p class="acciones-titulo" style="margin:0;">Mis citas confirmadas</p>
+                <p class="acciones-titulo" style="margin:0;">Próximas citas confirmadas</p>
                 <a href="especialistas.html#mis-citas" class="ver-mas-link">Ver agenda completa →</a>
             </div>
             <div id="dashboard-lista-citas" class="dashboard-citas-lista">
@@ -185,7 +213,132 @@
 
 </div>
 <script>
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
+
+    let estadoSintomasResumen = {
+        semana: null,
+        mes: null,
+        periodoActivo: 'semana'
+    };
+
+    function renderizarSintomaFrecuente(periodo) {
+        const valorSintoma = document.getElementById('valor-sintoma');
+        const subSintoma = document.getElementById('sintoma-subdetalle');
+        const btnSemana = document.getElementById('btn-periodo-semana');
+        const btnMes = document.getElementById('btn-periodo-mes');
+        if (!valorSintoma || !subSintoma) return;
+
+        estadoSintomasResumen.periodoActivo = periodo;
+        if (btnSemana) btnSemana.classList.toggle('active', periodo === 'semana');
+        if (btnMes) btnMes.classList.toggle('active', periodo === 'mes');
+
+        const info = periodo === 'mes' ? estadoSintomasResumen.mes : estadoSintomasResumen.semana;
+        const etiquetaPeriodo = periodo === 'mes' ? 'últimos 30 días' : 'últimos 7 días';
+
+        if (info && info.nombre) {
+            valorSintoma.textContent = info.nombre;
+            const vecesTxt = info.cantidad === 1 ? '1 registro' : `${info.cantidad} registros`;
+            subSintoma.textContent = `${vecesTxt} en los ${etiquetaPeriodo}`;
+        } else {
+            valorSintoma.textContent = 'Sin registros aún';
+            subSintoma.textContent = `Sin síntomas en los ${etiquetaPeriodo}`;
+        }
+        valorSintoma.classList.add('fade-in-data');
+        subSintoma.classList.add('fade-in-data');
+    }
+
+    function renderizarProximasCitas(citas) {
+        const contenedor = document.getElementById('dashboard-lista-citas');
+        if (!contenedor) return;
+
+        if (!Array.isArray(citas) || !citas.length) {
+            contenedor.innerHTML = `
+                <div class="citas-empty-state fade-in-data">
+                    <div class="citas-empty-info">
+                        <strong>Aún no tienes citas futuras confirmadas</strong>
+                        <p>Agenda una consulta presencial o virtual con nuestras especialistas en climaterio y bienestar.</p>
+                    </div>
+                    <a href="especialistas.html" class="btn-cta-primario">Agendar mi primera cita</a>
+                </div>
+            `;
+            return;
+        }
+
+        contenedor.innerHTML = '';
+        citas.slice(0, 3).forEach(c => {
+            const fechaObj = c.fechaHora
+                ? (window.NeuroPausaConfig ? window.NeuroPausaConfig.parsearFechaSegura(c.fechaHora) : new Date(String(c.fechaHora).replace(' ', 'T')))
+                : null;
+            const fechaTexto = fechaObj && !isNaN(fechaObj)
+                ? fechaObj.toLocaleString('es-PE', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })
+                : 'Por confirmar';
+            const modalidadTexto = c.modalidad === 'Virtual'
+                ? 'Virtual (online)'
+                : (c.sede ? `Presencial · ${c.sede}` : 'Presencial');
+
+            const item = document.createElement('div');
+            item.className = 'dash-cita-item fade-in-data';
+
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'dash-cita-info';
+            const doctorStrong = document.createElement('strong');
+            doctorStrong.textContent = c.doctor || 'Especialista';
+            const detalleSpan = document.createElement('span');
+            detalleSpan.textContent = `${c.especialidad || 'Especialista'} · ${modalidadTexto}`;
+            infoDiv.appendChild(doctorStrong);
+            infoDiv.appendChild(detalleSpan);
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'dash-cita-meta';
+            const fechaSpan = document.createElement('span');
+            fechaSpan.className = 'dash-cita-fecha';
+            fechaSpan.textContent = fechaTexto;
+            const badgeSpan = document.createElement('span');
+            badgeSpan.className = 'dash-cita-badge';
+            badgeSpan.textContent = c.estado === 'Programada' ? 'Confirmada' : (c.estado || 'Confirmada');
+            metaDiv.appendChild(fechaSpan);
+            metaDiv.appendChild(badgeSpan);
+
+            item.appendChild(infoDiv);
+            item.appendChild(metaDiv);
+            contenedor.appendChild(item);
+        });
+    }
+
+    function actualizarGuiaEmptyState(totalRegistrosDiario, totalProximasCitas) {
+        const guia = document.getElementById('inicio-empty-guide');
+        const titulo = document.getElementById('inicio-empty-titulo');
+        const desc = document.getElementById('inicio-empty-desc');
+        const btnRegistro = document.getElementById('btn-empty-primer-registro');
+        const btnCita = document.getElementById('btn-empty-primera-cita');
+        if (!guia || !titulo || !desc || !btnRegistro || !btnCita) return;
+
+        if (totalRegistrosDiario === 0 && totalProximasCitas === 0) {
+            titulo.textContent = '¡Empieza tu seguimiento en NeuroPausa!';
+            desc.textContent = 'Aún no tienes registros en tu diario ni citas agendadas. Da tu primer paso hoy para registrar cómo te sientes o reservar con una especialista.';
+            btnRegistro.style.display = 'inline-flex';
+            btnCita.style.display = 'inline-flex';
+            guia.style.display = 'flex';
+            guia.classList.add('fade-in-data');
+        } else if (totalRegistrosDiario === 0) {
+            titulo.textContent = 'Crea tu primer registro en el Diario';
+            desc.textContent = 'Aún no has registrado cómo te sientes. Completar tu primer registro activará tu racha y tus indicadores de síntomas.';
+            btnRegistro.style.display = 'inline-flex';
+            btnCita.style.display = 'none';
+            guia.style.display = 'flex';
+            guia.classList.add('fade-in-data');
+        } else {
+            guia.style.display = 'none';
+        }
+    }
 
     async function cargarUsuario() {
         try {
@@ -194,92 +347,102 @@
                 credentials: 'include'
             });
 
-            if (!respuesta.ok) {
-                window.location.href = "../../../auth/presentation/pages/login.html";
+            if (!NeuroPausaSession.manejarRespuestaAuth(respuesta)) {
                 return;
             }
 
             const data = await respuesta.json();
+            const saludoChico = document.getElementById('saludo-chico');
             const h1Usuario = document.getElementById('nombre-usuario');
-            h1Usuario.textContent = `Bienvenida, ${data.nombre}`;
+            const mensajeSaludo = document.getElementById('mensaje-saludo');
+
+            if (saludoChico) {
+                saludoChico.textContent = data.saludoChico || 'Hola de nuevo';
+                saludoChico.classList.add('fade-in-data');
+            }
+            h1Usuario.textContent = data.saludo || `Bienvenida, ${data.nombre}`;
             h1Usuario.classList.add('fade-in-data');
+            if (mensajeSaludo) {
+                mensajeSaludo.textContent = data.mensajeSaludo || 'Nos alegra acompañarte hoy en tu bienestar.';
+                mensajeSaludo.classList.add('fade-in-data');
+            }
 
         } catch (error) {
             console.error("Error al cargar usuario:", error);
-            window.location.href = "../../../auth/presentation/pages/login.html";
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
     async function cargarResumen() {
         const valorRacha = document.getElementById('valor-racha');
-        const valorSintoma = document.getElementById('valor-sintoma');
+        const subRacha = document.getElementById('racha-subdetalle');
+        const pillRacha = document.getElementById('racha-pill');
         const valorChequeo = document.getElementById('proximo-chequeo-valor');
         const detalleChequeo = document.getElementById('proximo-chequeo-detalle');
         try {
             const respuesta = await fetch(`${API_URL}/api/resumen-inicio`, { credentials: 'include' });
+            if (!respuesta.ok) throw new Error('Error resumen-inicio');
             const data = await respuesta.json();
 
-            const diasTexto = data.racha === 1 ? 'día' : 'días';
-            valorRacha.textContent = `${data.racha} ${diasTexto}`;
-            valorSintoma.textContent = data.sintomaFrecuente;
+            const racha = Number(data.racha || 0);
+            const diasTexto = racha === 1 ? 'día' : 'días';
+            valorRacha.textContent = `${racha} ${diasTexto}`;
+            if (pillRacha) {
+                pillRacha.textContent = racha > 0 ? (data.registroHoy ? 'Activa hoy ✓' : 'Racha activa') : 'Inicia hoy';
+            }
+            if (subRacha) {
+                if (racha > 0 && data.registroHoy) {
+                    subRacha.textContent = '¡Registro de hoy completado! Sigue así';
+                } else if (racha > 0) {
+                    subRacha.textContent = 'Registra hoy para mantener tu racha';
+                } else {
+                    subRacha.textContent = 'Crea tu primer registro para iniciar →';
+                }
+            }
+
+            estadoSintomasResumen.semana = data.sintomaFrecuenteSemana || null;
+            estadoSintomasResumen.mes = data.sintomaFrecuenteMes || null;
+            const periodoInicial = data.sintomaPeriodo || 'semana';
+            renderizarSintomaFrecuente(periodoInicial);
 
             if (data.proximoChequeo && data.proximoChequeo.fechaHora) {
-                const fechaObj = new Date(data.proximoChequeo.fechaHora);
-                valorChequeo.textContent = fechaObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-                detalleChequeo.textContent = `${data.proximoChequeo.doctor} · ${data.proximoChequeo.modalidad}`;
+                const fechaObj = window.NeuroPausaConfig
+                    ? window.NeuroPausaConfig.parsearFechaSegura(data.proximoChequeo.fechaHora)
+                    : new Date(String(data.proximoChequeo.fechaHora).replace(' ', 'T'));
+                valorChequeo.textContent = !isNaN(fechaObj)
+                    ? fechaObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    : 'Por confirmar';
+                const modalidad = data.proximoChequeo.modalidad || 'Presencial';
+                detalleChequeo.textContent = `${data.proximoChequeo.doctor} · ${modalidad}`;
             } else {
-                valorChequeo.textContent = 'Sin citas';
-                detalleChequeo.textContent = 'Agenda con una especialista';
+                valorChequeo.textContent = 'Sin citas futuras';
+                detalleChequeo.textContent = 'Agenda tu primera cita →';
             }
-            [valorRacha, valorSintoma, valorChequeo, detalleChequeo].forEach(el => el.classList.add('fade-in-data'));
+
+            const proximasCitas = Array.isArray(data.proximasCitas) ? data.proximasCitas : [];
+            renderizarProximasCitas(proximasCitas);
+            actualizarGuiaEmptyState(Number(data.totalRegistrosDiario || 0), proximasCitas.length);
+
+            [valorRacha, subRacha, valorChequeo, detalleChequeo].forEach(el => {
+                if (el) el.classList.add('fade-in-data');
+            });
         } catch (error) {
             console.error("Error al cargar resumen:", error);
             valorRacha.textContent = '0 días';
-            valorSintoma.textContent = 'Sin datos';
-            valorChequeo.textContent = 'Sin citas';
-            detalleChequeo.textContent = '';
+            if (subRacha) subRacha.textContent = 'Registra hoy en tu Diario';
+            renderizarSintomaFrecuente('semana');
+            valorChequeo.textContent = 'Sin citas futuras';
+            detalleChequeo.textContent = 'Agenda tu primera cita →';
+            renderizarProximasCitas([]);
         }
     }
 
-    async function cargarCitasDashboard() {
-        const contenedor = document.getElementById('dashboard-lista-citas');
-        try {
-            const respuesta = await fetch(`${API_URL}/api/mis-citas`, { credentials: 'include' });
-            if (!respuesta.ok) throw new Error('Error citas');
-            const citas = await respuesta.json();
-
-            if (!citas.length) {
-                contenedor.innerHTML = '<p class="sin-citas-dash">Aún no tienes citas confirmadas. <a href="especialistas.html" class="ver-mas-link">Agendar una cita</a></p>';
-                return;
-            }
-
-            contenedor.innerHTML = '';
-            citas.slice(0, 3).forEach(c => {
-                const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
-                const fechaTexto = fechaObj && !isNaN(fechaObj)
-                    ? fechaObj.toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                    : 'Por confirmar';
-                const lugar = c.modalidad === 'Virtual' ? 'Virtual (online)' : (c.sede || 'Presencial');
-
-                const item = document.createElement('div');
-                item.className = 'dash-cita-item fade-in-data';
-                item.innerHTML = `
-                    <div class="dash-cita-info">
-                        <strong>${c.doctor}</strong>
-                        <span>${c.especialidad} · ${lugar}</span>
-                    </div>
-                    <div class="dash-cita-meta">
-                        <span class="dash-cita-fecha">${fechaTexto}</span>
-                        <span class="dash-cita-badge">${c.estado === 'Programada' ? 'Confirmada' : c.estado}</span>
-                    </div>
-                `;
-                contenedor.appendChild(item);
-            });
-        } catch (error) {
-            console.error("Error al cargar citas:", error);
-            contenedor.innerHTML = '<p class="sin-citas-dash">No se pudieron cargar tus citas.</p>';
-        }
-    }
+    document.getElementById('btn-periodo-semana')?.addEventListener('click', () => {
+        renderizarSintomaFrecuente('semana');
+    });
+    document.getElementById('btn-periodo-mes')?.addEventListener('click', () => {
+        renderizarSintomaFrecuente('mes');
+    });
 
     function mostrarBannerPago(mensaje, tipo = 'info') {
         const banner = document.getElementById('pago-banner');
@@ -351,7 +514,12 @@
             if (cancelarBar) cancelarBar.style.display = 'flex';
             if (cancelarTexto) {
                 if (fechaFin) {
-                    const fechaFmt = new Date(fechaFin).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+                    const fechaFinObj = window.NeuroPausaConfig
+                        ? window.NeuroPausaConfig.parsearFechaSegura(fechaFin)
+                        : new Date(String(fechaFin).replace(' ', 'T'));
+                    const fechaFmt = fechaFinObj && !isNaN(fechaFinObj)
+                        ? fechaFinObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : String(fechaFin);
                     const nombrePlan = plan === 'anual' ? 'Premium Anual' : 'Premium Mensual';
                     const diasTxt = diasRestantes === 1 ? '1 día restante' : `${diasRestantes} días restantes`;
                     cancelarTexto.textContent = `Plan ${nombrePlan} activo hasta el ${fechaFmt} (${diasTxt}). Puedes volver al plan gratuito cuando quieras.`;
@@ -452,17 +620,8 @@
         }
     }
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        try {
-            await fetch(`${API_URL}/api/logout`, {
-                method: 'POST',
-                credentials: 'include'
-            });
-        } catch (error) {
-            console.error(error);
-        } finally {
-            window.location.href = "../../../auth/presentation/pages/login.html";
-        }
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        NeuroPausaSession.cerrarSesion();
     });
 
     (function setupMobileSidebar() {
@@ -503,7 +662,6 @@
         await Promise.allSettled([
             cargarUsuario(),
             cargarResumen(),
-            cargarCitasDashboard(),
             verificarEstadoSuscripcion()
         ]);
         if (topLoader) {

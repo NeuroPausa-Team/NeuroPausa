@@ -1,0 +1,412 @@
+import datetime
+from collections import Counter
+from typing import Any, Dict, List, Optional, Tuple
+
+MAX_COMENTARIOS_LEN = 500
+
+MAPA_ENERGIA_A_NUM = {"Difícil": 1, "Regular": 3, "Bien": 5}
+MAPA_NUM_A_ENERGIA = {1: "Difícil", 2: "Difícil", 3: "Regular", 4: "Bien", 5: "Bien"}
+
+MAPA_INTENSIDAD_A_NUM = {
+    "leve": 1,
+    "moderada": 3,
+    "intensa": 5,
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "5": 5,
+}
+MAPA_NUM_A_INTENSIDAD = {
+    1: "Leve",
+    2: "Leve",
+    3: "Moderada",
+    4: "Intensa",
+    5: "Intensa",
+}
+
+TZ_PERU = datetime.timezone(datetime.timedelta(hours=-5))
+
+
+def fecha_hoy_peru() -> datetime.date:
+    return datetime.datetime.now(TZ_PERU).date()
+
+
+def normalizar_intensidad(valor: Any) -> int:
+    if isinstance(valor, int):
+        return max(1, min(5, valor))
+    clave = str(valor or "moderada").strip().lower()
+    return MAPA_INTENSIDAD_A_NUM.get(clave, 3)
+
+
+def etiqueta_intensidad(nivel: Optional[int]) -> str:
+    if nivel is None:
+        return "Moderada"
+    return MAPA_NUM_A_INTENSIDAD.get(max(1, min(5, int(nivel))), "Moderada")
+
+
+def calcular_puntaje_sueno(
+    horas_sueno: Optional[float],
+    despertares: Optional[int],
+    fallback_energia_num: int = 3,
+) -> int:
+    """
+    RF-28: Calcula un puntaje real de calidad de sueño (1 a 5) a partir de
+    horas dormidas y despertares nocturnos. Si la usuaria no ingresó datos
+    de sueño, conserva compatibilidad con el puntaje de energía.
+    """
+    if horas_sueno is None and despertares is None:
+        return max(1, min(5, int(fallback_energia_num)))
+
+    horas = float(horas_sueno) if horas_sueno is not None else 7.0
+    desp = int(despertares) if despertares is not None else 0
+
+    if horas >= 7.0 and horas <= 9.5:
+        base = 5.0
+    elif horas >= 6.0 or (horas > 9.5 and horas <= 10.5):
+        base = 4.0
+    elif horas >= 5.0:
+        base = 3.0
+    elif horas >= 4.0:
+        base = 2.0
+    else:
+        base = 1.0
+
+    # Penalización por despertares nocturnos
+    if desp == 1:
+        base -= 0.5
+    elif desp == 2:
+        base -= 1.0
+    elif desp >= 3:
+        base -= 2.0
+
+    return max(1, min(5, int(round(base))))
+
+
+def validar_entrada_diario(datos: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    if not isinstance(datos, dict):
+        return None, "Datos de registro inválidos"
+
+    energia = (datos.get("energia") or "").strip()
+    nivel_energia = MAPA_ENERGIA_A_NUM.get(energia)
+    if nivel_energia is None:
+        return None, "Selecciona tu nivel de energía (Difícil, Regular o Bien)"
+
+    comentarios = (datos.get("comentarios") or "").strip()
+    if len(comentarios) > MAX_COMENTARIOS_LEN:
+        return None, f"Las notas no pueden superar los {MAX_COMENTARIOS_LEN} caracteres"
+
+    horas_raw = datos.get("horasSueno")
+    horas_sueno: Optional[float] = None
+    if horas_raw not in (None, ""):
+        try:
+            horas_sueno = round(float(horas_raw), 1)
+        except (TypeError, ValueError):
+            return None, "Las horas dormidas deben ser un número válido"
+        if horas_sueno < 0 or horas_sueno > 24:
+            return None, "Las horas dormidas deben estar entre 0 y 24"
+
+    desp_raw = datos.get("despertaresNocturnos")
+    despertares: Optional[int] = None
+    if desp_raw not in (None, ""):
+        try:
+            despertares = int(desp_raw)
+        except (TypeError, ValueError):
+            return None, "Los despertares nocturnos deben ser un número entero"
+        if despertares < 0 or despertares > 20:
+            return None, "Los despertares nocturnos deben estar entre 0 y 20"
+
+    sintomas_raw = datos.get("sintomas") or []
+    if not isinstance(sintomas_raw, list):
+        return None, "Formato de síntomas inválido"
+
+    sintomas_limpios = []
+    vistos = set()
+    for item in sintomas_raw:
+        if not isinstance(item, dict):
+            continue
+        try:
+            id_cat = int(item.get("idCatSintoma"))
+        except (TypeError, ValueError):
+            continue
+        if id_cat in vistos:
+            continue
+        vistos.add(id_cat)
+        sintomas_limpios.append({
+            "idCatSintoma": id_cat,
+            "intensidad": normalizar_intensidad(item.get("intensidad")),
+        })
+
+    calidad_sueno = calcular_puntaje_sueno(horas_sueno, despertares, nivel_energia)
+
+    return {
+        "energia": energia,
+        "nivel_energia": nivel_energia,
+        "calidad_sueno": calidad_sueno,
+        "horas_sueno": horas_sueno,
+        "despertares": despertares,
+        "comentarios": comentarios,
+        "sintomas": sintomas_limpios,
+    }, None
+
+
+def calcular_racha_diario(fechas: List[datetime.date], hoy: Optional[datetime.date] = None) -> Tuple[int, bool]:
+    """
+    RF-30: Recalcula la racha de días calendario consecutivos con registro.
+    - Si el último registro es hoy o ayer, cuenta días consecutivos hacia atrás.
+    - Si se omitió un día calendario completo (diferencia > 1 día), la racha es 0.
+    - Al guardar un registro hoy después de omitir un día, pasa a 1.
+    """
+    if not fechas:
+        return 0, False
+
+    unicas = sorted(set(fechas), reverse=True)
+    hoy_ref = hoy or fecha_hoy_peru()
+    ultima = unicas[0]
+    registro_hoy = ultima >= hoy_ref
+
+    if (hoy_ref - ultima).days > 1:
+        return 0, False
+
+    racha = 1
+    for i in range(1, len(unicas)):
+        if (unicas[i - 1] - unicas[i]).days == 1:
+            racha += 1
+        else:
+            break
+    return racha, registro_hoy
+
+
+# ===========================================================
+# RF-24: Catálogo contextual de micro-hábitos por síntoma
+# ===========================================================
+
+CATALOGO_MICROHABITOS = {
+    "insomnio": [
+        {
+            "clave": "descanso-consciente",
+            "titulo": "Descanso consciente",
+            "descripcion": "Evita pantallas 45 min antes de dormir y baja la iluminación para favorecer la melatonina.",
+            "imagen": "../../../shared/assets/images/buensuenio.jpeg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "respiracion-478",
+            "titulo": "Respiración 4-7-8 nocturna",
+            "descripcion": "Inhala 4 s, sostén 7 s y exhala 8 s durante 4 ciclos antes de acostarte.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
+    ],
+    "sofocos": [
+        {
+            "clave": "hidratacion-fresca",
+            "titulo": "Hidratación fresca y capas ligeras",
+            "descripcion": "Bebe un vaso de agua fría y evita cafeína o picantes en las próximas horas.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "respiracion-enfriamiento",
+            "titulo": "Respiración pausada (6 por minuto)",
+            "descripcion": "Inhala lento 5 s y exhala 5 s durante 3 minutos para reducir la intensidad del bochorno.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
+    ],
+    "ansiedad": [
+        {
+            "clave": "respiracion-478",
+            "titulo": "Respiración 4-7-8",
+            "descripcion": "Inhala 4 s, sostén 7 s y exhala 8 s para activar tu respuesta de calma en minutos.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "pausa-sensorial-54321",
+            "titulo": "Anclaje sensorial 5-4-3-2-1",
+            "descripcion": "Nombra 5 cosas que ves, 4 que sientes y 3 que escuchas para volver al presente.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+    ],
+    "niebla mental": [
+        {
+            "clave": "pausa-cognitiva-10",
+            "titulo": "Pausa cognitiva sin pantallas",
+            "descripcion": "Descansa la vista 5 minutos cada hora y anota 3 prioridades clave en papel.",
+            "imagen": "../../../shared/assets/images/nieblamental.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "hidratacion-fresca",
+            "titulo": "Hidratación + caminata breve",
+            "descripcion": "Toma agua y camina 10 minutos para oxigenar y despejar la concentración.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+    ],
+    "fatiga": [
+        {
+            "clave": "movimiento-suave",
+            "titulo": "Estiramiento suave de 5 minutos",
+            "descripcion": "Moviliza cuello, hombros y espalda para reactivar tu energía sin agotarte.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "descanso-consciente",
+            "titulo": "Micro-descanso restaurador",
+            "descripcion": "Cierra los ojos 10 minutos en un espacio tranquilo sin estímulos digitales.",
+            "imagen": "../../../shared/assets/images/buensuenio.jpeg",
+            "sintomaAsociado": "Fatiga",
+        },
+    ],
+    "cambios de ánimo": [
+        {
+            "clave": "escritura-emocional",
+            "titulo": "Pausa de escritura sin filtros",
+            "descripcion": "Dedica 3 minutos a escribir qué disparó tu emoción hoy para liberar tensión mental.",
+            "imagen": "../../../shared/assets/images/cambioemocion.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "respiracion-478",
+            "titulo": "Respiración 4-7-8",
+            "descripcion": "Inhala 4 s, sostén 7 s y exhala 8 s para regular el sistema nervioso.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+    ],
+}
+
+MICROHABITOS_DEFAULT = [
+    {
+        "clave": "descanso-consciente",
+        "titulo": "Descanso consciente",
+        "descripcion": "Evita pantallas 45 min antes de dormir para mejorar la calidad del sueño.",
+        "imagen": "../../../shared/assets/images/buensuenio.jpeg",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "respiracion-478",
+        "titulo": "Respiración 4-7-8",
+        "descripcion": "Inhala 4 s, sostén 7 s y exhala 8 s para calmar la mente en minutos.",
+        "imagen": "../../../shared/assets/images/manejoestres.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
+]
+
+
+def _buscar_clave_sintoma(nombre_sintoma: Optional[str]) -> Optional[str]:
+    if not nombre_sintoma:
+        return None
+    norm = nombre_sintoma.strip().lower()
+    if norm in CATALOGO_MICROHABITOS:
+        return norm
+    # Coincidencia parcial (ej. "bochornos", "sueño", "estrés", "ánimo")
+    if "insomnio" in norm or "sueñ" in norm or "suen" in norm:
+        return "insomnio"
+    if "sofoco" in norm or "bochorno" in norm or "calor" in norm:
+        return "sofocos"
+    if "ansied" in norm or "estr" in norm:
+        return "ansiedad"
+    if "niebla" in norm or "concentr" in norm or "memoria" in norm:
+        return "niebla mental"
+    if "fatig" in norm or "cansan" in norm:
+        return "fatiga"
+    if "ánimo" in norm or "animo" in norm or "humor" in norm or "irritab" in norm:
+        return "cambios de ánimo"
+    return None
+
+
+def seleccionar_microhabitos_contextuales(
+    sintomas_hoy: List[str],
+    sintomas_recientes: List[str],
+    completados_hoy: Optional[set] = None,
+) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+    """
+    RF-24 + RF-25: Selecciona micro-hábitos según el síntoma predominante registrado hoy
+    (o más frecuente recientemente si hoy aún no hay síntomas) y marca su estado completado.
+    """
+    completados = completados_hoy or set()
+    fuente = sintomas_hoy if sintomas_hoy else sintomas_recientes
+    sintoma_top = None
+    habitos_base = MICROHABITOS_DEFAULT
+
+    if fuente:
+        conteo = Counter(fuente)
+        sintoma_top = conteo.most_common(1)[0][0]
+        clave = _buscar_clave_sintoma(sintoma_top)
+        if clave:
+            habitos_base = CATALOGO_MICROHABITOS[clave]
+
+    resultado = []
+    for h in habitos_base:
+        copia = dict(h)
+        copia["completado"] = h["clave"] in completados
+        resultado.append(copia)
+    return resultado, sintoma_top
+
+
+def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> Dict[str, str]:
+    """
+    RF-26: Interpreta brevemente los registros recientes del Diario y ofrece
+    recomendaciones prácticas de bienestar, dejando claro que no reemplaza un
+    diagnóstico médico.
+    """
+    aviso = "Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica."
+
+    if not registros_recientes:
+        return {
+            "mensaje": "Llevar un registro constante te ayuda a identificar patrones en tus síntomas, energía y sueño con el tiempo. Empieza registrando cómo te sientes hoy.",
+            "aviso": aviso,
+        }
+
+    energias = [r.get("energia") for r in registros_recientes if r.get("energia")]
+    sintomas_todos: List[str] = []
+    sintomas_intensos: List[str] = []
+    horas_lista: List[float] = []
+    despertares_lista: List[int] = []
+
+    for r in registros_recientes:
+        for det in r.get("sintomasDetalle") or []:
+            nombre = det.get("nombre")
+            if nombre:
+                sintomas_todos.append(nombre)
+                if int(det.get("intensidad", 3)) >= 4:
+                    sintomas_intensos.append(nombre)
+        if r.get("horasSueno") is not None:
+            horas_lista.append(float(r["horasSueno"]))
+        if r.get("despertaresNocturnos") is not None:
+            despertares_lista.append(int(r["despertaresNocturnos"]))
+
+    partes: List[str] = []
+    if sintomas_todos:
+        top_sintoma, freq = Counter(sintomas_todos).most_common(1)[0]
+        if top_sintoma in sintomas_intensos:
+            partes.append(f"En tus últimos registros destaca «{top_sintoma}» con intensidad alta ({freq} veces).")
+        else:
+            partes.append(f"Tu síntoma más frecuente recientemente ha sido «{top_sintoma}» ({freq} veces).")
+
+    if horas_lista:
+        prom_horas = sum(horas_lista) / len(horas_lista)
+        prom_desp = (sum(despertares_lista) / len(despertares_lista)) if despertares_lista else 0
+        if prom_horas < 6.5 or prom_desp >= 2:
+            partes.append(
+                f"Tu sueño promedia {prom_horas:.1f} h"
+                + (f" con ~{prom_desp:.0f} despertares" if prom_desp >= 1 else "")
+                + "; prioriza una rutina nocturna sin pantallas y un ambiente fresco."
+            )
+        else:
+            partes.append(f"Tu descanso promedia {prom_horas:.1f} h, una buena base para sostener tu energía.")
+
+    if energias and energias.count("Difícil") >= max(2, len(energias) // 2 + 1):
+        partes.append("Has tenido varios días de energía difícil: programa pausas cortas y considera compartir tu historial con tu especialista.")
+    elif not partes:
+        partes.append("Tus registros recientes muestran seguimiento constante; continúa anotando síntomas y horas de sueño para afinar tus recomendaciones.")
+
+    return {
+        "mensaje": " ".join(partes),
+        "aviso": aviso,
+    }

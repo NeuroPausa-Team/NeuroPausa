@@ -1,4 +1,5 @@
 import os
+import sys
 import threading
 import psycopg2
 from psycopg2 import pool
@@ -6,6 +7,12 @@ from dotenv import load_dotenv
 
 # Carga las variables del archivo .env
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'))
+
+_BACKEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+if _BACKEND_DIR not in sys.path:
+    sys.path.insert(0, _BACKEND_DIR)
+
+from services.security_privacy_service import asegurar_ssl_database_url
 
 
 class PoolTimeoutError(TimeoutError):
@@ -88,15 +95,22 @@ class DatabasePool:
                     database_url = os.getenv("DATABASE_URL")
                     if not database_url:
                         raise ValueError("No se encontró DATABASE_URL en el archivo .env")
+                    # RNF-06: Garantizar cifrado TLS en conexiones remotas a Supabase/PostgreSQL
+                    database_url_tls = asegurar_ssl_database_url(database_url)
+                    # Límite seguro por worker para el Transaction Pooler de Supabase (puerto 6543)
+                    # Con 2 workers Gunicorn x 5 conexiones = máx. 10 conexiones simultáneas al pooler.
                     minconn = max(1, int(os.getenv("DB_POOL_MIN", "1")))
-                    maxconn = max(minconn, int(os.getenv("DB_POOL_MAX", "10")))
+                    maxconn = max(minconn, int(os.getenv("DB_POOL_MAX", "5")))
+                    # RNF-15: Consistencia de zona horaria America/Lima (UTC-5) en todas las conexiones
+                    db_timezone = (os.getenv("DB_TIMEZONE") or "America/Lima").strip()
                     self._pool_timeout = float(os.getenv("DB_POOL_TIMEOUT", "15"))
                     self._semaphore = threading.BoundedSemaphore(maxconn)
                     self._pool = pool.ThreadedConnectionPool(
                         minconn=minconn,
                         maxconn=maxconn,
-                        dsn=database_url,
-                        connect_timeout=10,
+                        dsn=database_url_tls,
+                        connect_timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "8")),
+                        options=f"-c timezone={db_timezone}",
                         keepalives=1,
                         keepalives_idle=30,
                         keepalives_interval=10,
@@ -120,6 +134,18 @@ class DatabasePool:
         except Exception:
             self._semaphore.release()
             raise
+
+
+    def reset(self):
+        """Cierra y reinicia el pool (útil tras fork o en pruebas aisladas)."""
+        with self._lock:
+            if self._pool is not None:
+                try:
+                    self._pool.closeall()
+                except Exception:
+                    pass
+                self._pool = None
+                self._semaphore = None
 
 
 _db_pool = DatabasePool()
