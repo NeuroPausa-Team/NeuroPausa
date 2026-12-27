@@ -35,7 +35,7 @@
                 <div class="perfil-info">
                     <p class="perfil-nombre" id="perfil-nombre">Cargando...</p>
                     <p class="perfil-correo" id="perfil-correo"></p>
-                    <span class="badge">Plan NeuroPausa+</span>
+                    <span class="badge" id="badge-plan">Cargando plan...</span>
                 </div>
             </div>
 
@@ -70,11 +70,24 @@
                         <input type="text" id="edit-apellidos">
                     </div>
                     <div class="input-box">
-                        <label>Teléfono</label>
-                        <input type="text" id="edit-telefono">
+                        <label for="edit-telefono">Teléfono</label>
+                        <input type="tel" id="edit-telefono" placeholder="Ej. +51 987 654 321">
                     </div>
                     <div class="input-box">
-                        <label>Dirección</label>
+                        <label for="edit-fecha-nacimiento">Fecha de nacimiento</label>
+                        <input type="date" id="edit-fecha-nacimiento">
+                    </div>
+                    <div class="input-box">
+                        <label for="edit-etapa">Etapa actual</label>
+                        <select id="edit-etapa">
+                            <option value="Perimenopausia">Perimenopausia</option>
+                            <option value="Menopausia">Menopausia</option>
+                            <option value="Postmenopausia">Postmenopausia</option>
+                            <option value="No estoy segura">No estoy segura</option>
+                        </select>
+                    </div>
+                    <div class="input-box">
+                        <label for="edit-direccion">Dirección</label>
                         <input type="text" id="edit-direccion">
                     </div>
                     <div class="input-box">
@@ -205,10 +218,18 @@
 
             document.getElementById('perfil-nombre').textContent = `${data.nombre} ${data.apellidos}`.trim();
             document.getElementById('perfil-correo').textContent = data.correo;
-            document.getElementById('dato-etapa').textContent = data.etapa;
-            document.getElementById('dato-miembro').textContent = data.miembroDesde;
+            document.getElementById('dato-etapa').textContent = data.etapa || 'No definida';
+            document.getElementById('dato-miembro').textContent = data.miembroDesde || '--';
             const diasTexto = data.racha === 1 ? 'día' : 'días';
-            document.getElementById('dato-racha').textContent = `${data.racha} ${diasTexto}`;
+            document.getElementById('dato-racha').textContent = `${data.racha || 0} ${diasTexto}`;
+
+            // RF-67: Mostrar plan activo real
+            const badgePlan = document.getElementById('badge-plan');
+            if (badgePlan) {
+                const esPremium = data.planEstado === 'activa' && data.planActivo && data.planActivo !== 'free';
+                badgePlan.textContent = data.planNombre || (esPremium ? 'Plan NeuroPausa+' : 'Plan Gratuito');
+                badgePlan.className = `badge ${esPremium ? 'badge-premium' : 'badge-free'}`;
+            }
 
             const iniciales = (data.nombre?.[0] || '') + (data.apellidos?.[0] || '');
             document.getElementById('avatar-iniciales').textContent = iniciales.toUpperCase() || 'U';
@@ -217,6 +238,15 @@
             document.getElementById('edit-apellidos').value = data.apellidos || '';
             document.getElementById('edit-telefono').value = data.telefono || '';
             document.getElementById('edit-direccion').value = data.direccion || '';
+            const inputFechaNac = document.getElementById('edit-fecha-nacimiento');
+            if (inputFechaNac) {
+                inputFechaNac.value = data.fechaNacimiento || '';
+                inputFechaNac.max = new Date().toISOString().split('T')[0];
+            }
+            const selectEtapa = document.getElementById('edit-etapa');
+            if (selectEtapa && data.etapa && Array.from(selectEtapa.options).some(o => o.value === data.etapa)) {
+                selectEtapa.value = data.etapa;
+            }
             const selectTrato = document.getElementById('edit-trato');
             if (selectTrato) {
                 selectTrato.value = data.tratoPreferido || 'femenino';
@@ -303,6 +333,8 @@
         const apellidos = document.getElementById('edit-apellidos').value;
         const telefono = document.getElementById('edit-telefono').value;
         const direccion = document.getElementById('edit-direccion').value;
+        const fechaNacimiento = document.getElementById('edit-fecha-nacimiento')?.value || '';
+        const etapa = document.getElementById('edit-etapa')?.value || '';
         const tratoPreferido = document.getElementById('edit-trato')?.value || 'femenino';
 
         try {
@@ -310,7 +342,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ nombre, apellidos, telefono, direccion, tratoPreferido })
+                body: JSON.stringify({ nombre, apellidos, telefono, direccion, fechaNacimiento, etapa, tratoPreferido })
             });
 
             const data = await respuesta.json();
