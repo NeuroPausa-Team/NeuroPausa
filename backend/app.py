@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, session, Response
+from flask import Flask, request, jsonify, session, Response, g
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -7,6 +7,7 @@ import traceback
 import os
 import sys
 import json
+import time
 import datetime
 import secrets
 import hashlib
@@ -143,8 +144,33 @@ except ImportError:
                 return fn
             return decorator
 
+        def exempt(self, fn):
+            return fn
+
     limiter = _NoOpLimiter()
     print("WARN: Flask-Limiter no está instalado; el rate limiting está desactivado en este entorno.")
+
+# ===========================================================
+# RNF-01: Instrumentación de latencia por petición (< 1.5s)
+# ===========================================================
+
+SLOW_REQUEST_THRESHOLD_MS = float(os.getenv("SLOW_REQUEST_THRESHOLD_MS", "1500"))
+
+
+@app.before_request
+def _registrar_inicio_peticion():
+    g._request_started_at = time.perf_counter()
+
+
+@app.after_request
+def _agregar_header_latencia(response):
+    started = getattr(g, "_request_started_at", None)
+    if started is not None:
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
+        if elapsed_ms > SLOW_REQUEST_THRESHOLD_MS and request.path.startswith("/api/"):
+            print(f"WARN LATENCIA RNF-01: {request.method} {request.path} tardó {elapsed_ms:.1f} ms")
+    return response
 
 CORS(
     app,
@@ -3806,24 +3832,37 @@ def handle_pool_timeout(err):
     return resp, 503
 
 
-@app.route("/health", methods=["GET"])
-@app.route("/ping", methods=["GET"])
+@app.route("/health", methods=["GET", "HEAD"])
+@app.route("/ping", methods=["GET", "HEAD"])
+@limiter.exempt
 def health_check():
+    """
+    RNF-02 + RNF-03: Verificación real de salud con Supabase (SELECT 1;).
+    - Devuelve 200 OK si la base de datos responde correctamente (para UptimeRobot cada 5 min).
+    - Devuelve 503 Service Unavailable si Supabase no está disponible (nunca 500).
+    - Exento de rate limiting para soportar >= 50 peticiones concurrentes.
+    """
+    inicio = time.perf_counter()
     db_ok = False
     try:
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute("SELECT 1;")
-                cursor.fetchone()
-        db_ok = True
+                fila = cursor.fetchone()
+                db_ok = bool(fila and fila[0] == 1)
     except Exception as e:
         print("WARN EN /health (Supabase):", str(e))
 
-    return jsonify({
-        "status": "ok",
+    latency_ms = round((time.perf_counter() - inicio) * 1000.0, 2)
+    status_code = 200 if db_ok else 503
+    resp = jsonify({
+        "status": "ok" if db_ok else "degraded",
         "database": "ok" if db_ok else "error",
-        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
-    }), 200
+        "latencyMs": latency_ms,
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    })
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp, status_code
 
 
 @app.route("/")
@@ -3831,6 +3870,16 @@ def home():
     return "Backend funcionando"
 
 
+def _validar_servidor_desarrollo():
+    """RNF-04: Impide levantar el servidor de desarrollo de Flask (Werkzeug) en producción."""
+    if IS_PRODUCTION:
+        raise RuntimeError(
+            "RNF-04: No se permite ejecutar el servidor de desarrollo de Flask (Werkzeug) en producción. "
+            "Usa Gunicorn: gunicorn -c backend/gunicorn.conf.py wsgi:app"
+        )
+
+
 if __name__ == "__main__":
+    _validar_servidor_desarrollo()
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
