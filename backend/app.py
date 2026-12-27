@@ -27,6 +27,7 @@ from database.conexion import get_connection, PoolTimeoutError
 from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
 from services.especialistas_service import EspecialistasRepository, EspecialistasService
 from services.notificaciones_service import NotificacionesService
+from services.auditoria_service import AuditoriaService
 from services.doctor_service import (
     DoctorRepository,
     normalizar_rol,
@@ -240,6 +241,7 @@ def _enviar_correo_html(correo_destino, nombre_destino, asunto, html_content):
 
             api_instance.send_transac_email(correo)
             print(f"¡Correo '{asunto}' enviado correctamente a través de Brevo a {correo_destino}!")
+            auditoria_service.registrar_envio_correo(correo_destino, asunto, True, proveedor="brevo")
             return True, None
         except ApiException as e:
             body = getattr(e, "body", "") or ""
@@ -260,9 +262,18 @@ def _enviar_correo_html(correo_destino, nombre_destino, asunto, html_content):
     # Fallback automático a SMTP si está configurado
     smtp_ok, smtp_err = _enviar_via_smtp(correo_destino, asunto, html_content)
     if smtp_ok:
+        auditoria_service.registrar_envio_correo(correo_destino, asunto, True, proveedor="smtp")
         return True, None
 
-    return False, brevo_error or smtp_err
+    error_final = brevo_error or smtp_err
+    auditoria_service.registrar_envio_correo(
+        correo_destino, asunto, False, proveedor="brevo", error_detalle=error_final
+    )
+    return False, error_final
+
+
+# Servicio transversal de auditoría, logs Brevo y privacidad (RF-83..RF-85)
+auditoria_service = AuditoriaService(connection_factory=get_connection)
 
 
 # Servicio de notificaciones y recordatorios automáticos por correo (RF-59..RF-64)
