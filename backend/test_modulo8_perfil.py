@@ -60,6 +60,11 @@ class FakePerfilCursor:
             self._result = [(u["nombre"], u["apellidos"], u["correo"])] if u else []
             return
 
+        if "select passwordhash, correo from usuario where idusuario = %s" in q:
+            u = self.db["usuarios"].get(params[0])
+            self._result = [(u["password_hash"], u["correo"])] if u else []
+            return
+
         if "select passwordhash from usuario where idusuario = %s" in q:
             u = self.db["usuarios"].get(params[0])
             self._result = [(u["password_hash"],)] if u else []
