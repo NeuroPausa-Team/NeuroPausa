@@ -155,17 +155,10 @@ try:
         enabled=os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "false",
     )
 except ImportError:
-    class _NoOpLimiter:
-        def limit(self, *args, **kwargs):
-            def decorator(fn):
-                return fn
-            return decorator
-
-        def exempt(self, fn):
-            return fn
-
-    limiter = _NoOpLimiter()
-    print("WARN: Flask-Limiter no está instalado; el rate limiting está desactivado en este entorno.")
+    limiter = InMemoryRateLimiter(
+        enabled=os.getenv("RATE_LIMIT_ENABLED", "true").lower() != "false"
+    )
+    print("INFO: Flask-Limiter no está instalado; usando InMemoryRateLimiter de respaldo (RNF-11).")
 
 # ===========================================================
 # RNF-01: Instrumentación de latencia por petición (< 1.5s)
@@ -592,7 +585,7 @@ def _formatear_espera_bloqueo(segundos):
 
 
 @app.route("/api/login", methods=["POST"])
-@limiter.limit("30 per minute")
+@limiter.limit(os.getenv("RATE_LIMIT_LOGIN", "15 per minute"))
 def login():
     try:
         datos = request.get_json()
@@ -619,7 +612,8 @@ def login():
                 cursor.execute(
                     """
                     SELECT u.IdUsuario, u.PasswordHash, u.Nombre, u.OnboardingCompleto, u.Etapa,
-                           COALESCE(r.NombreRol, 'Paciente') AS NombreRol
+                           COALESCE(r.NombreRol, 'Paciente') AS NombreRol,
+                           COALESCE(u.Activo, TRUE) AS Activo
                     FROM Usuario u
                     LEFT JOIN Rol r ON r.IdRol = u.IdRol
                     WHERE LOWER(u.Correo) = %s
@@ -644,6 +638,11 @@ def login():
             }), 401
 
         # Login exitoso: reiniciar contador de intentos fallidos y emitir sesión permanente renovable
+        if len(usuario) > 6 and not usuario[6]:
+            return jsonify({
+                "error": "Esta cuenta se encuentra desactivada. Contacta al administrador."
+            }), 403
+
         login_attempt_tracker.reset(correo_norm)
         id_usuario, _, nombre, onboarding_completo, etapa = usuario[0], usuario[1], usuario[2], usuario[3], usuario[4]
         rol_raw = usuario[5] if len(usuario) > 5 else "Paciente"
@@ -2000,6 +1999,7 @@ def actualizar_preferencias_ia():
 # ===========================================================
 
 @app.route("/api/exportar-datos", methods=["GET"])
+@limiter.limit("5 per minute")
 def exportar_datos_personales():
     try:
         if 'user_id' not in session:
@@ -2138,7 +2138,7 @@ def eliminar_cuenta():
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "SELECT PasswordHash FROM Usuario WHERE IdUsuario = %s",
+                    "SELECT PasswordHash, Correo FROM Usuario WHERE IdUsuario = %s",
                     (user_id,)
                 )
                 u = cursor.fetchone()
@@ -2147,6 +2147,7 @@ def eliminar_cuenta():
 
                 if not check_password_hash(u[0], password):
                     return jsonify({"error": "La contraseña ingresada es incorrecta"}), 401
+                correo_eliminado = u[1]
 
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (user_id,))
                 p = cursor.fetchone()
@@ -2191,6 +2192,17 @@ def eliminar_cuenta():
 
         salud_service.invalidar_cache(user_id)
         especialistas_service.invalidar_citas_usuario(user_id)
+        # RF-84: Auditoría de eliminación definitiva de cuenta
+        auditoria_service.registrar_evento(
+            tipo_evento="CUENTA_ELIMINADA",
+            id_usuario=user_id,
+            usuario_correo=correo_eliminado,
+            rol_usuario=session.get("rol", "Paciente"),
+            entidad="Usuario",
+            entidad_id=user_id,
+            detalle={"accion": "eliminacion_definitiva_por_usuario"},
+            ip_origen=_ip_cliente(),
+        )
 
         session.clear()
         response = jsonify({"mensaje": "Tu cuenta y todos tus datos fueron eliminados definitivamente."})
@@ -2578,6 +2590,16 @@ def agendar_cita():
         especialistas_service.invalidar_citas_usuario(session['user_id'])
         # RF-59: Correo de confirmación inmediato vía Brevo (asíncrono)
         notificaciones_service.enviar_confirmacion_cita_async(id_cita)
+        # RF-84: Auditoría de creación de cita
+        auditoria_service.registrar_evento(
+            tipo_evento="CITA_CREADA",
+            id_usuario=session.get("user_id"),
+            rol_usuario=session.get("rol", "Paciente"),
+            entidad="Cita",
+            entidad_id=id_cita,
+            detalle={"dniDoctor": dni_doctor, "modalidad": modalidad, "fechaHora": fecha_hora_local.isoformat()},
+            ip_origen=_ip_cliente(),
+        )
 
         comprobante = {
             "idCita": id_cita,
@@ -2749,6 +2771,16 @@ def reprogramar_cita(id_cita):
         especialistas_service.invalidar_citas_usuario(session['user_id'])
         # RF-62: Aviso por correo al reprogramar la cita
         notificaciones_service.enviar_aviso_reprogramacion_async(id_cita, fecha_actual)
+        # RF-84: Auditoría de reprogramación de cita
+        auditoria_service.registrar_evento(
+            tipo_evento="CITA_REPROGRAMADA",
+            id_usuario=session.get("user_id"),
+            rol_usuario=session.get("rol", "Paciente"),
+            entidad="Cita",
+            entidad_id=id_cita,
+            detalle={"fechaAnterior": fecha_actual.isoformat() if fecha_actual else "", "fechaNueva": nueva_fecha_local.isoformat()},
+            ip_origen=_ip_cliente(),
+        )
 
         return jsonify({
             "mensaje": "Cita reprogramada correctamente",
@@ -2818,6 +2850,16 @@ def cancelar_cita(id_cita):
         especialistas_service.invalidar_citas_usuario(session['user_id'])
         # RF-62: Aviso por correo al cancelar la cita
         notificaciones_service.enviar_aviso_cancelacion_async(id_cita, motivo_cancel)
+        # RF-84: Auditoría de cancelación de cita
+        auditoria_service.registrar_evento(
+            tipo_evento="CITA_CANCELADA",
+            id_usuario=session.get("user_id"),
+            rol_usuario=session.get("rol", "Paciente"),
+            entidad="Cita",
+            entidad_id=id_cita,
+            detalle={"motivo": motivo_cancel},
+            ip_origen=_ip_cliente(),
+        )
 
         return jsonify({
             "mensaje": "Cita cancelada correctamente. El horario quedó liberado.",
