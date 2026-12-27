@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from typing import Any, Dict, List, Optional
 from services.salud_service import TTLCache
 
@@ -7,10 +9,249 @@ NOMBRES_MASCULINOS = {
     "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro",
 }
 
+# Perfiles curados de respaldo por especialidad para RF-41 cuando las columnas
+# opcionales en la tabla Doctor aún no tienen contenido personalizado.
+PERFILES_POR_ESPECIALIDAD: Dict[str, Dict[str, Any]] = {
+    "ginecologia": {
+        "biografia": (
+            "Especialista en salud integral de la mujer enfocada en el acompañamiento clínico "
+            "durante la perimenopausia, menopausia y postmenopausia con medicina basada en evidencia."
+        ),
+        "experienciaMenopausia": (
+            "Más de 8 años atendiendo síntomas vasomotores, salud urogenital, terapia hormonal "
+            "individualizada y prevención de osteoporosis."
+        ),
+        "idiomas": ["Español", "Inglés"],
+    },
+    "endocrinologia": {
+        "biografia": (
+            "Médica especialista en equilibrio hormonal y metabólico, dedicada a evaluar cambios "
+            "tiroideos, resistencia a la insulina y transición endocrina en la mediana edad."
+        ),
+        "experienciaMenopausia": (
+            "Amplia experiencia en manejo endocrino del climaterio, salud ósea, perfil metabólico "
+            "y ajuste hormonal seguro para mujeres en transición menopáusica."
+        ),
+        "idiomas": ["Español", "Inglés"],
+    },
+    "neuropsicologia": {
+        "biografia": (
+            "Especialista en cognición y salud cerebral femenina, enfocada en estrategias prácticas "
+            "para memoria, atención, claridad mental y calidad del sueño."
+        ),
+        "experienciaMenopausia": (
+            "Más de 6 años acompañando a mujeres con niebla mental, fatiga cognitiva y trastornos "
+            "del descanso asociados a los cambios hormonales."
+        ),
+        "idiomas": ["Español"],
+    },
+    "nutricion": {
+        "biografia": (
+            "Nutricionista clínica orientada a la salud hormonal femenina, diseñando planes "
+            "antiinflamatorios sostenibles sin restricciones extremas."
+        ),
+        "experienciaMenopausia": (
+            "Experiencia en nutrición para perimenopausia y menopausia: preservación de masa "
+            "muscular, salud ósea, microbiota y control de bochornos."
+        ),
+        "idiomas": ["Español", "Inglés"],
+    },
+    "psicologia": {
+        "biografia": (
+            "Psicóloga clínica con enfoque compasivo y basado en evidencia para el manejo del "
+            "estrés, ansiedad, cambios del estado de ánimo y autocuidado."
+        ),
+        "experienciaMenopausia": (
+            "Más de 7 años acompañando procesos emocionales en perimenopausia y menopausia, "
+            "higiene del sueño y regulación del estrés."
+        ),
+        "idiomas": ["Español"],
+    },
+    "psiquiatria": {
+        "biografia": (
+            "Médica psiquiatra especializada en salud mental femenina y trastornos del sueño y "
+            "del ánimo vinculados a etapas de transición hormonal."
+        ),
+        "experienciaMenopausia": (
+            "Experiencia clínica en abordaje integral de insomnio persistente, ansiedad y "
+            "cambios anímicos durante la perimenopausia y menopausia."
+        ),
+        "idiomas": ["Español", "Inglés"],
+    },
+}
+
+PERFIL_DEFAULT: Dict[str, Any] = {
+    "biografia": (
+        "Profesional de la salud comprometida con el acompañamiento cercano, empático y "
+        "personalizado en salud femenina y bienestar integral."
+    ),
+    "experienciaMenopausia": (
+        "Experiencia en atención clínica multidisciplinaria orientada a síntomas y bienestar "
+        "durante la perimenopausia y menopausia."
+    ),
+    "idiomas": ["Español"],
+}
+
+
+def normalizar_texto(texto: Optional[str]) -> str:
+    """Normaliza cadenas para búsquedas sin distinguir mayúsculas ni tildes."""
+    if not texto:
+        return ""
+    sin_tildes = unicodedata.normalize("NFKD", str(texto))
+    sin_tildes = "".join(c for c in sin_tildes if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", sin_tildes).strip().lower()
+
 
 def _formatear_nombre_doctor(nombre: str, apellidos: str) -> str:
     prefijo = "Dr." if (nombre or "").strip().lower() in NOMBRES_MASCULINOS else "Dra."
     return f"{prefijo} {nombre} {apellidos}".strip()
+
+
+def _calcular_iniciales(nombre_formateado: str) -> str:
+    sin_prefijo = re.sub(r"^(Dra\.|Dr\.)\s*", "", nombre_formateado or "", flags=re.IGNORECASE).strip()
+    partes = [p for p in sin_prefijo.split() if p]
+    if not partes:
+        return "NP"
+    primera = partes[0][0]
+    segunda = partes[1][0] if len(partes) > 1 else (partes[0][1] if len(partes[0]) > 1 else "")
+    return (primera + segunda).upper() or "NP"
+
+
+def _parsear_idiomas(idiomas_raw: Any, fallback: List[str]) -> List[str]:
+    if isinstance(idiomas_raw, list):
+        limpios = [str(i).strip() for i in idiomas_raw if str(i).strip()]
+        return limpios or list(fallback)
+    if isinstance(idiomas_raw, str) and idiomas_raw.strip():
+        limpios = [p.strip() for p in re.split(r"[,;/|]", idiomas_raw) if p.strip()]
+        return limpios or list(fallback)
+    return list(fallback)
+
+
+def _resolver_modalidades(
+    ofrece_virtual_raw: Any,
+    ofrece_presencial_raw: Any,
+    centro_afiliado: Optional[str],
+) -> Dict[str, Any]:
+    """
+    Determina las modalidades de atención del especialista (RF-42).
+    Si la BD no define explícitamente OfreceVirtual, los especialistas con clínica
+    afiliada externa se marcan como solo presencial y los de la red NeuroPausa como
+    virtual y presencial.
+    """
+    if ofrece_presencial_raw is None:
+        ofrece_presencial = True
+    else:
+        ofrece_presencial = bool(ofrece_presencial_raw)
+
+    if ofrece_virtual_raw is None:
+        ofrece_virtual = not bool((centro_afiliado or "").strip())
+    else:
+        ofrece_virtual = bool(ofrece_virtual_raw)
+
+    # Garantizar al menos una modalidad válida
+    if not ofrece_presencial and not ofrece_virtual:
+        ofrece_presencial = True
+
+    modalidades: List[str] = []
+    if ofrece_presencial:
+        modalidades.append("Presencial")
+    if ofrece_virtual:
+        modalidades.append("Virtual")
+
+    if ofrece_virtual and ofrece_presencial:
+        etiqueta = "Virtual y presencial"
+    elif ofrece_virtual:
+        etiqueta = "Solo virtual (en línea)"
+    else:
+        etiqueta = "Solo presencial en clínica"
+
+    return {
+        "ofreceVirtual": ofrece_virtual,
+        "ofrecePresencial": ofrece_presencial,
+        "soloPresencial": ofrece_presencial and not ofrece_virtual,
+        "modalidades": modalidades,
+        "modalidadEtiqueta": etiqueta,
+    }
+
+
+def _resolver_sedes_doctor(
+    centro_afiliado: Optional[str],
+    sedes_catalogo: List[Dict[str, Any]],
+    ofrece_presencial: bool,
+) -> List[Dict[str, Any]]:
+    if not ofrece_presencial:
+        return []
+
+    centro = (centro_afiliado or "").strip()
+    if centro:
+        centro_norm = normalizar_texto(centro)
+        coincidentes = [
+            s for s in sedes_catalogo
+            if centro_norm in normalizar_texto(s.get("nombre"))
+            or normalizar_texto(s.get("nombre")) in centro_norm
+        ]
+        if coincidentes:
+            return coincidentes
+        return [{"id": None, "nombre": centro, "direccion": "Clínica afiliada"}]
+
+    return list(sedes_catalogo)
+
+
+def _enriquecer_doctor(
+    d: Dict[str, Any],
+    sedes_catalogo: List[Dict[str, Any]],
+) -> Dict[str, Any]:
+    nombre_raw = d.get("nombre_raw", "")
+    apellidos_raw = d.get("apellidos_raw", "")
+    nombre_formateado = _formatear_nombre_doctor(nombre_raw, apellidos_raw)
+    especialidad = (d.get("especialidad") or "").strip()
+    centro_afiliado = (d.get("centro_afiliado") or "").strip() or None
+
+    esp_key = normalizar_texto(especialidad)
+    perfil_base = PERFILES_POR_ESPECIALIDAD.get(esp_key, PERFIL_DEFAULT)
+
+    biografia = (d.get("biografia") or "").strip() or perfil_base["biografia"]
+    experiencia = (d.get("experiencia_menopausia") or "").strip() or perfil_base["experienciaMenopausia"]
+    idiomas = _parsear_idiomas(d.get("idiomas"), perfil_base["idiomas"])
+    foto_url = (d.get("foto_url") or "").strip() or None
+
+    mod_info = _resolver_modalidades(
+        d.get("ofrece_virtual"),
+        d.get("ofrece_presencial"),
+        centro_afiliado,
+    )
+    sedes_disponibles = _resolver_sedes_doctor(
+        centro_afiliado,
+        sedes_catalogo,
+        mod_info["ofrecePresencial"],
+    )
+
+    if centro_afiliado:
+        sede_principal = centro_afiliado
+    elif sedes_disponibles:
+        sede_principal = (
+            sedes_disponibles[0]["nombre"]
+            if len(sedes_disponibles) == 1
+            else f"{len(sedes_disponibles)} sedes NeuroPausa"
+        )
+    else:
+        sede_principal = "Atención en línea"
+
+    return {
+        "dni": d["dni"],
+        "nombre": nombre_formateado,
+        "iniciales": _calcular_iniciales(nombre_formateado),
+        "fotoUrl": foto_url,
+        "idEspecialidad": d.get("id_especialidad"),
+        "especialidad": especialidad,
+        "centroAfiliado": centro_afiliado,
+        "sedePrincipal": sede_principal,
+        "sedesDisponibles": sedes_disponibles,
+        "biografia": biografia,
+        "experienciaMenopausia": experiencia,
+        "idiomas": idiomas,
+        **mod_info,
+    }
 
 
 # ===========================================================
@@ -25,13 +266,49 @@ class EspecialistasRepository:
 
     def __init__(self, connection_factory):
         self._get_connection = connection_factory
+        self._schema_checked = False
+        self._extended_columns_available = False
+
+    def _asegurar_columnas_doctor(self, conn, cursor) -> bool:
+        if self._schema_checked:
+            return self._extended_columns_available
+        try:
+            cursor.execute("ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS Biografia TEXT")
+            cursor.execute("ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS ExperienciaMenopausia TEXT")
+            cursor.execute("ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS Idiomas TEXT")
+            cursor.execute("ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS OfreceVirtual BOOLEAN")
+            cursor.execute("ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS OfrecePresencial BOOLEAN")
+            cursor.execute("ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS FotoUrl TEXT")
+            conn.commit()
+            self._extended_columns_available = True
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+            self._extended_columns_available = False
+        self._schema_checked = True
+        return self._extended_columns_available
 
     def obtener_catalogo_completo(self) -> Dict[str, List[Dict[str, Any]]]:
         conn = self._get_connection()
         try:
             cursor = conn.cursor()
+            con_extendidas = self._asegurar_columnas_doctor(conn, cursor)
+
+            if con_extendidas:
+                columnas_extra = """,
+                        d.Biografia AS biografia,
+                        d.ExperienciaMenopausia AS experiencia_menopausia,
+                        d.Idiomas AS idiomas,
+                        d.OfreceVirtual AS ofrece_virtual,
+                        d.OfrecePresencial AS ofrece_presencial,
+                        d.FotoUrl AS foto_url"""
+            else:
+                columnas_extra = ""
+
             cursor.execute(
-                """
+                f"""
                 WITH especialidades_cte AS (
                     SELECT IdEspecialidad AS id, Nombre AS nombre
                     FROM EspecialidadMedica
@@ -44,7 +321,7 @@ class EspecialistasRepository:
                         d.Apellidos AS apellidos_raw,
                         de.IdEspecialidad AS id_especialidad,
                         e.Nombre AS especialidad,
-                        d.CentroAfiliado AS centro_afiliado
+                        d.CentroAfiliado AS centro_afiliado{columnas_extra}
                     FROM Doctor d
                     JOIN DoctorEspecialidad de ON de.DNIDoctor = d.DNIDoctor
                     JOIN EspecialidadMedica e ON e.IdEspecialidad = de.IdEspecialidad
@@ -66,16 +343,7 @@ class EspecialistasRepository:
             doctores_raw = fila[1] or []
             sedes = fila[2] or []
 
-            doctores = [
-                {
-                    "dni": d["dni"],
-                    "nombre": _formatear_nombre_doctor(d.get("nombre_raw", ""), d.get("apellidos_raw", "")),
-                    "idEspecialidad": d.get("id_especialidad"),
-                    "especialidad": d.get("especialidad", ""),
-                    "centroAfiliado": d.get("centro_afiliado"),
-                }
-                for d in doctores_raw
-            ]
+            doctores = [_enriquecer_doctor(d, sedes) for d in doctores_raw]
 
             return {
                 "especialidades": especialidades,
@@ -163,14 +431,56 @@ class EspecialistasService:
         self._cache_catalogo.set(self.CATALOGO_KEY, catalogo)
         return catalogo
 
+    def invalidar_catalogo(self) -> None:
+        self._cache_catalogo.invalidate(self.CATALOGO_KEY)
+
     def obtener_especialidades(self) -> List[Dict[str, Any]]:
         return self.obtener_catalogo()["especialidades"]
 
-    def obtener_doctores(self, id_especialidad: Optional[str] = None) -> List[Dict[str, Any]]:
+    def obtener_doctores(
+        self,
+        id_especialidad: Optional[str] = None,
+        query: Optional[str] = None,
+        modalidad: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
         doctores = self.obtener_catalogo()["doctores"]
-        if not id_especialidad:
-            return doctores
-        return [d for d in doctores if str(d.get("idEspecialidad")) == str(id_especialidad)]
+
+        if id_especialidad:
+            esp_str = str(id_especialidad).strip()
+            esp_norm = normalizar_texto(esp_str)
+            doctores = [
+                d for d in doctores
+                if str(d.get("idEspecialidad")) == esp_str
+                or normalizar_texto(d.get("especialidad")) == esp_norm
+            ]
+
+        if query:
+            q_norm = normalizar_texto(query)
+            if q_norm:
+                doctores = [
+                    d for d in doctores
+                    if q_norm in normalizar_texto(d.get("nombre"))
+                    or q_norm in normalizar_texto(d.get("especialidad"))
+                    or q_norm in normalizar_texto(d.get("sedePrincipal"))
+                ]
+
+        if modalidad:
+            mod_norm = normalizar_texto(modalidad)
+            if mod_norm == "virtual":
+                doctores = [d for d in doctores if d.get("ofreceVirtual")]
+            elif mod_norm == "presencial":
+                doctores = [d for d in doctores if d.get("ofrecePresencial")]
+
+        return doctores
+
+    def obtener_doctor_por_dni(self, dni: str) -> Optional[Dict[str, Any]]:
+        dni_limpio = str(dni or "").strip()
+        if not dni_limpio:
+            return None
+        for d in self.obtener_catalogo()["doctores"]:
+            if str(d.get("dni")) == dni_limpio:
+                return d
+        return None
 
     def obtener_sedes(self) -> List[Dict[str, Any]]:
         return self.obtener_catalogo()["sedes"]
