@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrador - NeuroPausa</title>
+    <link rel="stylesheet" href="../styles/stylesadmin.css">
+    <script src="../../application/scripts/session.js?v=1"></script>
+</head>
+<body>
+
+<button class="menu-toggle" id="menuToggle" type="button" aria-label="Menú">☰</button>
+
+<div class="admin-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="logo-sidebar">NeuroPausa</div>
+        <span class="rol-badge">Administrador</span>
+
+        <nav class="menu-sidebar">
+            <button type="button" class="nav-tab active" data-tab="metricas">Métricas globales</button>
+            <button type="button" class="nav-tab" data-tab="especialistas">Especialistas</button>
+            <button type="button" class="nav-tab" data-tab="sedes">Sedes clínicas</button>
+            <button type="button" class="nav-tab" data-tab="auditoria">Auditoría y Brevo</button>
+        </nav>
+
+        <button id="btn-logout" class="btn-logout" type="button">Cerrar sesión</button>
+    </aside>
+
+    <main class="contenido">
+        <div class="top-header">
+            <div>
+                <p class="top-label">Gestión Interna · NeuroPausa</p>
+                <h1 id="admin-titulo">Métricas globales anonimizadas</h1>
+            </div>
+            <button type="button" id="btn-refrescar-admin" class="btn-secundario">Actualizar datos</button>
+        </div>
+
+        <div id="admin-toast" class="admin-toast" role="status" aria-live="polite"></div>
+
+        <!-- TAB 1: MÉTRICAS GLOBALES ANONIMIZADAS (RF-82) -->
+        <section id="sec-metricas" class="panel-seccion active">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <p>Pacientes registradas</p>
+                    <strong id="kpi-pacientes">--</strong>
+                </div>
+                <div class="kpi-card">
+                    <p>Especialistas activos</p>
+                    <strong id="kpi-especialistas">--</strong>
+                </div>
+                <div class="kpi-card">
+                    <p>Sedes activas</p>
+                    <strong id="kpi-sedes">--</strong>
+                </div>
+                <div class="kpi-card">
+                    <p>Citas totales</p>
+                    <strong id="kpi-citas">--</strong>
+                </div>
+                <div class="kpi-card">
+                    <p>Registros en Diario</p>
+                    <strong id="kpi-diario">--</strong>
+                </div>
+            </div>
+
+            <div class="metricas-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Citas agendadas por mes</h2>
+                        <span class="aviso-anonimo">Datos anonimizados</span>
+                    </div>
+                    <div id="grafico-citas-mes">Cargando métricas...</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Síntomas más frecuentes</h2>
+                        <span class="aviso-anonimo">Sin identidades privadas</span>
+                    </div>
+                    <div id="grafico-sintomas-global">Cargando síntomas...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: ESPECIALISTAS (RF-80) -->
+        <section id="sec-especialistas" class="panel-seccion">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Gestión de especialistas</h2>
+                    <button type="button" id="btn-nuevo-especialista" class="btn-primario">+ Nuevo especialista</button>
+                </div>
+                <div class="tabla-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Especialista</th>
+                                <th>DNI / CMP</th>
+                                <th>Correo</th>
+                                <th>Especialidades</th>
+                                <th>Sede</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-especialistas">
+                            <tr><td colspan="7">Cargando especialistas...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: SEDES FÍSICAS (RF-81) -->
+        <section id="sec-sedes" class="panel-seccion">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Sedes físicas de atención</h2>
+                    <button type="button" id="btn-nueva-sede" class="btn-primario">+ Nueva sede</button>
+                </div>
+                <div class="tabla-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Dirección</th>
+                                <th>Ciudad</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-sedes">
+                            <tr><td colspan="5">Cargando sedes...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: AUDITORÍA BREVO, RECORDATORIOS Y EVENTOS CRÍTICOS (RF-83, RF-84) -->
+        <section id="sec-auditoria" class="panel-seccion">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <p>Correos enviados (Brevo/SMTP)</p>
+                    <strong id="kpi-correos-ok">--</strong>
+                </div>
+                <div class="kpi-card">
+                    <p>Errores de envío totales</p>
+                    <strong id="kpi-correos-err">--</strong>
+                </div>
+                <div class="kpi-card">
+                    <p>Errores últimas 24h</p>
+                    <strong id="kpi-correos-24h">--</strong>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Estado de recordatorios programados</h2>
+                    <button type="button" id="btn-disparar-recordatorios" class="btn-secundario">Ejecutar barrido ahora</button>
+                </div>
+                <div class="tabla-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cita #</th>
+                                <th>Fecha y hora</th>
+                                <th>Especialista</th>
+                                <th>Modalidad</th>
+                                <th>Estado</th>
+                                <th>Rec. 24h</th>
+                                <th>Rec. 1h</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-recordatorios">
+                            <tr><td colspan="7">Cargando recordatorios...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Logs de envío de correos (Brevo)</h2>
+                </div>
+                <div class="tabla-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Destinatario</th>
+                                <th>Asunto</th>
+                                <th>Proveedor</th>
+                                <th>Estado</th>
+                                <th>Detalle error</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-correos-log">
+                            <tr><td colspan="6">Cargando logs de correo...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Auditoría de eventos críticos</h2>
+                    <select id="filtro-tipo-evento" class="filtro-select" aria-label="Filtrar por tipo de evento">
+                        <option value="">Todos los eventos</option>
+                        <option value="CITA_CREADA">CITA_CREADA</option>
+                        <option value="CITA_REPROGRAMADA">CITA_REPROGRAMADA</option>
+                        <option value="CITA_CANCELADA">CITA_CANCELADA</option>
+                        <option value="CAMBIO_ROL">CAMBIO_ROL</option>
+                        <option value="CUENTA_ELIMINADA">CUENTA_ELIMINADA</option>
+                        <option value="CONSENTIMIENTO_PRIVACIDAD">CONSENTIMIENTO_PRIVACIDAD</option>
+                        <option value="ESPECIALISTA_CREADO">ESPECIALISTA_CREADO</option>
+                        <option value="ESPECIALISTA_EDITADO">ESPECIALISTA_EDITADO</option>
+                        <option value="ESPECIALISTA_ESTADO">ESPECIALISTA_ESTADO</option>
+                        <option value="SEDE_CREADA">SEDE_CREADA</option>
+                        <option value="SEDE_EDITADA">SEDE_EDITADA</option>
+                        <option value="SEDE_ESTADO">SEDE_ESTADO</option>
+                    </select>
+                </div>
+                <div class="tabla-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha y hora</th>
+                                <th>Evento</th>
+                                <th>Usuario / Rol</th>
+                                <th>Entidad</th>
+                                <th>Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-auditoria-eventos">
+                            <tr><td colspan="5">Cargando eventos críticos...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MODAL ESPECIALISTA (RF-80) -->
+<div class="modal-backdrop" id="modal-especialista">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modal-esp-titulo">Nuevo especialista</h3>
+            <button type="button" class="modal-close" data-close="modal-especialista">×</button>
+        </div>
+        <form id="form-especialista">
+            <input type="hidden" id="esp-modo" value="crear">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="esp-dni">DNI (8 dígitos)</label>
+                    <input type="text" id="esp-dni" maxlength="8" required>
+                </div>
+                <div class="form-group">
+                    <label for="esp-cmp">CMP / Colegiatura</label>
+                    <input type="text" id="esp-cmp" placeholder="Ej. CMP-12345">
+                </div>
+                <div class="form-group">
+                    <label for="esp-nombre">Nombre</label>
+                    <input type="text" id="esp-nombre" required>
+                </div>
+                <div class="form-group">
+                    <label for="esp-apellidos">Apellidos</label>
+                    <input type="text" id="esp-apellidos" required>
+                </div>
+                <div class="form-group">
+                    <label for="esp-correo">Correo electrónico</label>
+                    <input type="email" id="esp-correo" required>
+                </div>
+                <div class="form-group">
+                    <label for="esp-telefono">Teléfono</label>
+                    <input type="text" id="esp-telefono" placeholder="999888777">
+                </div>
+                <div class="form-group full" id="esp-password-wrap">
+                    <label for="esp-password">Contraseña inicial (mín. 8 caracteres)</label>
+                    <input type="password" id="esp-password" minlength="8">
+                </div>
+                <div class="form-group full">
+                    <label for="esp-sede">Sede clínica asignada</label>
+                    <select id="esp-sede">
+                        <option value="">Sin sede específica</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label>Especialidades asignadas</label>
+                    <div id="esp-especialidades-checks" class="checks-grid"></div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secundario" data-close="modal-especialista">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar especialista</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL SEDE (RF-81) -->
+<div class="modal-backdrop" id="modal-sede">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="modal-sede-titulo">Nueva sede clínica</h3>
+            <button type="button" class="modal-close" data-close="modal-sede">×</button>
+        </div>
+        <form id="form-sede">
+            <input type="hidden" id="sede-id" value="">
+            <div class="form-group">
+                <label for="sede-nombre">Nombre de la sede</label>
+                <input type="text" id="sede-nombre" required placeholder="Ej. Clínica NeuroPausa Miraflores">
+            </div>
+            <div class="form-group">
+                <label for="sede-direccion">Dirección</label>
+                <input type="text" id="sede-direccion" required placeholder="Av. Larco 450">
+            </div>
+            <div class="form-group">
+                <label for="sede-ciudad">Ciudad</label>
+                <input type="text" id="sede-ciudad" value="Lima" required>
+            </div>
+            <div class="form-group">
+                <label for="sede-activo">Estado</label>
+                <select id="sede-activo">
+                    <option value="true">Activa</option>
+                    <option value="false">Inactiva</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-secundario" data-close="modal-sede">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar sede</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="../../application/scripts/panel-admin.js?v=1"></script>
+</body>
+</html>
