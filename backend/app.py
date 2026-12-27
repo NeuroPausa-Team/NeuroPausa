@@ -183,6 +183,16 @@ def _registrar_inicio_peticion():
         if proto and proto != "https":
             return jsonify({"error": "Todas las comunicaciones deben realizarse por HTTPS."}), 403
 
+    # RNF-08: Rechazar peticiones mutadoras con Origin no autorizado
+    if (
+        request.method in ("POST", "PUT", "DELETE", "PATCH")
+        and request.path.startswith("/api/")
+        and request.path != "/api/stripe-webhook"
+    ):
+        origin_hdr = (request.headers.get("Origin") or "").strip()
+        if origin_hdr and not es_origen_permitido(origin_hdr):
+            return jsonify({"error": "Origen no autorizado por política CORS."}), 403
+
 
 @app.after_request
 def _agregar_header_latencia(response):
@@ -214,13 +224,7 @@ def _agregar_header_latencia(response):
 CORS(
     app,
     supports_credentials=True,
-    origins=[
-        "https://neuropausa-team.github.io",
-        "http://127.0.0.1:5501",
-        "http://localhost:5501",
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-    ],
+    origins=list(ALLOWED_ORIGINS),
 )
 
 
@@ -743,9 +747,7 @@ def solicitar_recuperacion():
             salt="recuperar-contrasena"
         )
 
-        reset_base_url = (datos.get("resetBaseUrl") or "").strip()
-        if not reset_base_url or not (reset_base_url.startswith("http://") or reset_base_url.startswith("https://")):
-            reset_base_url = "https://neuropausa-team.github.io/NeuroPausa/frontend/auth/presentation/pages/recuperar.html"
+        reset_base_url = validar_reset_base_url(datos.get("resetBaseUrl"))
 
         reset_link = f"{reset_base_url}?token={token}&code={codigo}"
         enviado = enviar_correo_recuperacion(correo, nombre or "Usuaria", codigo, reset_link)
@@ -3444,7 +3446,7 @@ def crear_sesion_pago():
             return jsonify({"error": "Plan no válido"}), 400
 
         cfg = planes_config[plan]
-        origin = request.headers.get("Origin", "http://127.0.0.1:5501")
+        origin = obtener_origen_permitido(request.headers.get("Origin"), is_production=IS_PRODUCTION)
         dashboard_url = f"{origin}/frontend/dashboard/presentation/pages/dashboard.html"
 
         if cfg["price_id"]:
@@ -4173,6 +4175,58 @@ def admin_cambiar_rol_usuario(id_usuario):
         raise
     except Exception:
         print("ERROR EN PUT /api/admin/usuarios/rol:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/metricas", methods=["GET"])
+def admin_metricas_globales():
+    """RF-82: Métricas globales estrictamente anonimizadas de uso."""
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        return jsonify(admin_service.obtener_metricas_anonimizadas()), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/admin/metricas:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/auditoria-correos", methods=["GET"])
+def admin_auditoria_correos():
+    """RF-83: Auditoría de envíos/errores Brevo y estado de recordatorios programados."""
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        limite = request.args.get("limit", "50")
+        return jsonify(auditoria_service.obtener_auditoria_correos(limite=int(limite))), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/admin/auditoria-correos:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/admin/auditoria-eventos", methods=["GET"])
+def admin_auditoria_eventos():
+    """RF-84: Consulta de eventos críticos registrados (citas, roles, cuentas, gestión)."""
+    err = _requiere_rol_admin()
+    if err:
+        return err
+    try:
+        tipo = request.args.get("tipoEvento")
+        limite = request.args.get("limit", "80")
+        eventos = auditoria_service.listar_eventos(tipo_evento=tipo, limite=int(limite))
+        return jsonify({"eventos": eventos}), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/admin/auditoria-eventos:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
