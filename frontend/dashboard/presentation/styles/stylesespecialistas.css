@@ -932,6 +932,147 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
     }
 }
 
+/* ============ MÓDULO 6: SLOTS, VIRTUAL, COMPROBANTE Y CONFLICTO ============ */
+.virtual-info-box {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #EFF6F1;
+    border-left: 4px solid #1F3326;
+    color: #213629;
+}
+
+.virtual-info-box strong {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.virtual-info-box p {
+    margin: 0;
+    font-size: 13px;
+    color: #465B4D;
+    line-height: 1.45;
+}
+
+.horario-rango-info {
+    font-size: 12.5px;
+    color: #66756b;
+    margin: 8px 0 0 0;
+}
+
+.slots-wrapper {
+    margin-top: 14px;
+}
+
+.slots-subtitulo {
+    font-size: 13px;
+    font-weight: 700;
+    color: #2C3E50;
+    margin: 0 0 10px 0;
+}
+
+.slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+}
+
+.slot-btn {
+    padding: 9px 8px;
+    border-radius: 8px;
+    border: 1px solid #CFD9D1;
+    background: white;
+    color: #1F3326;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.slot-btn:hover:not(:disabled) {
+    border-color: #1F3326;
+    background: #F1F6F2;
+}
+
+.slot-btn.seleccionado {
+    background: #1F3326;
+    border-color: #1F3326;
+    color: white;
+}
+
+.slot-btn.ocupado,
+.slot-btn:disabled {
+    background: #F2F2F2;
+    border-color: #E3E3E3;
+    color: #A0A0A0;
+    text-decoration: line-through;
+    cursor: not-allowed;
+}
+
+.slots-cargando,
+.slots-vacio {
+    grid-column: 1 / -1;
+    margin: 4px 0;
+    font-size: 13px;
+    color: #666;
+}
+
+.alerta-conflicto {
+    background: #FDEDEC;
+    border: 1px solid #F5B7B1;
+    color: #922B21;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+.comprobante-card {
+    margin-top: 16px;
+    padding: 16px 18px;
+    background: #F2F8F3;
+    border: 1.5px solid #9EC4AA;
+    border-radius: 12px;
+    color: #1F3326;
+}
+
+.comprobante-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.comprobante-codigo {
+    background: #1F3326;
+    color: white;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.comprobante-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13.5px;
+    color: #2E4235;
+}
+
+.comprobante-grid a {
+    color: #1F3326;
+    font-weight: 700;
+    word-break: break-all;
+}
+
+.comprobante-acciones {
+    margin-top: 12px;
+}
+
 @media (max-width: 520px) {
     h1 { font-size: 24px; }
     h2 { font-size: 20px; }
