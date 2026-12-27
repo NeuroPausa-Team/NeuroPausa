@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesperfil.css">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
     <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
+<a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
 <div class="app-container">
 
-    <div class="menu-toggle" id="menuToggle">☰</div>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú de navegación" aria-expanded="false">☰</button>
 
     <aside class="sidebar" id="sidebar">
         <div class="logo-sidebar">NeuroPausa</div>
@@ -25,7 +27,7 @@
         <button id="btn-logout-sidebar" class="btn-logout">Cerrar sesión</button>
     </aside>
 
-    <main class="contenido">
+    <main class="contenido" id="contenido-principal">
         <p class="paso-label">Tu cuenta</p>
         <h1>Perfil</h1>
 

@@ -5,14 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Inicio - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesdashboard.css">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
     <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
+<a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 <div id="dashboard-top-loader" class="dashboard-top-loader" aria-hidden="true"></div>
 
 <div class="dashboard-container">
 
-    <div class="menu-toggle" id="menuToggle">☰</div>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú de navegación" aria-expanded="false">☰</button>
     <!-- SIDEBAR -->
     <aside class="sidebar" id = "sidebar">
         <div class="logo-sidebar">
@@ -31,7 +33,7 @@
     </aside>
 
     <!-- CONTENIDO PRINCIPAL -->
-    <main class="contenido">
+    <main class="contenido" id="contenido-principal">
         <p class="saludo-chico" id="saludo-chico">Hola de nuevo</p>
         <h1 id="nombre-usuario"><span class="skeleton skeleton-title" aria-label="Cargando nombre"></span></h1>
         <p class="saludo-mensaje" id="mensaje-saludo"><span class="skeleton skeleton-line skeleton-line--lg"></span></p>
