@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Completa tu perfil - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesonboarding.css">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
 </head>
 <body>
 
@@ -112,11 +113,11 @@
         <div class="resumen-item"><span>Áreas de interés</span><span id="resumen-sintomas"></span></div>
         <div class="resumen-item"><span>Buscas en NeuroPausa</span><span id="resumen-buscas"></span></div>
 
-        <p id="mensaje-error"></p>
+        <p id="mensaje-error" role="alert" aria-live="assertive"></p>
 
         <div class="botones">
-            <button class="btn-atras" onclick="pasoAnterior(4)">Atrás</button>
-            <button class="btn-continuar" onclick="crearCuenta()">Crear mi cuenta</button>
+            <button type="button" class="btn-atras" onclick="pasoAnterior(4)">Atrás</button>
+            <button type="button" id="btn-finalizar-onboarding" class="btn-continuar" onclick="crearCuenta()">Crear mi cuenta</button>
         </div>
     </div>
 
@@ -161,7 +162,8 @@
     })();
 
     document.querySelectorAll('.opcion').forEach(opcion => {
-        opcion.addEventListener('click', () => {
+        opcion.setAttribute('tabindex', '0');
+        const activar = () => {
             const input = opcion.querySelector('input');
             if (input.type === 'radio') {
                 document.querySelectorAll(`input[name="${input.name}"]`).forEach(i => {
@@ -172,6 +174,13 @@
             } else {
                 input.checked = !input.checked;
                 opcion.classList.toggle('seleccionada', input.checked);
+            }
+        };
+        opcion.addEventListener('click', activar);
+        opcion.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activar();
             }
         });
     });
@@ -209,6 +218,13 @@
     async function crearCuenta() {
         const errorMsg = document.getElementById('mensaje-error');
         errorMsg.style.display = 'none';
+        const btn = document.getElementById('btn-finalizar-onboarding');
+        const textoOriginal = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.innerHTML = '<span class="np-spinner" aria-hidden="true"></span>Guardando tu perfil...';
+            btn.disabled = true;
+            btn.setAttribute('aria-busy', 'true');
+        }
 
         try {
             const respuesta = await fetch(`${API_URL}/api/completar-onboarding`, {
@@ -221,15 +237,21 @@
             const data = await respuesta.json();
 
             if (respuesta.ok) {
-        window.location.href = "../../../dashboard/presentation/pages/dashboard.html";
+                window.location.href = "../../../dashboard/presentation/pages/dashboard.html";
             } else {
-                errorMsg.textContent = data.error || "Error al guardar tu perfil";
+                errorMsg.textContent = data.error || "No pudimos guardar tu perfil en este momento. Inténtalo nuevamente.";
                 errorMsg.style.display = 'block';
             }
         } catch (error) {
             console.error(error);
-            errorMsg.textContent = "No se pudo conectar con el servidor.";
+            errorMsg.textContent = "No pudimos conectarnos en este momento. Verifica tu conexión e inténtalo de nuevo.";
             errorMsg.style.display = 'block';
+        } finally {
+            if (btn) {
+                btn.innerHTML = textoOriginal;
+                btn.disabled = false;
+                btn.removeAttribute('aria-busy');
+            }
         }
     }
 </script>

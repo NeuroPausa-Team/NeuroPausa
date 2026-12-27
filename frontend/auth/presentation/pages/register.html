@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/register.css?v=3">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
 </head>
 <body>
 
@@ -86,7 +87,12 @@
                     </button>
                 </div>
 
-                <p id="mensaje-error" style="color: red; display: none;"></p>
+                <label class="consent-box" style="display:flex;align-items:flex-start;gap:8px;text-align:left;font-size:12.5px;color:#4a554e;margin:10px 0 12px 0;line-height:1.4;cursor:pointer;">
+                    <input type="checkbox" id="consentimiento-salud-input" required style="margin-top:2px;flex-shrink:0;">
+                    <span>Autorizo el tratamiento confidencial de mis datos sensibles de salud (diario de síntomas y bienestar) conforme a la <a href="../../../landingpage/presentation/pages/privacidad.html" target="_blank" rel="noopener">Política de Privacidad</a>.</span>
+                </label>
+
+                <p id="mensaje-error" role="alert" aria-live="assertive" style="color: var(--np-error-text); display: none;"></p>
 
                 <button type="submit" class="register-btn">Registrarse</button>
 
@@ -154,6 +160,13 @@
                 return;
             }
 
+            const consentimientoSalud = document.getElementById('consentimiento-salud-input')?.checked ?? false;
+            if (!consentimientoSalud) {
+                errorMsg.textContent = "Debes aceptar el consentimiento de privacidad para tus datos de salud";
+                errorMsg.style.display = 'block';
+                return;
+            }
+
             if (!etapaPaciente) {
                 errorMsg.textContent = "Selecciona tu etapa actual";
                 errorMsg.style.display = 'block';
@@ -174,8 +187,9 @@
 
             const boton = document.querySelector('.register-btn');
             const textoOriginal = boton.innerHTML;
-            boton.innerHTML = "Registrando...";
+            boton.innerHTML = '<span class="np-spinner" aria-hidden="true"></span>Creando cuenta...';
             boton.disabled = true;
+            boton.setAttribute('aria-busy', 'true');
 
             try {
                 const respuesta = await fetch(`${API_URL}/api/registrar`, {
@@ -195,20 +209,21 @@
                 const data = await respuesta.json();
 
                 if (respuesta.ok) {
-                    alert("¡Registro exitoso! Revisa tu bandeja de entrada.");
+                    alert("¡Bienvenida a NeuroPausa! Tu cuenta fue creada con éxito. Revisa tu correo electrónico.");
                     window.location.href = "login.html";
                 } else {
-                    errorMsg.textContent = data.error || data.mensaje || "Error desconocido";
+                    errorMsg.textContent = data.error || data.mensaje || "No pudimos completar tu registro en este momento. Revisa tus datos e inténtalo nuevamente.";
                     errorMsg.style.display = 'block';
                 }
 
             } catch (error) {
                 console.error("Error al conectar:", error);
-                errorMsg.textContent = "No se pudo conectar con el servidor.";
+                errorMsg.textContent = "No pudimos conectarnos en este momento. Verifica tu conexión e inténtalo de nuevo.";
                 errorMsg.style.display = 'block';
             } finally {
                 boton.innerHTML = textoOriginal;
                 boton.disabled = false;
+                boton.removeAttribute('aria-busy');
             }
         });
     </script>

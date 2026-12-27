@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/login.css?v=3">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
 </head>
 <body>
 
@@ -46,7 +47,7 @@
                 </button>
             </div>
 
-            <p id="mensaje-error" style="color: red; display: none;"></p>
+            <p id="mensaje-error" role="alert" aria-live="assertive" style="color: var(--np-error-text); display: none;"></p>
 
             <a href="recuperar.html" class="forgot">¿Olvidaste tu contraseña?</a>
 
@@ -98,8 +99,9 @@
 
         const boton = document.querySelector('.login-form button[type="submit"]');
         const textoOriginal = boton.innerHTML;
-        boton.innerHTML = "Iniciando sesión...";
+        boton.innerHTML = '<span class="np-spinner" aria-hidden="true"></span>Iniciando sesión...';
         boton.disabled = true;
+        boton.setAttribute('aria-busy', 'true');
 
 
         try {
@@ -141,11 +143,12 @@ if (respuesta.ok) {
 
         } catch (error) {
             console.error("Error al conectar:", error);
-            errorMsg.textContent = "No se pudo conectar con el servidor.";
+            errorMsg.textContent = "No pudimos conectarnos en este momento. Verifica tu internet e inténtalo nuevamente.";
             errorMsg.style.display = 'block';
         } finally {
             boton.innerHTML = textoOriginal;
             boton.disabled = false;
+            boton.removeAttribute('aria-busy');
         }
     });
 </script>
