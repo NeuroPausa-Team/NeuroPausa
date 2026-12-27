@@ -1480,7 +1480,7 @@ def toggle_microhabito():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 # ===========================================================
-# INDICADORES DE SALUD (últimos 7 días)
+# INDICADORES DE SALUD (RF-31..RF-37: rangos 7d / 30d / 90d + PDF)
 # ===========================================================
 
 @app.route("/api/indicadores-salud", methods=["GET"])
@@ -1489,13 +1489,32 @@ def indicadores_salud():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        resultado = salud_service.obtener_indicadores(session['user_id'])
+        rango = request.args.get("rango", "7d")
+        resultado = salud_service.obtener_indicadores(session['user_id'], rango=rango)
         return jsonify(resultado), 200
 
     except PoolTimeoutError:
         raise
     except Exception:
         print("ERROR EN /api/indicadores-salud:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/resumen-salud-pdf", methods=["GET"])
+def resumen_salud_pdf():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        rango = request.args.get("rango", "7d")
+        datos = salud_service.obtener_datos_exportacion(session['user_id'], rango=rango)
+        return jsonify(datos), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/resumen-salud-pdf:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
