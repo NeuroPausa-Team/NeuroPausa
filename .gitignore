@@ -1,6 +1,12 @@
-# Variables de entorno y secretos (NUNCA subir a GitHub)
+# Variables de entorno y secretos (NUNCA subir a GitHub - RNF-10)
 .env
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+*.pem
+*.key
 
 # Python cache
 __pycache__/

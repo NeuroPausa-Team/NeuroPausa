@@ -1697,6 +1697,8 @@ def _asegurar_esquema_perfil(conn, cursor):
     try:
         cursor.execute("ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS FechaNacimiento DATE")
         cursor.execute("ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS PreferenciasIA TEXT")
+        cursor.execute("ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS ConsentimientoSalud BOOLEAN NOT NULL DEFAULT TRUE")
+        cursor.execute("ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS FechaConsentimientoSalud TIMESTAMP")
         cursor.execute(
             """
             CREATE TABLE IF NOT EXISTS SoporteTicket (
@@ -3956,6 +3958,54 @@ def privacidad_consentimiento_medico():
         raise
     except Exception:
         print("ERROR EN /api/privacidad/consentimiento-medico:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/privacidad/consentimiento-salud", methods=["GET", "POST"])
+def privacidad_consentimiento_salud():
+    """RNF-12: Consulta y registro de consentimiento explícito para tratamiento de datos sensibles de salud."""
+    try:
+        if "user_id" not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_perfil(conn, cursor)
+                if request.method == "GET":
+                    cursor.execute(
+                        "SELECT COALESCE(ConsentimientoSalud, TRUE), FechaConsentimientoSalud FROM Usuario WHERE IdUsuario = %s",
+                        (session["user_id"],),
+                    )
+                    fila = cursor.fetchone()
+                    if not fila:
+                        return jsonify({"error": "Usuario no encontrado"}), 404
+                    fecha_c = fila[1]
+                    return jsonify({
+                        "consentimientoSalud": bool(fila[0]),
+                        "fechaConsentimiento": fecha_c.isoformat() if fecha_c else None,
+                    }), 200
+
+                datos = request.get_json() or {}
+                aceptado = bool(datos.get("consentimientoSalud", False))
+                ahora = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+                cursor.execute(
+                    """UPDATE Usuario
+                       SET ConsentimientoSalud = %s, FechaConsentimientoSalud = %s
+                       WHERE IdUsuario = %s""",
+                    (aceptado, ahora, session["user_id"]),
+                )
+            conn.commit()
+
+        return jsonify({
+            "mensaje": "Consentimiento de datos de salud actualizado correctamente.",
+            "consentimientoSalud": aceptado,
+            "fechaConsentimiento": ahora.isoformat(),
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/privacidad/consentimiento-salud:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
