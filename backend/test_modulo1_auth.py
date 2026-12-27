@@ -31,9 +31,9 @@ class FakeCursor:
             self._result = []
             return
 
-        if "select nombre, etapa, coalesce(tratopreferido" in q:
+        if "tratopreferido" in q and "from usuario" in q:
             user = self.db["usuarios_by_id"].get(params[0])
-            self._result = [(user["nombre"], user["etapa"], "femenino")] if user else []
+            self._result = [(user["nombre"], user["etapa"], "femenino", "Paciente")] if user else []
             return
 
         if "select idusuario from usuario where lower(correo) = %s" in q:
@@ -83,10 +83,10 @@ class FakeCursor:
             self._result = []
             return
 
-        if "select idusuario, passwordhash, nombre, onboardingcompleto, etapa from usuario where lower(correo) = %s" in q:
+        if "from usuario" in q and "passwordhash" in q and "onboardingcompleto" in q and "where lower(" in q:
             user = self.db["usuarios_by_email"].get(params[0])
             self._result = (
-                [(user["id"], user["password_hash"], user["nombre"], user["onboarding"], user["etapa"])]
+                [(user["id"], user["password_hash"], user["nombre"], user["onboarding"], user["etapa"], "Paciente")]
                 if user
                 else []
             )

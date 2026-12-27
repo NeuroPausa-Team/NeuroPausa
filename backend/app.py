@@ -12,6 +12,7 @@ import secrets
 import hashlib
 import smtplib
 import atexit
+from functools import wraps
 from concurrent.futures import ThreadPoolExecutor
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -26,6 +27,14 @@ from database.conexion import get_connection, PoolTimeoutError
 from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
 from services.especialistas_service import EspecialistasRepository, EspecialistasService
 from services.notificaciones_service import NotificacionesService
+from services.doctor_service import (
+    DoctorRepository,
+    normalizar_rol,
+    validar_bloqueo_doctor,
+    validar_enlace_videollamada,
+    validar_horarios_disponibilidad,
+    validar_seguimiento_cita,
+)
 from services.auth_security_service import (
     LoginAttemptTracker,
     RecoveryTokenStore,
@@ -77,6 +86,8 @@ especialistas_service = EspecialistasService(
     cache_catalogo=TTLCache(ttl_seconds=300),
     cache_citas=TTLCache(ttl_seconds=60),
 )
+
+doctor_repo = DoctorRepository(get_connection)
 
 from dotenv import load_dotenv
 
@@ -524,7 +535,13 @@ def login():
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto, Etapa FROM Usuario WHERE LOWER(Correo) = %s",
+                    """
+                    SELECT u.IdUsuario, u.PasswordHash, u.Nombre, u.OnboardingCompleto, u.Etapa,
+                           COALESCE(r.NombreRol, 'Paciente') AS NombreRol
+                    FROM Usuario u
+                    LEFT JOIN Rol r ON r.IdRol = u.IdRol
+                    WHERE LOWER(u.Correo) = %s
+                    """,
                     (correo_norm,)
                 )
                 usuario = cursor.fetchone()
@@ -546,19 +563,35 @@ def login():
 
         # Login exitoso: reiniciar contador de intentos fallidos y emitir sesión permanente renovable
         login_attempt_tracker.reset(correo_norm)
-        id_usuario, _, nombre, onboarding_completo, etapa = usuario
+        id_usuario, _, nombre, onboarding_completo, etapa = usuario[0], usuario[1], usuario[2], usuario[3], usuario[4]
+        rol_raw = usuario[5] if len(usuario) > 5 else "Paciente"
+        rol_norm = normalizar_rol(rol_raw)
+
+        dni_doctor = None
+        if rol_norm == "Doctor":
+            perfil_doc = doctor_repo.obtener_perfil_doctor_por_usuario(id_usuario)
+            if not perfil_doc:
+                return jsonify({
+                    "error": "Tu cuenta médica aún no está vinculada a un registro de especialista. Contacta al administrador."
+                }), 403
+            dni_doctor = perfil_doc["dniDoctor"]
 
         session.clear()
         session.permanent = True
         session['user_id'] = id_usuario
         session['nombre'] = nombre
         session['etapa'] = etapa
+        session['rol'] = rol_norm
+        if dni_doctor:
+            session['dni_doctor'] = dni_doctor
 
         return jsonify({
             "mensaje": "Login exitoso",
             "nombre": nombre,
             "etapa": etapa,
-            "onboardingCompleto": bool(onboarding_completo)
+            "rol": rol_norm,
+            "dniDoctor": dni_doctor,
+            "onboardingCompleto": True if rol_norm == "Doctor" else bool(onboarding_completo)
         }), 200
 
     except PoolTimeoutError:
@@ -876,7 +909,13 @@ def usuario_actual():
             with conn.cursor() as cursor:
                 _asegurar_columna_trato_preferido(conn, cursor)
                 cursor.execute(
-                    "SELECT Nombre, Etapa, COALESCE(TratoPreferido, 'femenino') FROM Usuario WHERE IdUsuario = %s",
+                    """
+                    SELECT u.Nombre, u.Etapa, COALESCE(u.TratoPreferido, 'femenino'),
+                           COALESCE(r.NombreRol, 'Paciente')
+                    FROM Usuario u
+                    LEFT JOIN Rol r ON r.IdRol = u.IdRol
+                    WHERE u.IdUsuario = %s
+                    """,
                     (session['user_id'],)
                 )
                 fila = cursor.fetchone()
@@ -885,15 +924,26 @@ def usuario_actual():
             return jsonify({"error": "Usuario no encontrado"}), 404
 
         nombre, etapa, trato = fila[0], fila[1], _normalizar_trato(fila[2])
+        rol_norm = normalizar_rol(fila[3] if len(fila) > 3 else session.get("rol"))
         session['nombre'] = nombre
         session['etapa'] = etapa
         session['trato_preferido'] = trato
+        session['rol'] = rol_norm
+
+        dni_doctor = session.get('dni_doctor')
+        if rol_norm == "Doctor" and not dni_doctor:
+            perfil_doc = doctor_repo.obtener_perfil_doctor_por_usuario(session['user_id'])
+            if perfil_doc:
+                dni_doctor = perfil_doc["dniDoctor"]
+                session['dni_doctor'] = dni_doctor
 
         saludo_info = _construir_saludo_personalizado(nombre, trato)
 
         return jsonify({
             "nombre": nombre,
             "etapa": etapa,
+            "rol": rol_norm,
+            "dniDoctor": dni_doctor if rol_norm == "Doctor" else None,
             "tratoPreferido": trato,
             **saludo_info,
         }), 200
@@ -3384,6 +3434,46 @@ def stripe_webhook():
     except Exception as e:
         print("ERROR EN /api/stripe-webhook:", str(e))
         return jsonify({"error": str(e)}), 400
+
+
+# ===========================================================
+# MÓDULO 9: ROL DOCTOR / ESPECIALISTA (RF-73..RF-79)
+# ===========================================================
+
+def requiere_rol_doctor(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if "user_id" not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+        if normalizar_rol(session.get("rol")) != "Doctor":
+            return jsonify({
+                "error": "Acceso denegado: este recurso es exclusivo para el rol Doctor/Especialista."
+            }), 403
+        dni_doctor = (session.get("dni_doctor") or "").strip()
+        if not dni_doctor:
+            perfil_doc = doctor_repo.obtener_perfil_doctor_por_usuario(session["user_id"])
+            if not perfil_doc:
+                return jsonify({"error": "Perfil médico no vinculado a tu cuenta."}), 403
+            dni_doctor = perfil_doc["dniDoctor"]
+            session["dni_doctor"] = dni_doctor
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+@app.route("/api/doctor/perfil", methods=["GET"])
+@requiere_rol_doctor
+def doctor_perfil():
+    try:
+        perfil = doctor_repo.obtener_perfil_doctor_por_usuario(session["user_id"])
+        if not perfil:
+            return jsonify({"error": "Perfil de especialista no encontrado"}), 404
+        return jsonify({**perfil, "rol": "Doctor"}), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/doctor/perfil:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
 
 
 @app.errorhandler(429)
