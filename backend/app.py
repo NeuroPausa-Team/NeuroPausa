@@ -2072,6 +2072,100 @@ def eliminar_cuenta():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# AYUDA, PREGUNTAS FRECUENTES (FAQ) Y CONTACTO SOPORTE (RF-71)
+# ===========================================================
+
+def _enviar_ticket_soporte_safe(ticket_id, nombre_usuaria, correo_usuaria, categoria, asunto, mensaje):
+    try:
+        destino = (os.getenv("SOPORTE_EMAIL") or os.getenv("BREVO_SENDER_EMAIL") or "neuropausa2@gmail.com").strip()
+        html = f"""
+        <html><body style="font-family:Arial,sans-serif;background:#F5F0E8;padding:20px;">
+        <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:10px;padding:24px;">
+            <h2 style="color:#1F3326;margin-top:0;">Nueva consulta de soporte #{ticket_id}</h2>
+            <p><strong>Usuaria:</strong> {nombre_usuaria} ({correo_usuaria})</p>
+            <p><strong>Categoría:</strong> {categoria}</p>
+            <p><strong>Asunto:</strong> {asunto}</p>
+            <div style="background:#F7F5F0;padding:14px;border-radius:8px;margin-top:12px;">
+                <p style="margin:0;white-space:pre-line;">{mensaje}</p>
+            </div>
+        </div></body></html>
+        """
+        _enviar_correo_html(destino, "Equipo NeuroPausa", f"[Soporte #{ticket_id}] {asunto}", html)
+    except Exception:
+        print(f"WARN al enviar notificación de soporte #{ticket_id}:")
+        print(traceback.format_exc())
+
+
+@app.route("/api/soporte-faq", methods=["GET"])
+def soporte_faq():
+    return jsonify(FAQ_SOPORTE), 200
+
+
+@app.route("/api/soporte-contacto", methods=["POST"])
+@limiter.limit("5 per minute")
+def soporte_contacto():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        consulta, err = validar_consulta_soporte(request.get_json() or {})
+        if err:
+            return jsonify({"error": err}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_perfil(conn, cursor)
+                cursor.execute(
+                    "SELECT Nombre, Apellidos, Correo FROM Usuario WHERE IdUsuario = %s",
+                    (session['user_id'],)
+                )
+                u = cursor.fetchone()
+                if not u:
+                    return jsonify({"error": "Usuario no encontrado"}), 404
+
+                nombre_completo = f"{u[0] or ''} {u[1] or ''}".strip() or "Usuaria"
+                correo_usuaria = u[2] or ""
+
+                cursor.execute(
+                    """INSERT INTO SoporteTicket (IdUsuario, Correo, Categoria, Asunto, Mensaje, Estado)
+                       VALUES (%s, %s, %s, %s, %s, 'Recibido')
+                       RETURNING IdTicket""",
+                    (
+                        session['user_id'],
+                        correo_usuaria,
+                        consulta["categoria"],
+                        consulta["asunto"],
+                        consulta["mensaje"],
+                    )
+                )
+                ticket_id = cursor.fetchone()[0]
+            conn.commit()
+
+        _email_executor.submit(
+            _enviar_ticket_soporte_safe,
+            ticket_id,
+            nombre_completo,
+            correo_usuaria,
+            consulta["categoria"],
+            consulta["asunto"],
+            consulta["mensaje"],
+        )
+
+        return jsonify({
+            "mensaje": "Tu consulta fue enviada al equipo de NeuroPausa. Te responderemos pronto por correo.",
+            "ticketId": ticket_id,
+            "estado": "Recibido",
+        }), 201
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/soporte-contacto:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
