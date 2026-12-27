@@ -1696,6 +1696,11 @@ def perfil_datos():
         plan_estado = sub_info.get("estado", "free")
         plan_nombre = formatear_nombre_plan(plan_activo, plan_estado)
 
+        try:
+            compartir_diario_doctor = doctor_repo.obtener_consentimiento_diario_usuario(session['user_id'])
+        except Exception:
+            compartir_diario_doctor = False
+
         return jsonify({
             "nombre": nombre,
             "apellidos": apellidos or "",
@@ -1712,6 +1717,7 @@ def perfil_datos():
             "planNombre": plan_nombre,
             "diasRestantes": sub_info.get("diasRestantes", 0),
             "preferenciasIA": preferencias_ia,
+            "compartirDiarioDoctor": compartir_diario_doctor,
         }), 200
 
     except PoolTimeoutError:
@@ -3703,6 +3709,74 @@ def doctor_actualizar_enlace_virtual(id_cita):
         raise
     except Exception:
         print("ERROR EN PUT /api/doctor/citas/enlace-virtual:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/doctor/pacientes", methods=["GET"])
+@requiere_rol_doctor
+def doctor_listar_pacientes():
+    """RF-77: Lista las pacientes con citas con este doctor y su estado de consentimiento."""
+    try:
+        pacientes = doctor_repo.obtener_pacientes_doctor(session["dni_doctor"])
+        return jsonify({"pacientes": pacientes}), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/doctor/pacientes:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/doctor/pacientes/<dni_paciente>/historial-diario", methods=["GET"])
+@requiere_rol_doctor
+def doctor_historial_diario_paciente(dni_paciente):
+    """RF-77: Historial resumido de síntomas del Diario (solo con cita activa y consentimiento)."""
+    try:
+        dias_raw = request.args.get("dias", "30")
+        try:
+            dias = int(dias_raw)
+        except ValueError:
+            dias = 30
+
+        historial, err, status_code = doctor_repo.obtener_historial_diario_paciente(
+            dni_doctor=session["dni_doctor"],
+            dni_paciente=(dni_paciente or "").strip(),
+            dias=dias,
+        )
+        if err:
+            return jsonify({"error": err}), status_code
+        return jsonify(historial), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/doctor/pacientes/historial-diario:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/privacidad/consentimiento-medico", methods=["GET", "POST"])
+def privacidad_consentimiento_medico():
+    """RF-77: Permite a la paciente consultar o actualizar su consentimiento para compartir su Diario con su especialista."""
+    try:
+        if "user_id" not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        if request.method == "GET":
+            valor = doctor_repo.obtener_consentimiento_diario_usuario(session["user_id"])
+            return jsonify({"compartirDiarioDoctor": valor}), 200
+
+        datos = request.get_json() or {}
+        valor = bool(datos.get("compartirDiarioDoctor", False))
+        guardado = doctor_repo.actualizar_consentimiento_diario_usuario(session["user_id"], valor)
+        return jsonify({
+            "mensaje": "Preferencia de privacidad médica guardada correctamente.",
+            "compartirDiarioDoctor": guardado,
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/privacidad/consentimiento-medico:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
