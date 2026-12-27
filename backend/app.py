@@ -24,6 +24,15 @@ sys.path.append(os.path.dirname(__file__))
 from database.conexion import get_connection, PoolTimeoutError
 from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
 from services.especialistas_service import EspecialistasRepository, EspecialistasService
+from services.auth_security_service import (
+    LoginAttemptTracker,
+    RecoveryTokenStore,
+    normalizar_correo,
+    normalizar_etapa,
+    validar_correo,
+    validar_dni,
+    validar_password,
+)
 
 salud_service = SaludService(
     repository=SaludRepository(get_connection),
@@ -53,6 +62,20 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "None" if IS_PRODUCTION else "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
 app.config["SESSION_COOKIE_PARTITIONED"] = IS_PRODUCTION
+app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(
+    hours=max(1, int(os.getenv("SESSION_LIFETIME_HOURS", "12")))
+)
+app.config["SESSION_REFRESH_EACH_REQUEST"] = True
+
+RECOVERY_CODE_TTL_SECONDS = 900  # 15 minutos (RF-05)
+LOGIN_MAX_FAILED_ATTEMPTS = 5  # 5 intentos consecutivos (RF-09)
+LOGIN_LOCKOUT_SECONDS = max(60, int(os.getenv("LOGIN_LOCKOUT_SECONDS", "900")))
+
+login_attempt_tracker = LoginAttemptTracker(
+    max_attempts=LOGIN_MAX_FAILED_ATTEMPTS,
+    lockout_seconds=LOGIN_LOCKOUT_SECONDS,
+)
+recovery_token_store = RecoveryTokenStore(ttl_seconds=RECOVERY_CODE_TTL_SECONDS)
 
 # ===========================================================
 # RATE LIMITING (Protección contra ráfagas y saturación de CPU)
@@ -309,7 +332,7 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
 
 
 # ===========================================================
-# REGISTRO
+# REGISTRO (RF-01, RF-02)
 # ===========================================================
 
 @app.route("/api/registrar", methods=["POST"])
@@ -320,26 +343,53 @@ def registrar_paciente():
         if not datos:
             return jsonify({"error": "No se recibieron datos JSON"}), 400
 
-        nombre = datos.get("nombre")
-        apellidos = datos.get("apellidos", "")
-        correo = datos.get("correo")
-        password = datos.get("password")
-        confirm_password = datos.get("confirmPassword")
+        nombre = (datos.get("nombre") or "").strip()
+        apellidos = (datos.get("apellidos") or "").strip()
+        nombre_completo = (datos.get("nombreCompleto") or "").strip()
+        if not nombre and nombre_completo:
+            partes = nombre_completo.split(None, 1)
+            nombre = partes[0]
+            apellidos = partes[1] if len(partes) > 1 else ""
 
-        if not nombre or not correo or not password or not confirm_password:
-            return jsonify({"error": "Faltan campos obligatorios"}), 400
+        correo_norm = normalizar_correo(datos.get("correo"))
+        password = datos.get("password") or ""
+        confirm_password = datos.get("confirmPassword") or ""
+        dni_raw = datos.get("dni")
+        etapa_raw = datos.get("etapa")
+
+        if not nombre or not correo_norm or not password or not confirm_password or not dni_raw or not etapa_raw:
+            return jsonify({"error": "Completa todos los campos obligatorios (nombre, correo, DNI, etapa y contraseña)"}), 400
+
+        if not validar_correo(correo_norm):
+            return jsonify({"error": "Ingresa un correo electrónico válido"}), 400
+
+        dni_ok, dni_o_error = validar_dni(dni_raw)
+        if not dni_ok:
+            return jsonify({"error": dni_o_error}), 400
+        dni_limpio = dni_o_error
+
+        etapa_canonica = normalizar_etapa(etapa_raw)
+        if not etapa_canonica:
+            return jsonify({"error": "Selecciona una etapa actual válida"}), 400
 
         if password != confirm_password:
             return jsonify({"error": "Las contraseñas no coinciden"}), 400
 
-        if len(password) < 8 or not any(c.isupper() for c in password) or not any(c.isdigit() for c in password):
-            return jsonify({"error": "La contraseña debe tener al menos 8 caracteres, una mayúscula y un número"}), 400
+        pwd_ok, pwd_error = validar_password(password)
+        if not pwd_ok:
+            return jsonify({"error": pwd_error}), 400
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute("SELECT IdUsuario FROM Usuario WHERE LOWER(Correo) = %s", (correo.strip().lower(),))
+                # RF-02: Validar unicidad de correo sin distinguir mayúsculas/minúsculas
+                cursor.execute("SELECT IdUsuario FROM Usuario WHERE LOWER(Correo) = %s", (correo_norm,))
                 if cursor.fetchone():
-                    return jsonify({"error": "Este correo ya está registrado"}), 400
+                    return jsonify({"error": "Este correo ya está registrado"}), 409
+
+                # Validar unicidad de DNI
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE DNIPaciente = %s", (dni_limpio,))
+                if cursor.fetchone():
+                    return jsonify({"error": "Este DNI ya está registrado"}), 409
 
                 cursor.execute("SELECT IdRol FROM Rol WHERE NombreRol = %s", ("Paciente",))
                 rol_row = cursor.fetchone()
@@ -349,19 +399,44 @@ def registrar_paciente():
 
                 password_hash = generate_password_hash(password)
                 cursor.execute(
-                    "INSERT INTO Usuario (IdRol, Correo, PasswordHash, Nombre, Apellidos) VALUES (%s, %s, %s, %s, %s)",
-                    (id_rol, correo.strip(), password_hash, nombre, apellidos)
+                    """INSERT INTO Usuario (IdRol, Correo, PasswordHash, Nombre, Apellidos, Etapa)
+                       VALUES (%s, %s, %s, %s, %s, %s)
+                       RETURNING IdUsuario""",
+                    (id_rol, correo_norm, password_hash, nombre, apellidos, etapa_canonica)
                 )
+                id_usuario = cursor.fetchone()[0]
+
+                # Registrar DNI de la paciente de forma atómica (maneja Edad nullable o NOT NULL)
+                cursor.execute("SAVEPOINT sp_insert_paciente")
+                try:
+                    cursor.execute(
+                        """INSERT INTO Paciente (DNIPaciente, IdUsuario, Nombre, Apellidos, Edad, Direccion, Telefono)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                        (dni_limpio, id_usuario, nombre, apellidos, None, "", "")
+                    )
+                    cursor.execute("RELEASE SAVEPOINT sp_insert_paciente")
+                except psycopg2.IntegrityError as ie:
+                    # Si la columna Edad tiene restricción NOT NULL, reintentar con valor por defecto 0
+                    if getattr(ie, "pgcode", None) == "23502":
+                        cursor.execute("ROLLBACK TO SAVEPOINT sp_insert_paciente")
+                        cursor.execute(
+                            """INSERT INTO Paciente (DNIPaciente, IdUsuario, Nombre, Apellidos, Edad, Direccion, Telefono)
+                               VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                            (dni_limpio, id_usuario, nombre, apellidos, 0, "", "")
+                        )
+                        cursor.execute("RELEASE SAVEPOINT sp_insert_paciente")
+                    else:
+                        raise
             conn.commit()
 
-        enviar_bienvenida_async(correo.strip(), nombre)
+        enviar_bienvenida_async(correo_norm, nombre)
 
         return jsonify({"mensaje": "Registro exitoso"}), 201
 
     except PoolTimeoutError:
         raise
     except psycopg2.IntegrityError:
-        return jsonify({"error": "Este correo ya está registrado"}), 409
+        return jsonify({"error": "Este correo o DNI ya está registrado"}), 409
     except Exception:
         print("ERROR CRÍTICO EN /api/registrar:")
         print(traceback.format_exc())
@@ -369,39 +444,76 @@ def registrar_paciente():
 
 
 # ===========================================================
-# LOGIN
+# LOGIN (RF-06, RF-09)
 # ===========================================================
 
+def _formatear_espera_bloqueo(segundos):
+    minutos = max(1, (int(segundos) + 59) // 60)
+    if minutos == 1:
+        return "1 minuto"
+    return f"{minutos} minutos"
+
+
 @app.route("/api/login", methods=["POST"])
-@limiter.limit("15 per minute")
+@limiter.limit("30 per minute")
 def login():
     try:
         datos = request.get_json()
-        correo = datos.get("correo")
-        password = datos.get("password")
+        if not datos:
+            return jsonify({"error": "No se recibieron datos JSON"}), 400
 
-        if not correo or not password:
+        correo_norm = normalizar_correo(datos.get("correo"))
+        password = datos.get("password") or ""
+
+        if not correo_norm or not password:
             return jsonify({"error": "Correo y contraseña son obligatorios"}), 400
+
+        # RF-09: Verificar bloqueo temporal antes de autenticar
+        bloqueado, segundos_restantes = login_attempt_tracker.check_locked(correo_norm)
+        if bloqueado:
+            return jsonify({
+                "error": f"Tu cuenta está temporalmente bloqueada por múltiples intentos fallidos. Intenta nuevamente en {_formatear_espera_bloqueo(segundos_restantes)}.",
+                "locked": True,
+                "retryAfterSeconds": segundos_restantes,
+            }), 429
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto FROM Usuario WHERE LOWER(Correo) = %s",
-                    (correo.strip().lower(),)
+                    "SELECT IdUsuario, PasswordHash, Nombre, OnboardingCompleto, Etapa FROM Usuario WHERE LOWER(Correo) = %s",
+                    (correo_norm,)
                 )
                 usuario = cursor.fetchone()
 
         if not usuario or not check_password_hash(usuario[1], password):
-            return jsonify({"error": "Correo o contraseña incorrectos"}), 401
+            ahora_bloqueado, intentos, segundos_bloqueo = login_attempt_tracker.record_failure(correo_norm)
+            if ahora_bloqueado:
+                return jsonify({
+                    "error": f"Has superado el límite de {LOGIN_MAX_FAILED_ATTEMPTS} intentos fallidos consecutivos. Por seguridad, tu acceso quedó bloqueado temporalmente por {_formatear_espera_bloqueo(segundos_bloqueo)}.",
+                    "locked": True,
+                    "retryAfterSeconds": segundos_bloqueo,
+                }), 429
 
-        id_usuario, _, nombre, onboarding_completo = usuario
+            restantes = max(0, LOGIN_MAX_FAILED_ATTEMPTS - intentos)
+            return jsonify({
+                "error": "Correo o contraseña incorrectos",
+                "intentosRestantes": restantes,
+            }), 401
 
+        # Login exitoso: reiniciar contador de intentos fallidos y emitir sesión permanente renovable
+        login_attempt_tracker.reset(correo_norm)
+        id_usuario, _, nombre, onboarding_completo, etapa = usuario
+
+        session.clear()
+        session.permanent = True
         session['user_id'] = id_usuario
         session['nombre'] = nombre
+        session['etapa'] = etapa
 
         return jsonify({
             "mensaje": "Login exitoso",
             "nombre": nombre,
+            "etapa": etapa,
             "onboardingCompleto": bool(onboarding_completo)
         }), 200
 
@@ -414,17 +526,27 @@ def login():
 
 
 # ===========================================================
-# LOGOUT
+# LOGOUT (RF-07)
 # ===========================================================
 
 @app.route("/api/logout", methods=["POST"])
 def logout():
     session.clear()
-    return jsonify({"mensaje": "Sesión cerrada"}), 200
+    response = jsonify({"mensaje": "Sesión cerrada"})
+    response.delete_cookie(
+        app.config.get("SESSION_COOKIE_NAME", "session"),
+        path=app.config.get("SESSION_COOKIE_PATH", "/"),
+        domain=app.config.get("SESSION_COOKIE_DOMAIN"),
+        secure=app.config.get("SESSION_COOKIE_SECURE", False),
+        httponly=app.config.get("SESSION_COOKIE_HTTPONLY", True),
+        samesite=app.config.get("SESSION_COOKIE_SAMESITE", "Lax"),
+    )
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response, 200
 
 
 # ===========================================================
-# RECUPERACIÓN DE CONTRASEÑA
+# RECUPERACIÓN DE CONTRASEÑA (RF-04, RF-05)
 # ===========================================================
 
 @app.route("/api/solicitar-recuperacion", methods=["POST"])
@@ -435,7 +557,7 @@ def solicitar_recuperacion():
         if not datos:
             return jsonify({"error": "No se recibieron datos JSON"}), 400
 
-        correo = (datos.get("correo") or "").strip().lower()
+        correo = normalizar_correo(datos.get("correo"))
         if not correo:
             return jsonify({"error": "Ingresa tu correo electrónico"}), 400
 
@@ -453,13 +575,15 @@ def solicitar_recuperacion():
         _, nombre, password_hash = usuario
         codigo = f"{secrets.randbelow(900000) + 100000}"
         code_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
+        jti = recovery_token_store.issue(correo)
 
         serializer = get_recovery_serializer()
         token = serializer.dumps(
             {
                 "correo": correo,
                 "code_hash": code_hash,
-                "pwd_sig": _password_signature(password_hash)
+                "pwd_sig": _password_signature(password_hash),
+                "jti": jti,
             },
             salt="recuperar-contrasena"
         )
@@ -472,6 +596,7 @@ def solicitar_recuperacion():
         enviado = enviar_correo_recuperacion(correo, nombre or "Usuaria", codigo, reset_link)
 
         if not enviado:
+            recovery_token_store.mark_used(correo, jti)
             return jsonify({"error": "No se pudo enviar el correo de recuperación. Intenta nuevamente en unos minutos."}), 500
 
         return jsonify({
@@ -488,6 +613,7 @@ def solicitar_recuperacion():
 
 
 @app.route("/api/restablecer-contrasena", methods=["POST"])
+@limiter.limit("10 per minute")
 def restablecer_contrasena():
     try:
         datos = request.get_json()
@@ -505,22 +631,34 @@ def restablecer_contrasena():
         if nueva_password != confirm_password:
             return jsonify({"error": "Las contraseñas no coinciden"}), 400
 
-        if len(nueva_password) < 8 or not any(c.isupper() for c in nueva_password) or not any(c.isdigit() for c in nueva_password):
-            return jsonify({"error": "La contraseña debe tener al menos 8 caracteres, una mayúscula y un número"}), 400
+        pwd_ok, pwd_error = validar_password(nueva_password)
+        if not pwd_ok:
+            return jsonify({"error": pwd_error}), 400
 
         serializer = get_recovery_serializer()
         try:
-            payload = serializer.loads(token, salt="recuperar-contrasena", max_age=900)
+            payload = serializer.loads(
+                token,
+                salt="recuperar-contrasena",
+                max_age=RECOVERY_CODE_TTL_SECONDS,
+            )
         except SignatureExpired:
             return jsonify({"error": "El código ha expirado. Solicita uno nuevo."}), 400
         except BadSignature:
             return jsonify({"error": "Token de recuperación inválido. Solicita un nuevo código."}), 400
 
+        correo = normalizar_correo(payload.get("correo"))
+        jti = payload.get("jti")
+
+        # RF-05: Verificar invalidación inmediata por uso previo o reemplazo
+        valido_jti, motivo_jti = recovery_token_store.is_valid(correo, jti)
+        if not valido_jti:
+            return jsonify({"error": motivo_jti or "Este código ya no es válido. Solicita uno nuevo."}), 400
+
         code_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
-        if code_hash != payload.get("code_hash"):
+        if not secrets.compare_digest(code_hash, payload.get("code_hash") or ""):
             return jsonify({"error": "El código de verificación es incorrecto"}), 400
 
-        correo = payload.get("correo")
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
@@ -533,6 +671,7 @@ def restablecer_contrasena():
                     return jsonify({"error": "Cuenta no encontrada"}), 404
 
                 if _password_signature(usuario[1]) != payload.get("pwd_sig"):
+                    recovery_token_store.mark_used(correo, jti)
                     return jsonify({"error": "Este código ya fue utilizado. Solicita uno nuevo si lo necesitas."}), 400
 
                 nuevo_hash = generate_password_hash(nueva_password)
@@ -541,6 +680,10 @@ def restablecer_contrasena():
                     (nuevo_hash, usuario[0])
                 )
             conn.commit()
+
+        # RF-05: Invalidar inmediatamente tras su uso + desbloquear intentos de login (RF-09)
+        recovery_token_store.mark_used(correo, jti)
+        login_attempt_tracker.reset(correo)
 
         return jsonify({
             "mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."
@@ -581,6 +724,9 @@ def completar_onboarding():
                 )
             conn.commit()
 
+        if etapa:
+            session['etapa'] = etapa
+
         return jsonify({"mensaje": "Perfil completado"}), 200
 
     except PoolTimeoutError:
@@ -592,17 +738,127 @@ def completar_onboarding():
 
 
 # ===========================================================
-# USUARIO ACTUAL
+# HELPERS MÓDULO 2 (RF-10, RF-11): TRATO PREFERIDO Y RACHA
+# ===========================================================
+
+_TRATO_COLUMNA_LISTA = False
+_TRATOS_VALIDOS = {"femenino", "neutro", "formal", "masculino"}
+
+
+def _asegurar_columna_trato_preferido(conn, cursor):
+    global _TRATO_COLUMNA_LISTA
+    if _TRATO_COLUMNA_LISTA:
+        return
+    cursor.execute(
+        "ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS TratoPreferido VARCHAR(20) DEFAULT 'femenino'"
+    )
+    conn.commit()
+    _TRATO_COLUMNA_LISTA = True
+
+
+def _normalizar_trato(trato):
+    valor = (trato or "femenino").strip().lower()
+    return valor if valor in _TRATOS_VALIDOS else "femenino"
+
+
+def _construir_saludo_personalizado(nombre, trato_preferido):
+    nombre_limpio = (nombre or "").strip() or "Usuaria"
+    trato = _normalizar_trato(trato_preferido)
+    tz_peru = datetime.timezone(datetime.timedelta(hours=-5))
+    hora = datetime.datetime.now(tz_peru).hour
+    if hora < 12:
+        momento = "Buenos días"
+    elif hora < 19:
+        momento = "Buenas tardes"
+    else:
+        momento = "Buenas noches"
+
+    if trato == "neutro":
+        return {
+            "saludoChico": f"{momento}, qué gusto verte de nuevo",
+            "saludo": f"¡Hola, {nombre_limpio}!",
+            "mensajeSaludo": "Nos alegra acompañarte hoy en tu camino de bienestar y equilibrio.",
+        }
+    if trato == "formal":
+        return {
+            "saludoChico": f"{momento}",
+            "saludo": f"Le damos la bienvenida, {nombre_limpio}",
+            "mensajeSaludo": "Esperamos que hoy tenga una jornada serena. Aquí puede revisar su seguimiento y próximas consultas.",
+        }
+    if trato == "masculino":
+        return {
+            "saludoChico": f"{momento}, bienvenido de nuevo",
+            "saludo": f"Bienvenido, {nombre_limpio}",
+            "mensajeSaludo": "Nos alegra acompañarte hoy. Tómate un momento para cuidar tu bienestar.",
+        }
+    return {
+        "saludoChico": f"{momento}, bienvenida de nuevo",
+        "saludo": f"Bienvenida, {nombre_limpio}",
+        "mensajeSaludo": "Nos alegra acompañarte hoy. Tómate una pausa para escuchar cómo te sientes.",
+    }
+
+
+def _calcular_racha_actual(fechas):
+    """Calcula días consecutivos activos (solo cuenta si el último registro fue hoy o ayer)."""
+    if not fechas:
+        return 0, False
+    tz_peru = datetime.timezone(datetime.timedelta(hours=-5))
+    hoy_peru = datetime.datetime.now(tz_peru).date()
+    ultima_fecha = fechas[0]
+    registro_hoy = ultima_fecha >= hoy_peru
+    if (hoy_peru - ultima_fecha).days > 1:
+        return 0, False
+
+    racha = 1
+    for i in range(1, len(fechas)):
+        if (fechas[i - 1] - fechas[i]).days == 1:
+            racha += 1
+        else:
+            break
+    return racha, registro_hoy
+
+
+# ===========================================================
+# USUARIO ACTUAL (RF-10)
 # ===========================================================
 
 @app.route("/api/usuario-actual", methods=["GET"])
 def usuario_actual():
-    if 'user_id' not in session:
-        return jsonify({"error": "No hay sesión activa"}), 401
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
 
-    return jsonify({
-        "nombre": session.get('nombre')
-    }), 200
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_columna_trato_preferido(conn, cursor)
+                cursor.execute(
+                    "SELECT Nombre, Etapa, COALESCE(TratoPreferido, 'femenino') FROM Usuario WHERE IdUsuario = %s",
+                    (session['user_id'],)
+                )
+                fila = cursor.fetchone()
+
+        if not fila:
+            return jsonify({"error": "Usuario no encontrado"}), 404
+
+        nombre, etapa, trato = fila[0], fila[1], _normalizar_trato(fila[2])
+        session['nombre'] = nombre
+        session['etapa'] = etapa
+        session['trato_preferido'] = trato
+
+        saludo_info = _construir_saludo_personalizado(nombre, trato)
+
+        return jsonify({
+            "nombre": nombre,
+            "etapa": etapa,
+            "tratoPreferido": trato,
+            **saludo_info,
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/usuario-actual:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
 
 
 # ===========================================================
@@ -837,12 +1093,14 @@ def perfil_datos():
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
+                _asegurar_columna_trato_preferido(conn, cursor)
                 cursor.execute(
-                    "SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro FROM Usuario WHERE IdUsuario = %s",
+                    "SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro, COALESCE(TratoPreferido, 'femenino') FROM Usuario WHERE IdUsuario = %s",
                     (session['user_id'],)
                 )
                 u = cursor.fetchone()
-                nombre, apellidos, correo, etapa, fecha_registro = u
+                nombre, apellidos, correo, etapa, fecha_registro, trato_preferido = u
+                trato_preferido = _normalizar_trato(trato_preferido)
 
                 # Buscar datos de Paciente si ya completó su perfil
                 cursor.execute(
@@ -854,7 +1112,7 @@ def perfil_datos():
                 direccion = p[2] if p else ""
                 dni_paciente = p[0] if p else None
 
-                # Calcular racha real (días consecutivos con registro en el Diario)
+                # Calcular racha real (días consecutivos activos en el Diario)
                 racha = 0
                 if dni_paciente:
                     cursor.execute(
@@ -864,13 +1122,7 @@ def perfil_datos():
                         (dni_paciente,)
                     )
                     fechas = [f[0] for f in cursor.fetchall()]
-                    if fechas:
-                        racha = 1
-                        for i in range(1, len(fechas)):
-                            if (fechas[i-1] - fechas[i]).days == 1:
-                                racha += 1
-                            else:
-                                break
+                    racha, _ = _calcular_racha_actual(fechas)
 
         return jsonify({
             "nombre": nombre,
@@ -880,7 +1132,8 @@ def perfil_datos():
             "miembroDesde": fecha_registro.strftime("%B %Y") if fecha_registro else "",
             "racha": racha,
             "telefono": telefono,
-            "direccion": direccion
+            "direccion": direccion,
+            "tratoPreferido": trato_preferido
         }), 200
 
     except PoolTimeoutError:
@@ -902,20 +1155,28 @@ def actualizar_perfil():
             return jsonify({"error": "No has iniciado sesión"}), 401
 
         datos = request.get_json()
-        nombre = datos.get("nombre")
-        apellidos = datos.get("apellidos", "")
-        telefono = datos.get("telefono", "")
-        direccion = datos.get("direccion", "")
+        nombre = (datos.get("nombre") or "").strip()
+        apellidos = (datos.get("apellidos") or "").strip()
+        telefono = (datos.get("telefono") or "").strip()
+        direccion = (datos.get("direccion") or "").strip()
+        trato_preferido = _normalizar_trato(datos.get("tratoPreferido")) if "tratoPreferido" in datos else None
 
         if not nombre:
             return jsonify({"error": "El nombre es obligatorio"}), 400
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
-                cursor.execute(
-                    "UPDATE Usuario SET Nombre = %s, Apellidos = %s WHERE IdUsuario = %s",
-                    (nombre, apellidos, session['user_id'])
-                )
+                _asegurar_columna_trato_preferido(conn, cursor)
+                if trato_preferido is not None:
+                    cursor.execute(
+                        "UPDATE Usuario SET Nombre = %s, Apellidos = %s, TratoPreferido = %s WHERE IdUsuario = %s",
+                        (nombre, apellidos, trato_preferido, session['user_id'])
+                    )
+                else:
+                    cursor.execute(
+                        "UPDATE Usuario SET Nombre = %s, Apellidos = %s WHERE IdUsuario = %s",
+                        (nombre, apellidos, session['user_id'])
+                    )
 
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 p = cursor.fetchone()
@@ -927,6 +1188,8 @@ def actualizar_perfil():
             conn.commit()
 
         session['nombre'] = nombre
+        if trato_preferido is not None:
+            session['trato_preferido'] = trato_preferido
 
         return jsonify({"mensaje": "Perfil actualizado correctamente"}), 200
 
@@ -1060,7 +1323,7 @@ def mis_citas():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 # ===========================================================
-# RESUMEN PARA EL DASHBOARD (Inicio)
+# RESUMEN PARA EL DASHBOARD (Inicio: RF-11, RF-12, RF-13, RF-15, RF-16)
 # ===========================================================
 
 @app.route("/api/resumen-inicio", methods=["GET"])
@@ -1075,11 +1338,21 @@ def resumen_inicio():
                 p = cursor.fetchone()
 
                 if not p:
-                    return jsonify({"racha": 0, "sintomaFrecuente": "--"}), 200
+                    return jsonify({
+                        "racha": 0,
+                        "registroHoy": False,
+                        "totalRegistrosDiario": 0,
+                        "sintomaFrecuente": "Sin registros aún",
+                        "sintomaPeriodo": None,
+                        "sintomaFrecuenteSemana": None,
+                        "sintomaFrecuenteMes": None,
+                        "proximoChequeo": None,
+                        "proximasCitas": [],
+                    }), 200
 
                 dni_paciente = p[0]
 
-                # Racha (días consecutivos)
+                # RF-11: Racha actual de días consecutivos activos
                 cursor.execute(
                     """SELECT DISTINCT FechaRegistro::date AS Fecha
                     FROM DiarioSintoma WHERE DNIPaciente = %s
@@ -1087,61 +1360,128 @@ def resumen_inicio():
                     (dni_paciente,)
                 )
                 fechas = [f[0] for f in cursor.fetchall()]
-                racha = 0
-                if fechas:
-                    racha = 1
-                    for i in range(1, len(fechas)):
-                        if (fechas[i-1] - fechas[i]).days == 1:
-                            racha += 1
-                        else:
-                            break
+                racha, registro_hoy = _calcular_racha_actual(fechas)
 
-                # Síntoma más frecuente (histórico, no solo la semana)
+                cursor.execute(
+                    "SELECT COUNT(*) FROM DiarioSintoma WHERE DNIPaciente = %s",
+                    (dni_paciente,)
+                )
+                total_registros_diario = int(cursor.fetchone()[0] or 0)
+
+                # RF-12: Síntoma más frecuente de la semana (últimos 7 días)
                 cursor.execute(
                     """
-                    SELECT c.NombreSintoma, COUNT(*) AS Cantidad
+                    SELECT c.NombreSintoma, COUNT(DISTINCT dd.IdDiario) AS Cantidad
                     FROM DetalleDiarioSintoma dd
                     JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
                     JOIN DiarioSintoma d ON d.IdDiario = dd.IdDiario
                     WHERE d.DNIPaciente = %s
+                      AND d.FechaRegistro::date >= ((NOW() AT TIME ZONE 'America/Lima')::date - INTERVAL '6 days')
                     GROUP BY c.NombreSintoma
-                    ORDER BY Cantidad DESC
+                    ORDER BY Cantidad DESC, c.NombreSintoma ASC
                     LIMIT 1
                     """,
                     (dni_paciente,)
                 )
-                fila_sintoma = cursor.fetchone()
-                sintoma_frecuente = fila_sintoma[0] if fila_sintoma else "Sin datos"
+                fila_semana = cursor.fetchone()
+                sintoma_semana = (
+                    {"nombre": fila_semana[0], "cantidad": int(fila_semana[1])}
+                    if fila_semana else None
+                )
 
-                # Próxima cita programada
+                # RF-12: Síntoma más frecuente del mes (últimos 30 días)
                 cursor.execute(
                     """
-                    SELECT c.FechaHoraCita, c.TipoCita, d.Nombre, d.Apellidos
-                    FROM Cita c
-                    JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
-                    WHERE c.DNIPaciente = %s
-                      AND c.FechaHoraCita >= (NOW() AT TIME ZONE 'America/Lima')
-                      AND COALESCE(c.Estado, 'Programada') != 'Cancelada'
-                    ORDER BY c.FechaHoraCita ASC
+                    SELECT c.NombreSintoma, COUNT(DISTINCT dd.IdDiario) AS Cantidad
+                    FROM DetalleDiarioSintoma dd
+                    JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
+                    JOIN DiarioSintoma d ON d.IdDiario = dd.IdDiario
+                    WHERE d.DNIPaciente = %s
+                      AND d.FechaRegistro::date >= ((NOW() AT TIME ZONE 'America/Lima')::date - INTERVAL '29 days')
+                    GROUP BY c.NombreSintoma
+                    ORDER BY Cantidad DESC, c.NombreSintoma ASC
                     LIMIT 1
                     """,
                     (dni_paciente,)
                 )
-                fila_cita = cursor.fetchone()
-                proximo_chequeo = None
-                if fila_cita and fila_cita[0]:
-                    nombres_masculinos = {"jorge", "ricardo", "carlos", "luis", "miguel", "diego", "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro"}
-                    prefijo = "Dr." if (fila_cita[2] or "").strip().lower() in nombres_masculinos else "Dra."
-                    proximo_chequeo = {
-                        "fechaHora": fila_cita[0].isoformat(),
-                        "modalidad": fila_cita[1] or "Presencial",
-                        "doctor": f"{prefijo} {fila_cita[2]} {fila_cita[3]}".strip()
-                    }
+                fila_mes = cursor.fetchone()
+                sintoma_mes = (
+                    {"nombre": fila_mes[0], "cantidad": int(fila_mes[1])}
+                    if fila_mes else None
+                )
+
+                if sintoma_semana:
+                    sintoma_frecuente = sintoma_semana["nombre"]
+                    sintoma_periodo = "semana"
+                elif sintoma_mes:
+                    sintoma_frecuente = sintoma_mes["nombre"]
+                    sintoma_periodo = "mes"
+                else:
+                    sintoma_frecuente = "Sin registros aún"
+                    sintoma_periodo = None
+
+                # RF-13 & RF-15: Próximas citas futuras confirmadas ordenadas estrictamente por cercanía (ASC)
+                cursor.execute(
+                    """
+                    SELECT
+                        c.FechaHoraCita,
+                        c.TipoCita,
+                        COALESCE(c.Estado, 'Programada') AS Estado,
+                        d.Nombre,
+                        d.Apellidos,
+                        (
+                            SELECT STRING_AGG(e.Nombre, ', ')
+                            FROM DoctorEspecialidad de
+                            JOIN EspecialidadMedica e ON e.IdEspecialidad = de.IdEspecialidad
+                            WHERE de.DNIDoctor = d.DNIDoctor
+                        ) AS Especialidad,
+                        s.NombreSede,
+                        s.Direccion
+                    FROM Cita c
+                    JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
+                    LEFT JOIN Sede s ON s.IdSede = c.IdSede
+                    WHERE c.DNIPaciente = %s
+                      AND c.FechaHoraCita >= (NOW() AT TIME ZONE 'America/Lima')
+                      AND COALESCE(c.Estado, 'Programada') NOT IN ('Cancelada', 'Completada')
+                    ORDER BY c.FechaHoraCita ASC
+                    LIMIT 3
+                    """,
+                    (dni_paciente,)
+                )
+                filas_citas = cursor.fetchall()
+                nombres_masculinos = {
+                    "jorge", "ricardo", "carlos", "luis", "miguel", "diego",
+                    "andrés", "andres", "josé", "jose", "fernando", "daniel", "alejandro",
+                }
+                proximas_citas = []
+                for fc in filas_citas:
+                    if not fc[0]:
+                        continue
+                    prefijo = "Dr." if (fc[3] or "").strip().lower() in nombres_masculinos else "Dra."
+                    modalidad_raw = (fc[1] or "Presencial").strip()
+                    modalidad = "Virtual" if modalidad_raw.lower() == "virtual" else "Presencial"
+                    proximas_citas.append({
+                        "fechaHora": fc[0].isoformat(),
+                        "modalidad": modalidad,
+                        "estado": fc[2] or "Programada",
+                        "doctor": f"{prefijo} {fc[3] or ''} {fc[4] or ''}".strip(),
+                        "especialidad": fc[5] or "Especialista",
+                        "sede": fc[6] or "",
+                        "direccionSede": fc[7] or "",
+                    })
+
+                proximo_chequeo = proximas_citas[0] if proximas_citas else None
 
         return jsonify({
             "racha": racha,
+            "registroHoy": registro_hoy,
+            "totalRegistrosDiario": total_registros_diario,
             "sintomaFrecuente": sintoma_frecuente,
-            "proximoChequeo": proximo_chequeo
+            "sintomaPeriodo": sintoma_periodo,
+            "sintomaFrecuenteSemana": sintoma_semana,
+            "sintomaFrecuenteMes": sintoma_mes,
+            "proximoChequeo": proximo_chequeo,
+            "proximasCitas": proximas_citas,
         }), 200
 
     except PoolTimeoutError:
