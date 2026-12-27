@@ -209,14 +209,47 @@
                 </div>
             </div>
 
-            <!-- ACORDEÓN: AYUDA -->
+            <!-- ACORDEÓN: AYUDA Y SOPORTE (RF-71) -->
             <div class="acordeon">
                 <button class="acordeon-header" onclick="toggleAcordeon('panel-ayuda')">
                     <span>Ayuda y soporte</span>
                     <span class="chevron">›</span>
                 </button>
                 <div class="acordeon-panel" id="panel-ayuda">
-                    <p class="texto-simple">¿Necesitas ayuda? Escríbenos a soporte@neuropausa.com</p>
+                    <div class="soporte-faq-box">
+                        <h3 class="subseccion-titulo">Preguntas frecuentes (FAQ)</h3>
+                        <div class="faq-lista" id="faq-lista">
+                            <p class="texto-ayuda">Cargando preguntas frecuentes...</p>
+                        </div>
+                    </div>
+
+                    <div class="subseccion-ajustes">
+                        <h3 class="subseccion-titulo">Escríbenos al equipo de NeuroPausa</h3>
+                        <p class="texto-ayuda">¿Tienes alguna duda o inconveniente? Envíanos tu consulta y te responderemos a tu correo registrado.</p>
+
+                        <div class="input-box">
+                            <label for="soporte-categoria">Categoría</label>
+                            <select id="soporte-categoria">
+                                <option value="Cuenta y acceso">Cuenta y acceso</option>
+                                <option value="Privacidad y datos">Privacidad y datos</option>
+                                <option value="Especialistas y citas">Especialistas y citas</option>
+                                <option value="Suscripción y pagos">Suscripción y pagos</option>
+                                <option value="Problema técnico">Problema técnico</option>
+                                <option value="Otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="input-box">
+                            <label for="soporte-asunto">Asunto</label>
+                            <input type="text" id="soporte-asunto" maxlength="120" placeholder="Resume brevemente tu consulta">
+                        </div>
+                        <div class="input-box">
+                            <label for="soporte-mensaje">Mensaje</label>
+                            <textarea id="soporte-mensaje" rows="4" maxlength="2000" placeholder="Cuéntanos cómo podemos ayudarte..."></textarea>
+                        </div>
+                        <p id="soporte-error" class="mensaje-error"></p>
+                        <p id="soporte-exito" class="mensaje-exito"></p>
+                        <button type="button" class="btn-primario" id="btn-enviar-soporte" onclick="enviarConsultaSoporte()">Enviar consulta</button>
+                    </div>
                 </div>
             </div>
 
@@ -354,6 +387,7 @@
             }
 
             cargarPreferenciasNotificaciones();
+            cargarFaqSoporte();
 
         } catch (error) {
             console.error(error);
@@ -582,6 +616,87 @@
     document.getElementById('modal-eliminar-cuenta')?.addEventListener('click', (e) => {
         if (e.target.id === 'modal-eliminar-cuenta') cerrarModalEliminarCuenta();
     });
+
+    // RF-71: Cargar FAQ y enviar consulta al equipo de NeuroPausa
+    function escaparHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    async function cargarFaqSoporte() {
+        const contenedor = document.getElementById('faq-lista');
+        if (!contenedor) return;
+        try {
+            const res = await fetch(`${API_URL}/api/soporte-faq`, { credentials: 'include' });
+            if (!res.ok) throw new Error('Error FAQ');
+            const items = await res.json();
+            if (!Array.isArray(items) || items.length === 0) {
+                contenedor.innerHTML = '<p class="texto-ayuda">No hay preguntas frecuentes disponibles por ahora.</p>';
+                return;
+            }
+            contenedor.innerHTML = items.map(item => `
+                <details class="faq-item">
+                    <summary>${escaparHtml(item.pregunta)}</summary>
+                    <p>${escaparHtml(item.respuesta)}</p>
+                </details>
+            `).join('');
+        } catch (error) {
+            contenedor.innerHTML = '<p class="texto-ayuda">Puedes escribirnos directamente usando el formulario de abajo o a soporte@neuropausa.com.</p>';
+        }
+    }
+
+    async function enviarConsultaSoporte() {
+        const errorMsg = document.getElementById('soporte-error');
+        const exitoMsg = document.getElementById('soporte-exito');
+        const btn = document.getElementById('btn-enviar-soporte');
+        errorMsg.style.display = 'none';
+        exitoMsg.style.display = 'none';
+
+        const categoria = document.getElementById('soporte-categoria')?.value || 'Otro';
+        const asunto = (document.getElementById('soporte-asunto')?.value || '').trim();
+        const mensaje = (document.getElementById('soporte-mensaje')?.value || '').trim();
+
+        if (asunto.length < 4) {
+            errorMsg.textContent = 'Escribe un asunto de al menos 4 caracteres.';
+            errorMsg.style.display = 'block';
+            return;
+        }
+        if (mensaje.length < 10) {
+            errorMsg.textContent = 'Describe tu consulta con al menos 10 caracteres.';
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${API_URL}/api/soporte-contacto`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ categoria, asunto, mensaje }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                const ref = data.ticketId ? ` (Ticket #${data.ticketId})` : '';
+                exitoMsg.textContent = `${data.mensaje || 'Consulta enviada correctamente.'}${ref}`;
+                exitoMsg.style.display = 'block';
+                document.getElementById('soporte-asunto').value = '';
+                document.getElementById('soporte-mensaje').value = '';
+            } else {
+                errorMsg.textContent = data.error || 'No se pudo enviar tu consulta.';
+                errorMsg.style.display = 'block';
+            }
+        } catch (error) {
+            errorMsg.textContent = 'No se pudo conectar con el servidor.';
+            errorMsg.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+        }
+    }
 
     function toggleAcordeon(id) {
         const panel = document.getElementById(id);
