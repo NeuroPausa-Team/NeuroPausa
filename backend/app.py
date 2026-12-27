@@ -33,6 +33,15 @@ from services.auth_security_service import (
     validar_dni,
     validar_password,
 )
+from services.diario_service import (
+    MAPA_NUM_A_ENERGIA,
+    calcular_racha_diario,
+    etiqueta_intensidad,
+    fecha_hoy_peru,
+    generar_mensaje_asistente_ia,
+    seleccionar_microhabitos_contextuales,
+    validar_entrada_diario,
+)
 
 salud_service = SaludService(
     repository=SaludRepository(get_connection),
@@ -947,7 +956,146 @@ def catalogo_sintomas():
 
 
 # ===========================================================
-# REGISTRAR ENTRADA DEL DIARIO
+# ESQUEMA Y HELPERS DEL MÓDULO 3: DIARIO Y MICRO-HÁBITOS
+# ===========================================================
+
+_diario_schema_checked = False
+
+
+def _asegurar_esquema_diario(conn, cursor):
+    global _diario_schema_checked
+    if _diario_schema_checked:
+        return
+    try:
+        cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS NivelEnergia INTEGER")
+        cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS HorasSueno NUMERIC(4,1)")
+        cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS DespertaresNocturnos INTEGER")
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS MicroHabitoDiario (
+                IdHabitoDiario SERIAL PRIMARY KEY,
+                DNIPaciente VARCHAR(20) NOT NULL,
+                Fecha DATE NOT NULL,
+                ClaveHabito VARCHAR(60) NOT NULL,
+                Completado BOOLEAN NOT NULL DEFAULT TRUE,
+                FechaActualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE (DNIPaciente, Fecha, ClaveHabito)
+            )
+            """
+        )
+        conn.commit()
+        _diario_schema_checked = True
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
+
+def _obtener_racha_paciente(cursor, dni_paciente):
+    cursor.execute(
+        """
+        SELECT DISTINCT FechaRegistro::date AS Fecha
+        FROM DiarioSintoma
+        WHERE DNIPaciente = %s
+        ORDER BY Fecha DESC
+        """,
+        (dni_paciente,),
+    )
+    fechas = [row[0] for row in cursor.fetchall() if row[0] is not None]
+    return calcular_racha_diario(fechas)
+
+
+def _consultar_registros_diario(cursor, dni_paciente, fecha_filtro=None, sintoma_id=None, limit=10):
+    where_clauses = ["d.DNIPaciente = %s"]
+    params = [dni_paciente]
+
+    if fecha_filtro:
+        where_clauses.append("d.FechaRegistro::date = %s")
+        params.append(fecha_filtro)
+
+    if sintoma_id is not None:
+        where_clauses.append(
+            "EXISTS (SELECT 1 FROM DetalleDiarioSintoma ddf WHERE ddf.IdDiario = d.IdDiario AND ddf.IdCatSintoma = %s)"
+        )
+        params.append(sintoma_id)
+
+    where_sql = " AND ".join(where_clauses)
+    params.append(limit)
+
+    cursor.execute(
+        f"""
+        SELECT
+            d.IdDiario,
+            d.FechaRegistro,
+            COALESCE(d.NivelEnergia, d.CalidadSueno) AS EnergiaNum,
+            d.CalidadSueno,
+            d.HorasSueno,
+            d.DespertaresNocturnos,
+            d.ComentariosGenerales,
+            COALESCE(
+                json_agg(
+                    json_build_object(
+                        'idCatSintoma', c.IdCatSintoma,
+                        'nombre', c.NombreSintoma,
+                        'intensidad', dd.Nivelinternsidad
+                    )
+                ) FILTER (WHERE c.IdCatSintoma IS NOT NULL),
+                '[]'::json
+            ) AS SintomasDetalle
+        FROM DiarioSintoma d
+        LEFT JOIN DetalleDiarioSintoma dd ON dd.IdDiario = d.IdDiario
+        LEFT JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
+        WHERE {where_sql}
+        GROUP BY d.IdDiario, d.FechaRegistro, d.NivelEnergia, d.CalidadSueno, d.HorasSueno, d.DespertaresNocturnos, d.ComentariosGenerales
+        ORDER BY d.FechaRegistro DESC, d.IdDiario DESC
+        LIMIT %s
+        """,
+        tuple(params),
+    )
+    filas = cursor.fetchall()
+
+    registros = []
+    for f in filas:
+        detalle_raw = f[7] or []
+        sintomas_detalle = []
+        sintomas_texto_partes = []
+        for det in detalle_raw:
+            nivel = int(det.get("intensidad") or 3)
+            etiqueta = etiqueta_intensidad(nivel)
+            nombre = det.get("nombre") or ""
+            sintomas_detalle.append({
+                "idCatSintoma": det.get("idCatSintoma"),
+                "nombre": nombre,
+                "intensidad": nivel,
+                "intensidadEtiqueta": etiqueta,
+            })
+            if nombre:
+                sintomas_texto_partes.append(f"{nombre} ({etiqueta})")
+
+        fecha_val = f[1]
+        if isinstance(fecha_val, datetime.datetime):
+            fecha_date = fecha_val.date()
+        else:
+            fecha_date = fecha_val
+
+        registros.append({
+            "idDiario": f[0],
+            "fecha": fecha_date.strftime("%d/%m/%Y") if fecha_date else "",
+            "fechaIso": fecha_date.isoformat() if fecha_date else "",
+            "energia": MAPA_NUM_A_ENERGIA.get(int(f[2] or 3), "Regular"),
+            "calidadSueno": int(f[3]) if f[3] is not None else None,
+            "horasSueno": float(f[4]) if f[4] is not None else None,
+            "despertaresNocturnos": int(f[5]) if f[5] is not None else None,
+            "sintomas": ", ".join(sintomas_texto_partes) if sintomas_texto_partes else "Sin síntomas registrados",
+            "sintomasDetalle": sintomas_detalle,
+            "nota": (f[6] or "").strip(),
+        })
+    return registros
+
+
+# ===========================================================
+# REGISTRAR ENTRADA DEL DIARIO (RF-17, RF-18, RF-19, RF-20, RF-28, RF-30)
 # ===========================================================
 
 @app.route("/api/registrar-diario", methods=["POST"])
@@ -957,42 +1105,55 @@ def registrar_diario():
             return jsonify({"error": "No has iniciado sesión"}), 401
 
         datos = request.get_json()
-        energia = datos.get("energia")  # "Difícil", "Regular", "Bien"
-        comentarios = datos.get("comentarios", "")
-        sintomas = datos.get("sintomas", [])
-
-        mapa_energia = {"Difícil": 1, "Regular": 3, "Bien": 5}
-        calidad_sueno = mapa_energia.get(energia)
-
-        if calidad_sueno is None:
-            return jsonify({"error": "Selecciona tu nivel de energía"}), 400
+        entrada, error = validar_entrada_diario(datos)
+        if error:
+            return jsonify({"error": error}), 400
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
+                _asegurar_esquema_diario(conn, cursor)
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 paciente_row = cursor.fetchone()
                 if not paciente_row:
                     return jsonify({"error": "Debes completar tu perfil (DNI) antes de usar el diario"}), 400
                 dni_paciente = paciente_row[0]
 
+                hoy = fecha_hoy_peru()
                 cursor.execute(
-                    """INSERT INTO DiarioSintoma (DNIPaciente, FechaRegistro, CalidadSueno, ComentariosGenerales)
-                       VALUES (%s, CURRENT_DATE, %s, %s)
+                    """INSERT INTO DiarioSintoma
+                       (DNIPaciente, FechaRegistro, CalidadSueno, NivelEnergia, HorasSueno, DespertaresNocturnos, ComentariosGenerales)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s)
                        RETURNING IdDiario""",
-                    (dni_paciente, calidad_sueno, comentarios)
+                    (
+                        dni_paciente,
+                        hoy,
+                        entrada["calidad_sueno"],
+                        entrada["nivel_energia"],
+                        entrada["horas_sueno"],
+                        entrada["despertares"],
+                        entrada["comentarios"],
+                    ),
                 )
                 id_diario = cursor.fetchone()[0]
 
-                for s in sintomas:
+                for s in entrada["sintomas"]:
                     cursor.execute(
                         """INSERT INTO DetalleDiarioSintoma (IdDiario, IdCatSintoma, Nivelinternsidad)
                            VALUES (%s, %s, %s)""",
-                        (id_diario, s["idCatSintoma"], s["intensidad"])
+                        (id_diario, s["idCatSintoma"], s["intensidad"]),
                     )
+
+                racha, registro_hoy = _obtener_racha_paciente(cursor, dni_paciente)
             conn.commit()
         salud_service.invalidar_cache(session['user_id'])
 
-        return jsonify({"mensaje": "Registro guardado correctamente"}), 201
+        return jsonify({
+            "mensaje": "Registro guardado correctamente",
+            "idDiario": id_diario,
+            "calidadSueno": entrada["calidad_sueno"],
+            "racha": racha,
+            "registroHoy": registro_hoy,
+        }), 201
 
     except PoolTimeoutError:
         raise
@@ -1003,7 +1164,130 @@ def registrar_diario():
 
 
 # ===========================================================
-# REGISTROS RECIENTES DEL DIARIO
+# EDITAR Y ELIMINAR REGISTRO DEL DIARIO (RF-21, RF-28, RF-30)
+# ===========================================================
+
+@app.route("/api/diario/<int:id_diario>", methods=["PUT"])
+def editar_diario(id_diario):
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json()
+        entrada, error = validar_entrada_diario(datos)
+        if error:
+            return jsonify({"error": error}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_diario(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    return jsonify({"error": "Perfil no encontrado"}), 404
+                dni_paciente = paciente_row[0]
+
+                cursor.execute(
+                    "SELECT IdDiario FROM DiarioSintoma WHERE IdDiario = %s AND DNIPaciente = %s",
+                    (id_diario, dni_paciente),
+                )
+                if not cursor.fetchone():
+                    return jsonify({"error": "Registro no encontrado"}), 404
+
+                cursor.execute(
+                    """UPDATE DiarioSintoma
+                       SET CalidadSueno = %s,
+                           NivelEnergia = %s,
+                           HorasSueno = %s,
+                           DespertaresNocturnos = %s,
+                           ComentariosGenerales = %s
+                       WHERE IdDiario = %s AND DNIPaciente = %s""",
+                    (
+                        entrada["calidad_sueno"],
+                        entrada["nivel_energia"],
+                        entrada["horas_sueno"],
+                        entrada["despertares"],
+                        entrada["comentarios"],
+                        id_diario,
+                        dni_paciente,
+                    ),
+                )
+
+                cursor.execute("DELETE FROM DetalleDiarioSintoma WHERE IdDiario = %s", (id_diario,))
+                for s in entrada["sintomas"]:
+                    cursor.execute(
+                        """INSERT INTO DetalleDiarioSintoma (IdDiario, IdCatSintoma, Nivelinternsidad)
+                           VALUES (%s, %s, %s)""",
+                        (id_diario, s["idCatSintoma"], s["intensidad"]),
+                    )
+
+                racha, registro_hoy = _obtener_racha_paciente(cursor, dni_paciente)
+            conn.commit()
+        salud_service.invalidar_cache(session['user_id'])
+
+        return jsonify({
+            "mensaje": "Registro actualizado correctamente",
+            "idDiario": id_diario,
+            "racha": racha,
+            "registroHoy": registro_hoy,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/diario:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/diario/<int:id_diario>", methods=["DELETE"])
+def eliminar_diario(id_diario):
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_diario(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    return jsonify({"error": "Perfil no encontrado"}), 404
+                dni_paciente = paciente_row[0]
+
+                cursor.execute(
+                    "SELECT IdDiario FROM DiarioSintoma WHERE IdDiario = %s AND DNIPaciente = %s",
+                    (id_diario, dni_paciente),
+                )
+                if not cursor.fetchone():
+                    return jsonify({"error": "Registro no encontrado"}), 404
+
+                cursor.execute("DELETE FROM DetalleDiarioSintoma WHERE IdDiario = %s", (id_diario,))
+                cursor.execute(
+                    "DELETE FROM DiarioSintoma WHERE IdDiario = %s AND DNIPaciente = %s",
+                    (id_diario, dni_paciente),
+                )
+
+                racha, registro_hoy = _obtener_racha_paciente(cursor, dni_paciente)
+            conn.commit()
+        salud_service.invalidar_cache(session['user_id'])
+
+        return jsonify({
+            "mensaje": "Registro eliminado correctamente",
+            "racha": racha,
+            "registroHoy": registro_hoy,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN DELETE /api/diario:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# REGISTROS RECIENTES DEL DIARIO CON FILTROS (RF-23, RF-27)
 # ===========================================================
 
 @app.route("/api/diario-reciente", methods=["GET"])
@@ -1012,44 +1296,43 @@ def diario_reciente():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
+        fecha_param = (request.args.get("fecha") or "").strip()
+        fecha_filtro = None
+        if fecha_param:
+            try:
+                fecha_filtro = datetime.date.fromisoformat(fecha_param)
+            except ValueError:
+                return jsonify({"error": "Formato de fecha inválido (usa YYYY-MM-DD)"}), 400
+
+        sintoma_param = (request.args.get("sintomaId") or "").strip()
+        sintoma_id = None
+        if sintoma_param:
+            try:
+                sintoma_id = int(sintoma_param)
+            except ValueError:
+                return jsonify({"error": "ID de síntoma inválido"}), 400
+
+        try:
+            limit = max(1, min(50, int(request.args.get("limit") or 10)))
+        except ValueError:
+            limit = 10
+
         with get_connection() as conn:
             with conn.cursor() as cursor:
+                _asegurar_esquema_diario(conn, cursor)
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 paciente_row = cursor.fetchone()
                 if not paciente_row:
                     return jsonify([]), 200
                 dni_paciente = paciente_row[0]
 
-                cursor.execute(
-                    """
-                    SELECT
-                        d.IdDiario,
-                        d.FechaRegistro,
-                        d.CalidadSueno,
-                        STRING_AGG(c.NombreSintoma, ', ') AS Sintomas,
-                        d.ComentariosGenerales
-                    FROM DiarioSintoma d
-                    LEFT JOIN DetalleDiarioSintoma dd ON dd.IdDiario = d.IdDiario
-                    LEFT JOIN CatlogoSintoma c ON c.IdCatSintoma = dd.IdCatSintoma
-                    WHERE d.DNIPaciente = %s
-                    GROUP BY d.IdDiario, d.FechaRegistro, d.CalidadSueno, d.ComentariosGenerales
-                    ORDER BY d.FechaRegistro DESC, d.IdDiario DESC
-                    LIMIT 5
-                    """,
-                    (dni_paciente,)
+                registros = _consultar_registros_diario(
+                    cursor,
+                    dni_paciente,
+                    fecha_filtro=fecha_filtro,
+                    sintoma_id=sintoma_id,
+                    limit=limit,
                 )
-                filas = cursor.fetchall()
-
-        mapa_energia = {1: "Difícil", 3: "Regular", 5: "Bien"}
-
-        registros = []
-        for f in filas:
-            registros.append({
-                "fecha": f[1].strftime("%d/%m/%Y") if f[1] else "",
-                "energia": mapa_energia.get(f[2], "Regular"),
-                "sintomas": f[3] if f[3] else "Sin síntomas registrados",
-                "nota": (f[4] or "").strip()
-            })
 
         return jsonify(registros), 200
 
@@ -1057,6 +1340,142 @@ def diario_reciente():
         raise
     except Exception:
         print("ERROR EN /api/diario-reciente:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# MICRO-HÁBITOS CONTEXTUALES, ASISTENTE IA Y RACHA (RF-24, RF-25, RF-26, RF-30)
+# ===========================================================
+
+@app.route("/api/diario-insights", methods=["GET"])
+def diario_insights():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        hoy = fecha_hoy_peru()
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_diario(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    habitos, _ = seleccionar_microhabitos_contextuales([], [], set())
+                    return jsonify({
+                        "microhabitos": habitos,
+                        "sintomaPredominante": None,
+                        "completadosHoy": 0,
+                        "totalHabitos": len(habitos),
+                        "asistenteIA": generar_mensaje_asistente_ia([]),
+                        "racha": 0,
+                        "registroHoy": False,
+                    }), 200
+
+                dni_paciente = paciente_row[0]
+                registros = _consultar_registros_diario(cursor, dni_paciente, limit=10)
+                racha, registro_hoy = _obtener_racha_paciente(cursor, dni_paciente)
+
+                cursor.execute(
+                    """
+                    SELECT ClaveHabito
+                    FROM MicroHabitoDiario
+                    WHERE DNIPaciente = %s AND Fecha = %s AND Completado = TRUE
+                    """,
+                    (dni_paciente, hoy),
+                )
+                completados_hoy = {row[0] for row in cursor.fetchall() if row[0]}
+
+        hoy_iso = hoy.isoformat()
+        sintomas_hoy = []
+        sintomas_recientes = []
+        for reg in registros:
+            nombres = [d["nombre"] for d in (reg.get("sintomasDetalle") or []) if d.get("nombre")]
+            sintomas_recientes.extend(nombres)
+            if reg.get("fechaIso") == hoy_iso:
+                sintomas_hoy.extend(nombres)
+
+        habitos, sintoma_top = seleccionar_microhabitos_contextuales(
+            sintomas_hoy, sintomas_recientes, completados_hoy
+        )
+        asistente = generar_mensaje_asistente_ia(registros)
+        completados_en_lista = sum(1 for h in habitos if h["completado"])
+
+        return jsonify({
+            "microhabitos": habitos,
+            "sintomaPredominante": sintoma_top,
+            "completadosHoy": completados_en_lista,
+            "totalHabitos": len(habitos),
+            "asistenteIA": asistente,
+            "racha": racha,
+            "registroHoy": registro_hoy,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/diario-insights:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/microhabitos/toggle", methods=["POST"])
+def toggle_microhabito():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        clave = (datos.get("clave") or "").strip()[:60]
+        completado = bool(datos.get("completado", True))
+
+        if not clave:
+            return jsonify({"error": "Clave de micro-hábito requerida"}), 400
+
+        hoy = fecha_hoy_peru()
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_diario(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                paciente_row = cursor.fetchone()
+                if not paciente_row:
+                    return jsonify({"error": "Debes completar tu perfil (DNI) primero"}), 400
+                dni_paciente = paciente_row[0]
+
+                cursor.execute(
+                    """
+                    INSERT INTO MicroHabitoDiario (DNIPaciente, Fecha, ClaveHabito, Completado, FechaActualizacion)
+                    VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP)
+                    ON CONFLICT (DNIPaciente, Fecha, ClaveHabito)
+                    DO UPDATE SET Completado = EXCLUDED.Completado, FechaActualizacion = CURRENT_TIMESTAMP
+                    """,
+                    (dni_paciente, hoy, clave, completado),
+                )
+
+                cursor.execute(
+                    """
+                    SELECT COUNT(*)
+                    FROM MicroHabitoDiario
+                    WHERE DNIPaciente = %s AND Fecha = %s AND Completado = TRUE
+                    """,
+                    (dni_paciente, hoy),
+                )
+                total_completados = int(cursor.fetchone()[0] or 0)
+            conn.commit()
+
+        return jsonify({
+            "mensaje": "Micro-hábito completado" if completado else "Micro-hábito desmarcado",
+            "clave": clave,
+            "completado": completado,
+            "completadosHoy": total_completados,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/microhabitos/toggle:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
