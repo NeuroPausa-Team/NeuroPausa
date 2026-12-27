@@ -189,6 +189,32 @@
                         <a class="privacidad-link" href="../../../landingpage/presentation/pages/privacidad.html" target="_blank" rel="noopener">Leer política de privacidad completa ↗</a>
                     </div>
 
+                    <!-- RNF-12: Consentimiento explícito de datos sensibles de salud -->
+                    <div class="subseccion-ajustes">
+                        <h3 class="subseccion-titulo">Consentimiento de datos de salud</h3>
+                        <div class="toggle-fila">
+                            <div class="notif-texto">
+                                <strong>Tratamiento confidencial de mis datos de salud</strong>
+                                <span class="notif-desc">Autorizas almacenar tus notas del Diario y métricas bajo principios de minimización y confidencialidad.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="priv-consentimiento-salud" checked>
+                                <span class="slider-toggle"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-fila">
+                            <div class="notif-texto">
+                                <strong>Compartir resumen del Diario con mi especialista</strong>
+                                <span class="notif-desc">Solo especialistas con cita activa contigo podrán ver un resumen de síntomas si activas esta opción.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="priv-compartir-doctor">
+                                <span class="slider-toggle"></span>
+                            </label>
+                        </div>
+                        <p id="priv-consentimiento-estado" class="notif-estado" role="status" aria-live="polite"></p>
+                    </div>
+
                     <!-- RF-77: Consentimiento de privacidad para compartir Diario con especialista -->
                     <div class="subseccion-ajustes">
                         <h3 class="subseccion-titulo">Acceso médico a tu Diario de síntomas</h3>
@@ -419,7 +445,9 @@
             }
 
             cargarPreferenciasNotificaciones();
+            cargarConsentimientoPrivacidad();
             cargarFaqSoporte();
+            cargarConsentimientosPrivacidad();
 
         } catch (error) {
             console.error(error);
@@ -485,7 +513,31 @@
         document.getElementById(id)?.addEventListener('change', guardarPreferenciasNotificaciones);
     });
 
-    // RF-77: Guardar consentimiento de privacidad para compartir Diario con especialistas
+    // RF-77 / RF-85: Cargar y actualizar consentimiento auditado para compartir Diario con especialistas
+    async function cargarConsentimientoPrivacidad() {
+        try {
+            const res = await fetch(`${API_URL}/api/privacidad/consentimiento`, { credentials: 'include' });
+            if (!res.ok) return;
+            const info = await res.json();
+            const el = document.getElementById('toggle-compartir-diario');
+            const estadoEl = document.getElementById('privacidad-medico-estado');
+            if (el && info.configuradoExplicitamente) {
+                el.checked = Boolean(info.compartirDiario);
+            }
+            if (estadoEl && info.actualizadoEn) {
+                const fechaFmt = new Date(info.actualizadoEn).toLocaleString('es-PE', {
+                    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                estadoEl.className = 'notif-estado';
+                estadoEl.textContent = info.compartirDiario
+                    ? `Consentimiento aceptado · Última actualización: ${fechaFmt}`
+                    : `Consentimiento revocado · Última actualización: ${fechaFmt}`;
+            }
+        } catch (e) {
+            console.error('Error al cargar consentimiento de privacidad:', e);
+        }
+    }
+
     document.getElementById('toggle-compartir-diario')?.addEventListener('change', async function () {
         const estadoEl = document.getElementById('privacidad-medico-estado');
         if (estadoEl) {
@@ -493,18 +545,22 @@
             estadoEl.textContent = 'Guardando preferencia de privacidad...';
         }
         try {
-            const res = await fetch(`${API_URL}/api/privacidad/consentimiento-medico`, {
+            const res = await fetch(`${API_URL}/api/privacidad/consentimiento`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ compartirDiarioDoctor: Boolean(this.checked) }),
+                body: JSON.stringify({ compartirDiario: Boolean(this.checked) }),
             });
             if (res.ok) {
+                const data = await res.json();
+                const fechaFmt = data.actualizadoEn
+                    ? ` (${new Date(data.actualizadoEn).toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })})`
+                    : '';
                 if (estadoEl) {
                     estadoEl.className = 'notif-estado notif-estado--ok';
                     estadoEl.textContent = this.checked
-                        ? 'Consentimiento activado: tu especialista con cita activa podrá ver el resumen de tu Diario ✓'
-                        : 'Consentimiento desactivado: tu Diario es estrictamente privado ✓';
+                        ? `Consentimiento aceptado: tu especialista con cita activa podrá ver tu Diario ✓${fechaFmt}`
+                        : `Consentimiento revocado: tu Diario es estrictamente privado ✓${fechaFmt}`;
                 }
             } else {
                 const err = await res.json().catch(() => ({}));
@@ -563,6 +619,83 @@
     ['ia-sugerencias', 'ia-diario', 'ia-alertas'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', guardarPreferenciasIA);
     });
+
+    // RNF-12: Cargar y actualizar consentimientos explícitos de datos de salud
+    async function cargarConsentimientosPrivacidad() {
+        try {
+            const [resSalud, resDoc] = await Promise.all([
+                fetch(`${API_URL}/api/privacidad/consentimiento-salud`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/privacidad/consentimiento-medico`, { credentials: 'include' }),
+            ]);
+            if (resSalud.ok) {
+                const dSalud = await resSalud.json();
+                const el = document.getElementById('priv-consentimiento-salud');
+                if (el) el.checked = dSalud.consentimientoSalud !== false;
+            }
+            if (resDoc.ok) {
+                const dDoc = await resDoc.json();
+                const el = document.getElementById('priv-compartir-doctor');
+                if (el) el.checked = Boolean(dDoc.compartirDiarioDoctor);
+            }
+        } catch (error) {
+            console.error('Error al cargar consentimientos de privacidad:', error);
+        }
+    }
+
+    async function guardarConsentimientoSalud() {
+        const estadoEl = document.getElementById('priv-consentimiento-estado');
+        const aceptado = document.getElementById('priv-consentimiento-salud')?.checked ?? true;
+        if (estadoEl) {
+            estadoEl.className = 'notif-estado';
+            estadoEl.textContent = 'Actualizando consentimiento...';
+        }
+        try {
+            const res = await fetch(`${API_URL}/api/privacidad/consentimiento-salud`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ consentimientoSalud: aceptado }),
+            });
+            if (res.ok && estadoEl) {
+                estadoEl.className = 'notif-estado notif-estado--ok';
+                estadoEl.textContent = 'Consentimiento de datos de salud guardado ✓';
+            }
+        } catch (_) {
+            if (estadoEl) {
+                estadoEl.className = 'notif-estado notif-estado--err';
+                estadoEl.textContent = 'Error de conexión al guardar consentimiento.';
+            }
+        }
+    }
+
+    async function guardarConsentimientoDoctor() {
+        const estadoEl = document.getElementById('priv-consentimiento-estado');
+        const compartir = document.getElementById('priv-compartir-doctor')?.checked ?? false;
+        if (estadoEl) {
+            estadoEl.className = 'notif-estado';
+            estadoEl.textContent = 'Actualizando permiso médico...';
+        }
+        try {
+            const res = await fetch(`${API_URL}/api/privacidad/consentimiento-medico`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ compartirDiarioDoctor: compartir }),
+            });
+            if (res.ok && estadoEl) {
+                estadoEl.className = 'notif-estado notif-estado--ok';
+                estadoEl.textContent = 'Permiso de historial médico guardado ✓';
+            }
+        } catch (_) {
+            if (estadoEl) {
+                estadoEl.className = 'notif-estado notif-estado--err';
+                estadoEl.textContent = 'Error de conexión al guardar permiso.';
+            }
+        }
+    }
+
+    document.getElementById('priv-consentimiento-salud')?.addEventListener('change', guardarConsentimientoSalud);
+    document.getElementById('priv-compartir-doctor')?.addEventListener('change', guardarConsentimientoDoctor);
 
     // RF-69: Exportar copia de datos personales en JSON o PDF
     async function exportarMisDatos(formato) {
