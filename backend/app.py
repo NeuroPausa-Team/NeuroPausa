@@ -1858,6 +1858,119 @@ def actualizar_preferencias_ia():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# PORTABILIDAD DE DATOS PERSONALES EN JSON O PDF (RF-69)
+# ===========================================================
+
+@app.route("/api/exportar-datos", methods=["GET"])
+def exportar_datos_personales():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+
+        formato = (request.args.get("formato") or "json").strip().lower()
+        if formato not in ("json", "pdf"):
+            return jsonify({"error": "Formato inválido. Usa 'json' o 'pdf'"}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_columna_trato_preferido(conn, cursor)
+                _asegurar_esquema_perfil(conn, cursor)
+                _asegurar_esquema_diario(conn, cursor)
+
+                cursor.execute(
+                    """SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro,
+                              COALESCE(TratoPreferido, 'femenino'), FechaNacimiento, PreferenciasIA
+                       FROM Usuario WHERE IdUsuario = %s""",
+                    (session['user_id'],)
+                )
+                u = cursor.fetchone()
+                if not u:
+                    return jsonify({"error": "Usuario no encontrado"}), 404
+
+                nombre, apellidos, correo, etapa, fecha_reg, trato, fecha_nac, prefs_ia_raw = u
+                cursor.execute(
+                    "SELECT DNIPaciente, Telefono, Direccion, Edad FROM Paciente WHERE IdUsuario = %s",
+                    (session['user_id'],)
+                )
+                p = cursor.fetchone()
+                dni_paciente = p[0] if p else None
+
+                registros_diario = (
+                    _consultar_registros_diario(cursor, dni_paciente, limit=200)
+                    if dni_paciente else []
+                )
+
+        try:
+            citas = especialistas_service.obtener_citas_usuario(session['user_id'])
+        except Exception:
+            citas = []
+
+        try:
+            sub_info = obtener_suscripcion_usuario(session['user_id'])
+        except Exception:
+            sub_info = {"plan": "free", "estado": "free", "diasRestantes": 0}
+
+        exportado_en = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        paquete = {
+            "plataforma": "NeuroPausa",
+            "exportadoEn": exportado_en,
+            "cuenta": {
+                "nombre": nombre or "",
+                "apellidos": apellidos or "",
+                "correo": correo or "",
+                "dni": dni_paciente,
+                "telefono": (p[1] if p else "") or "",
+                "direccion": (p[2] if p else "") or "",
+                "edad": p[3] if p else None,
+                "fechaNacimiento": fecha_nac.isoformat() if isinstance(fecha_nac, (datetime.date, datetime.datetime)) else (str(fecha_nac) if fecha_nac else ""),
+                "etapa": etapa or "No definida",
+                "tratoPreferido": _normalizar_trato(trato),
+                "miembroDesde": formatear_mes_anio_es(fecha_reg),
+            },
+            "suscripcion": {
+                "plan": sub_info.get("plan", "free"),
+                "planNombre": formatear_nombre_plan(sub_info.get("plan"), sub_info.get("estado")),
+                "estado": sub_info.get("estado", "free"),
+                "diasRestantes": sub_info.get("diasRestantes", 0),
+            },
+            "preferenciasIA": normalizar_preferencias_ia(prefs_ia_raw),
+            "diarioSintomas": registros_diario,
+            "citas": citas,
+        }
+
+        fecha_archivo = datetime.date.today().isoformat()
+        if formato == "pdf":
+            pdf_bytes = generar_pdf_portabilidad(paquete)
+            return Response(
+                pdf_bytes,
+                status=200,
+                mimetype="application/pdf",
+                headers={
+                    "Content-Disposition": f'attachment; filename="neuropausa-mis-datos-{fecha_archivo}.pdf"',
+                    "Cache-Control": "no-store",
+                },
+            )
+
+        json_bytes = json.dumps(paquete, ensure_ascii=False, indent=2).encode("utf-8")
+        return Response(
+            json_bytes,
+            status=200,
+            mimetype="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="neuropausa-mis-datos-{fecha_archivo}.json"',
+                "Cache-Control": "no-store",
+            },
+        )
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/exportar-datos:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
