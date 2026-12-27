@@ -1763,6 +1763,66 @@ def actualizar_perfil():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# CAMBIAR CONTRASEÑA (RF-66: verificación de contraseña vigente)
+# ===========================================================
+
+@app.route("/api/cambiar-contrasena", methods=["POST"])
+@limiter.limit("10 per minute")
+def cambiar_contrasena():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        password_actual = datos.get("passwordActual") or ""
+        nueva_password = datos.get("nuevaPassword") or ""
+        confirm_password = datos.get("confirmPassword") or ""
+
+        if not password_actual or not nueva_password or not confirm_password:
+            return jsonify({"error": "Completa tu contraseña actual y la nueva contraseña"}), 400
+
+        if nueva_password != confirm_password:
+            return jsonify({"error": "La nueva contraseña y su confirmación no coinciden"}), 400
+
+        pwd_ok, pwd_err = validar_password(nueva_password)
+        if not pwd_ok:
+            return jsonify({"error": pwd_err}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT PasswordHash FROM Usuario WHERE IdUsuario = %s",
+                    (session['user_id'],)
+                )
+                fila = cursor.fetchone()
+                if not fila:
+                    return jsonify({"error": "Usuario no encontrado"}), 404
+
+                hash_actual = fila[0]
+                if not check_password_hash(hash_actual, password_actual):
+                    return jsonify({"error": "La contraseña actual es incorrecta"}), 400
+
+                if check_password_hash(hash_actual, nueva_password):
+                    return jsonify({"error": "La nueva contraseña debe ser diferente a la actual"}), 400
+
+                nuevo_hash = generate_password_hash(nueva_password)
+                cursor.execute(
+                    "UPDATE Usuario SET PasswordHash = %s WHERE IdUsuario = %s",
+                    (nuevo_hash, session['user_id'])
+                )
+            conn.commit()
+
+        return jsonify({"mensaje": "Contraseña actualizada correctamente"}), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/cambiar-contrasena:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
