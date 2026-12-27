@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, session
+from flask import Flask, request, jsonify, session, Response
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -6,6 +6,7 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import traceback
 import os
 import sys
+import json
 import datetime
 import secrets
 import hashlib
@@ -24,6 +25,7 @@ sys.path.append(os.path.dirname(__file__))
 from database.conexion import get_connection, PoolTimeoutError
 from services.salud_service import SaludRepository, SaludService, EvaluadorSaludEstandar, TTLCache
 from services.especialistas_service import EspecialistasRepository, EspecialistasService
+from services.notificaciones_service import NotificacionesService
 from services.auth_security_service import (
     LoginAttemptTracker,
     RecoveryTokenStore,
@@ -51,6 +53,17 @@ from services.citas_rules_service import (
     normalizar_fecha_hora_peru,
     puede_reprogramar_cita,
     validar_horario_cita,
+)
+from services.perfil_service import (
+    FAQ_SOPORTE,
+    PREFERENCIAS_IA_DEFAULT,
+    formatear_mes_anio_es,
+    formatear_nombre_plan,
+    generar_pdf_portabilidad,
+    normalizar_preferencias_ia,
+    validar_consulta_soporte,
+    validar_fecha_nacimiento,
+    validar_telefono,
 )
 
 salud_service = SaludService(
@@ -238,6 +251,18 @@ def _enviar_correo_html(correo_destino, nombre_destino, asunto, html_content):
         return True, None
 
     return False, brevo_error or smtp_err
+
+
+# Servicio de notificaciones y recordatorios automáticos por correo (RF-59..RF-64)
+notificaciones_service = NotificacionesService(
+    connection_factory=get_connection,
+    enviar_correo_fn=_enviar_correo_html,
+    executor=_email_executor,
+)
+if os.getenv("DISABLE_REMINDER_SCHEDULER", "false").lower() != "true":
+    notificaciones_service.iniciar_scheduler_recordatorios(
+        intervalo_segundos=int(os.getenv("REMINDER_INTERVAL_SECONDS", "300"))
+    )
 
 
 def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
@@ -1530,8 +1555,41 @@ def resumen_salud_pdf():
 
 
 # ===========================================================
-# DATOS DEL PERFIL (para la página Perfil)
+# ESQUEMA Y DATOS DEL PERFIL (Módulo 8: RF-65..RF-71)
 # ===========================================================
+
+_PERFIL_SCHEMA_LISTO = False
+
+
+def _asegurar_esquema_perfil(conn, cursor):
+    global _PERFIL_SCHEMA_LISTO
+    if _PERFIL_SCHEMA_LISTO:
+        return
+    try:
+        cursor.execute("ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS FechaNacimiento DATE")
+        cursor.execute("ALTER TABLE Usuario ADD COLUMN IF NOT EXISTS PreferenciasIA TEXT")
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS SoporteTicket (
+                IdTicket SERIAL PRIMARY KEY,
+                IdUsuario INTEGER REFERENCES Usuario(IdUsuario) ON DELETE SET NULL,
+                Correo VARCHAR(160) NOT NULL,
+                Categoria VARCHAR(80) NOT NULL,
+                Asunto VARCHAR(140) NOT NULL,
+                Mensaje TEXT NOT NULL,
+                Estado VARCHAR(30) NOT NULL DEFAULT 'Recibido',
+                FechaCreacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.commit()
+        _PERFIL_SCHEMA_LISTO = True
+    except Exception:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+
 
 @app.route("/api/perfil-datos", methods=["GET"])
 def perfil_datos():
@@ -1542,13 +1600,19 @@ def perfil_datos():
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 _asegurar_columna_trato_preferido(conn, cursor)
+                _asegurar_esquema_perfil(conn, cursor)
                 cursor.execute(
-                    "SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro, COALESCE(TratoPreferido, 'femenino') FROM Usuario WHERE IdUsuario = %s",
+                    """SELECT Nombre, Apellidos, Correo, Etapa, FechaRegistro,
+                              COALESCE(TratoPreferido, 'femenino'), FechaNacimiento, PreferenciasIA
+                       FROM Usuario WHERE IdUsuario = %s""",
                     (session['user_id'],)
                 )
                 u = cursor.fetchone()
-                nombre, apellidos, correo, etapa, fecha_registro, trato_preferido = u
+                if not u:
+                    return jsonify({"error": "Usuario no encontrado"}), 404
+                nombre, apellidos, correo, etapa, fecha_registro, trato_preferido, fecha_nac, prefs_ia_raw = u
                 trato_preferido = _normalizar_trato(trato_preferido)
+                preferencias_ia = normalizar_preferencias_ia(prefs_ia_raw)
 
                 # Buscar datos de Paciente si ya completó su perfil
                 cursor.execute(
@@ -1572,16 +1636,31 @@ def perfil_datos():
                     fechas = [f[0] for f in cursor.fetchall()]
                     racha, _ = _calcular_racha_actual(fechas)
 
+        try:
+            sub_info = obtener_suscripcion_usuario(session['user_id'])
+        except Exception:
+            sub_info = {"plan": "free", "estado": "free", "diasRestantes": 0}
+
+        plan_activo = sub_info.get("plan", "free")
+        plan_estado = sub_info.get("estado", "free")
+        plan_nombre = formatear_nombre_plan(plan_activo, plan_estado)
+
         return jsonify({
             "nombre": nombre,
             "apellidos": apellidos or "",
             "correo": correo,
             "etapa": etapa or "No definida",
-            "miembroDesde": fecha_registro.strftime("%B %Y") if fecha_registro else "",
+            "fechaNacimiento": fecha_nac.isoformat() if isinstance(fecha_nac, (datetime.date, datetime.datetime)) else (str(fecha_nac) if fecha_nac else ""),
+            "miembroDesde": formatear_mes_anio_es(fecha_registro),
             "racha": racha,
             "telefono": telefono,
             "direccion": direccion,
-            "tratoPreferido": trato_preferido
+            "tratoPreferido": trato_preferido,
+            "planActivo": plan_activo,
+            "planEstado": plan_estado,
+            "planNombre": plan_nombre,
+            "diasRestantes": sub_info.get("diasRestantes", 0),
+            "preferenciasIA": preferencias_ia,
         }), 200
 
     except PoolTimeoutError:
@@ -1593,7 +1672,7 @@ def perfil_datos():
 
 
 # ===========================================================
-# ACTUALIZAR PERFIL (nombre, apellidos, teléfono, dirección)
+# ACTUALIZAR PERFIL (RF-65: nombre, teléfono, fecha nacimiento, etapa)
 # ===========================================================
 
 @app.route("/api/actualizar-perfil", methods=["POST"])
@@ -1602,42 +1681,78 @@ def actualizar_perfil():
         if 'user_id' not in session:
             return jsonify({"error": "No has iniciado sesión"}), 401
 
-        datos = request.get_json()
+        datos = request.get_json() or {}
         nombre = (datos.get("nombre") or "").strip()
         apellidos = (datos.get("apellidos") or "").strip()
-        telefono = (datos.get("telefono") or "").strip()
         direccion = (datos.get("direccion") or "").strip()
         trato_preferido = _normalizar_trato(datos.get("tratoPreferido")) if "tratoPreferido" in datos else None
 
         if not nombre:
             return jsonify({"error": "El nombre es obligatorio"}), 400
 
+        tel_ok, telefono, tel_err = validar_telefono(datos.get("telefono"))
+        if not tel_ok:
+            return jsonify({"error": tel_err}), 400
+
+        fn_presente = "fechaNacimiento" in datos
+        fecha_nac_val = None
+        if fn_presente:
+            fn_ok, fecha_nac_val, fn_err = validar_fecha_nacimiento(datos.get("fechaNacimiento"))
+            if not fn_ok:
+                return jsonify({"error": fn_err}), 400
+
+        etapa_presente = "etapa" in datos and bool((datos.get("etapa") or "").strip())
+        etapa_canonica = None
+        if etapa_presente:
+            etapa_canonica = normalizar_etapa(datos.get("etapa"))
+            if not etapa_canonica:
+                return jsonify({"error": "Selecciona una etapa actual válida"}), 400
+
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 _asegurar_columna_trato_preferido(conn, cursor)
+                _asegurar_esquema_perfil(conn, cursor)
+
+                sets = ["Nombre = %s", "Apellidos = %s"]
+                params = [nombre, apellidos]
                 if trato_preferido is not None:
-                    cursor.execute(
-                        "UPDATE Usuario SET Nombre = %s, Apellidos = %s, TratoPreferido = %s WHERE IdUsuario = %s",
-                        (nombre, apellidos, trato_preferido, session['user_id'])
-                    )
-                else:
-                    cursor.execute(
-                        "UPDATE Usuario SET Nombre = %s, Apellidos = %s WHERE IdUsuario = %s",
-                        (nombre, apellidos, session['user_id'])
-                    )
+                    sets.append("TratoPreferido = %s")
+                    params.append(trato_preferido)
+                if etapa_presente:
+                    sets.append("Etapa = %s")
+                    params.append(etapa_canonica)
+                if fn_presente:
+                    sets.append("FechaNacimiento = %s")
+                    params.append(fecha_nac_val)
+
+                params.append(session['user_id'])
+                cursor.execute(
+                    f"UPDATE Usuario SET {', '.join(sets)} WHERE IdUsuario = %s",
+                    tuple(params)
+                )
 
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 p = cursor.fetchone()
                 if p:
-                    cursor.execute(
-                        "UPDATE Paciente SET Nombre = %s, Apellidos = %s, Telefono = %s, Direccion = %s WHERE IdUsuario = %s",
-                        (nombre, apellidos, telefono, direccion, session['user_id'])
-                    )
+                    if fecha_nac_val is not None:
+                        hoy = datetime.date.today()
+                        edad_calc = hoy.year - fecha_nac_val.year - ((hoy.month, hoy.day) < (fecha_nac_val.month, fecha_nac_val.day))
+                        cursor.execute(
+                            "UPDATE Paciente SET Nombre = %s, Apellidos = %s, Telefono = %s, Direccion = %s, Edad = %s WHERE IdUsuario = %s",
+                            (nombre, apellidos, telefono, direccion, edad_calc, session['user_id'])
+                        )
+                    else:
+                        cursor.execute(
+                            "UPDATE Paciente SET Nombre = %s, Apellidos = %s, Telefono = %s, Direccion = %s WHERE IdUsuario = %s",
+                            (nombre, apellidos, telefono, direccion, session['user_id'])
+                        )
             conn.commit()
 
         session['nombre'] = nombre
         if trato_preferido is not None:
             session['trato_preferido'] = trato_preferido
+        if etapa_canonica:
+            session['etapa'] = etapa_canonica
 
         return jsonify({"mensaje": "Perfil actualizado correctamente"}), 200
 
@@ -1886,6 +2001,8 @@ def agendar_cita():
                         sede_nombre, sede_direccion = s_row[0] or "", s_row[1] or ""
             conn.commit()
         especialistas_service.invalidar_citas_usuario(session['user_id'])
+        # RF-59: Correo de confirmación inmediato vía Brevo (asíncrono)
+        notificaciones_service.enviar_confirmacion_cita_async(id_cita)
 
         comprobante = {
             "idCita": id_cita,
@@ -2025,12 +2142,22 @@ def reprogramar_cita(id_cita):
                         "conflictType": "paciente",
                     }), 409
 
+                notificaciones_service.asegurar_esquema(conn, cursor)
                 cursor.execute(
-                    "UPDATE Cita SET FechaHoraCita = %s, Estado = 'Confirmada' WHERE IdCita = %s AND DNIPaciente = %s",
+                    """
+                    UPDATE Cita
+                    SET FechaHoraCita = %s,
+                        Estado = 'Confirmada',
+                        recordatorio_24h_enviado = FALSE,
+                        recordatorio_1h_enviado = FALSE
+                    WHERE IdCita = %s AND DNIPaciente = %s
+                    """,
                     (nueva_fecha_local, id_cita, dni_paciente),
                 )
             conn.commit()
         especialistas_service.invalidar_citas_usuario(session['user_id'])
+        # RF-62: Aviso por correo al reprogramar la cita
+        notificaciones_service.enviar_aviso_reprogramacion_async(id_cita, fecha_actual)
 
         return jsonify({
             "mensaje": "Cita reprogramada correctamente",
@@ -2060,6 +2187,9 @@ def cancelar_cita(id_cita):
     try:
         if 'user_id' not in session:
             return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos_cancel = request.get_json(silent=True) or {}
+        motivo_cancel = (datos_cancel.get("motivo") or "").strip()
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
@@ -2095,6 +2225,8 @@ def cancelar_cita(id_cita):
                 )
             conn.commit()
         especialistas_service.invalidar_citas_usuario(session['user_id'])
+        # RF-62: Aviso por correo al cancelar la cita
+        notificaciones_service.enviar_aviso_cancelacion_async(id_cita, motivo_cancel)
 
         return jsonify({
             "mensaje": "Cita cancelada correctamente. El horario quedó liberado.",
@@ -2106,6 +2238,69 @@ def cancelar_cita(id_cita):
         raise
     except Exception:
         print("ERROR EN POST /api/citas/cancelar:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# NOTIFICACIONES Y RECORDATORIOS (RF-60, RF-61, RF-63, RF-64)
+# ===========================================================
+
+@app.route("/api/notificaciones/preferencias", methods=["GET"])
+def obtener_preferencias_notificaciones():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+        prefs = notificaciones_service.obtener_preferencias(session['user_id'])
+        return jsonify(prefs), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/notificaciones/preferencias:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/notificaciones/preferencias", methods=["POST"])
+def guardar_preferencias_notificaciones():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        prefs = notificaciones_service.actualizar_preferencias(
+            user_id=session['user_id'],
+            notif_citas=bool(datos.get("notifCitas", True)),
+            notif_diario=bool(datos.get("notifDiario", True)),
+            notif_consejos=bool(datos.get("notifConsejos", True)),
+        )
+        return jsonify({
+            "mensaje": "Preferencias de notificaciones guardadas",
+            "preferencias": prefs,
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/notificaciones/preferencias:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/notificaciones/procesar-recordatorios", methods=["POST"])
+def procesar_recordatorios_api():
+    try:
+        cron_secret = (os.getenv("CRON_SECRET") or "").strip()
+        header_secret = (request.headers.get("X-Cron-Secret") or request.args.get("secret") or "").strip()
+        autorizado_cron = bool(cron_secret and header_secret == cron_secret)
+        if 'user_id' not in session and not autorizado_cron:
+            return jsonify({"error": "No autorizado"}), 401
+
+        resultado = notificaciones_service.procesar_recordatorios_pendientes()
+        return jsonify({"mensaje": "Barrido de recordatorios completado", **resultado}), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/notificaciones/procesar-recordatorios:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
