@@ -3509,6 +3509,85 @@ def doctor_agenda():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 
+@app.route("/api/doctor/disponibilidad", methods=["GET"])
+@requiere_rol_doctor
+def doctor_obtener_disponibilidad():
+    """RF-75: Devuelve horarios semanales configurados, bloqueos y sedes."""
+    try:
+        data = doctor_repo.obtener_disponibilidad_y_bloqueos(session["dni_doctor"])
+        return jsonify(data), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/doctor/disponibilidad:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/doctor/disponibilidad", methods=["PUT"])
+@requiere_rol_doctor
+def doctor_guardar_disponibilidad():
+    """RF-75: Guarda los días y horarios de atención por sede y modalidad."""
+    try:
+        datos = request.get_json() or {}
+        horarios_raw = datos.get("horarios", [])
+        horarios_val, err = validar_horarios_disponibilidad(horarios_raw)
+        if err:
+            return jsonify({"error": err}), 400
+
+        guardados = doctor_repo.guardar_disponibilidad(session["dni_doctor"], horarios_val)
+        return jsonify({
+            "mensaje": "Horarios de atención actualizados correctamente.",
+            "horarios": guardados,
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/doctor/disponibilidad:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/doctor/bloqueos", methods=["POST"])
+@requiere_rol_doctor
+def doctor_crear_bloqueo():
+    """RF-75: Bloquea días de descanso o vacaciones para que las pacientes no agenden."""
+    try:
+        datos = request.get_json() or {}
+        bloqueo_val, err = validar_bloqueo_doctor(datos)
+        if err:
+            return jsonify({"error": err}), 400
+
+        creado = doctor_repo.crear_bloqueo(session["dni_doctor"], bloqueo_val)
+        return jsonify({
+            "mensaje": "Bloqueo registrado correctamente.",
+            "bloqueo": creado,
+        }), 201
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/doctor/bloqueos:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/doctor/bloqueos/<int:id_bloqueo>", methods=["DELETE"])
+@requiere_rol_doctor
+def doctor_eliminar_bloqueo(id_bloqueo):
+    """RF-75: Elimina un bloqueo de descanso o vacaciones del doctor autenticado."""
+    try:
+        eliminado = doctor_repo.eliminar_bloqueo(session["dni_doctor"], id_bloqueo)
+        if not eliminado:
+            return jsonify({"error": "Bloqueo no encontrado."}), 404
+        return jsonify({"mensaje": "Bloqueo eliminado correctamente.", "idBloqueo": id_bloqueo}), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN DELETE /api/doctor/bloqueos:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
 @app.errorhandler(429)
 def handle_rate_limit_exceeded(err):
     return jsonify({
