@@ -2851,6 +2851,56 @@ def procesar_recordatorios_api():
 
 
 # ===========================================================
+# PRIVACIDAD: CONSENTIMIENTO PARA COMPARTIR DIARIO (RF-85)
+# ===========================================================
+
+@app.route("/api/privacidad/consentimiento", methods=["GET"])
+def obtener_consentimiento_privacidad():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No hay sesión activa"}), 401
+        data = auditoria_service.obtener_consentimiento(session['user_id'])
+        return jsonify(data), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/privacidad/consentimiento:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/privacidad/consentimiento", methods=["POST"])
+def actualizar_consentimiento_privacidad():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        if "compartirDiario" not in datos:
+            return jsonify({"error": "Debes indicar el estado del consentimiento (compartirDiario)"}), 400
+
+        compartir = bool(datos.get("compartirDiario"))
+        ip_origen = request.headers.get("X-Forwarded-For", request.remote_addr or "")
+        resultado = auditoria_service.actualizar_consentimiento(
+            user_id=session['user_id'],
+            compartir_diario=compartir,
+            ip_origen=ip_origen.split(",")[0].strip(),
+        )
+        mensaje = (
+            "Has autorizado compartir tu Diario de síntomas con tus especialistas."
+            if compartir else
+            "Has revocado el acceso de tus especialistas a tu Diario de síntomas."
+        )
+        return jsonify({"mensaje": mensaje, **resultado}), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/privacidad/consentimiento:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
 # DESCARGAR ARCHIVO .ICS (RF-55)
 # ===========================================================
 
