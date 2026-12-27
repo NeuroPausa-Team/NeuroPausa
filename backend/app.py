@@ -3476,6 +3476,39 @@ def doctor_perfil():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 
+@app.route("/api/doctor/agenda", methods=["GET"])
+@requiere_rol_doctor
+def doctor_agenda():
+    """RF-74: Agenda diaria o semanal ordenada cronológicamente."""
+    try:
+        vista = (request.args.get("vista") or "diaria").strip().lower()
+        if vista not in ("diaria", "semanal"):
+            return jsonify({"error": "Parámetro vista inválido (usa diaria o semanal)"}), 400
+
+        fecha_str = (request.args.get("fecha") or "").strip()
+        fecha_base = None
+        if fecha_str:
+            try:
+                fecha_base = datetime.date.fromisoformat(fecha_str)
+            except ValueError:
+                return jsonify({"error": "Formato de fecha inválido (usa YYYY-MM-DD)"}), 400
+
+        estado = (request.args.get("estado") or "").strip() or None
+        agenda = doctor_repo.obtener_agenda(
+            dni_doctor=session["dni_doctor"],
+            vista=vista,
+            fecha_base=fecha_base,
+            estado_filtro=estado,
+        )
+        return jsonify(agenda), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/doctor/agenda:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
 @app.errorhandler(429)
 def handle_rate_limit_exceeded(err):
     return jsonify({
