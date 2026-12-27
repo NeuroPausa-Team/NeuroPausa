@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Salud - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylessalud.css">
+    <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
 
@@ -122,34 +123,32 @@
     // Patrón Stale-While-Revalidate: pinta en 0 ms desde caché local y actualiza en segundo plano
     async function init() {
         try {
-            const cached = sessionStorage.getItem(CACHE_KEY_SALUD);
-            if (cached) {
-                renderIndicadores(JSON.parse(cached));
+            if (NeuroPausaSession.tieneSesionMarcada()) {
+                const cached = sessionStorage.getItem(CACHE_KEY_SALUD);
+                if (cached) {
+                    renderIndicadores(JSON.parse(cached));
+                }
             }
         } catch (_) {}
 
         try {
             // Una sola petición (evita waterfall secuencial con /api/usuario-actual)
             const respuesta = await fetch(`${API_URL}/api/indicadores-salud`, { credentials: 'include' });
-            if (respuesta.status === 401) {
-                sessionStorage.removeItem(CACHE_KEY_SALUD);
-                window.location.href = "../../../auth/presentation/pages/login.html";
+            if (!NeuroPausaSession.manejarRespuestaAuth(respuesta)) {
                 return;
             }
-            if (!respuesta.ok) throw new Error('Error al cargar indicadores de salud');
 
             const data = await respuesta.json();
             try { sessionStorage.setItem(CACHE_KEY_SALUD, JSON.stringify(data)); } catch (_) {}
             renderIndicadores(data);
         } catch (error) {
             console.error(error);
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        sessionStorage.removeItem(CACHE_KEY_SALUD);
-        await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "../../../auth/presentation/pages/login.html";
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        NeuroPausaSession.cerrarSesion();
     });
 
     (function setupMobileSidebar() {

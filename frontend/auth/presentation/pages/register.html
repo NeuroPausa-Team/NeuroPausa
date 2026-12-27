@@ -33,6 +33,21 @@
                     <input type="email" id="correo-input" placeholder="Correo electrónico" autocomplete="email" required>
                 </div>
 
+                <div class="input-box">
+                    <input type="text" id="dni-input" placeholder="DNI (8 dígitos)" maxlength="8" inputmode="numeric" pattern="[0-9]{8}" autocomplete="off" required>
+                </div>
+
+                <div class="input-box">
+                    <select id="etapa-input" aria-label="Etapa actual" required>
+                        <option value="" disabled selected>Etapa actual</option>
+                        <option value="Premenopausia">Premenopausia</option>
+                        <option value="Perimenopausia">Perimenopausia</option>
+                        <option value="Menopausia">Menopausia</option>
+                        <option value="Postmenopausia">Postmenopausia</option>
+                        <option value="No estoy segura">No estoy segura</option>
+                    </select>
+                </div>
+
                 <div class="input-box password-box">
                     <input type="password" id="password-input" placeholder="Contraseña" autocomplete="new-password" required>
                     <button type="button" class="toggle-password" data-target="password-input" aria-label="Mostrar contraseña" aria-pressed="false">
@@ -90,6 +105,11 @@
 
         const passwordInput = document.getElementById('password-input');
         const passwordRules = document.getElementById('password-rules');
+        const dniInput = document.getElementById('dni-input');
+
+        dniInput.addEventListener('input', () => {
+            dniInput.value = dniInput.value.replace(/\D/g, '').slice(0, 8);
+        });
 
         document.querySelectorAll('.toggle-password').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -119,13 +139,27 @@
             const errorMsg = document.getElementById('mensaje-error');
             errorMsg.style.display = 'none';
 
-            const nombrePaciente = document.getElementById('nombre-input').value;
-            const apellidoPaciente = document.getElementById('apellido-input').value;
-            const correoPaciente = document.getElementById('correo-input').value;
+            const nombrePaciente = document.getElementById('nombre-input').value.trim();
+            const apellidoPaciente = document.getElementById('apellido-input').value.trim();
+            const correoPaciente = document.getElementById('correo-input').value.trim();
+            const dniPaciente = document.getElementById('dni-input').value.trim();
+            const etapaPaciente = document.getElementById('etapa-input').value;
             const password = document.getElementById('password-input').value;
             const confirmPassword = document.getElementById('confirmar-password-input').value;
 
             // Validación en el frontend
+            if (!/^[0-9]{8}$/.test(dniPaciente)) {
+                errorMsg.textContent = "El DNI debe tener exactamente 8 dígitos numéricos";
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            if (!etapaPaciente) {
+                errorMsg.textContent = "Selecciona tu etapa actual";
+                errorMsg.style.display = 'block';
+                return;
+            }
+
             if (password !== confirmPassword) {
                 errorMsg.textContent = "Las contraseñas no coinciden";
                 errorMsg.style.display = 'block';
@@ -151,6 +185,8 @@
                         nombre: nombrePaciente,
                         apellidos: apellidoPaciente,
                         correo: correoPaciente,
+                        dni: dniPaciente,
+                        etapa: etapaPaciente,
                         password: password,
                         confirmPassword: confirmPassword
                     })

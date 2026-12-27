@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Diario - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesdiario.css">
+    <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
 
@@ -230,12 +231,14 @@
     }
 
     async function init() {
-        // Pintar catálogo cacheado al instante si existe para cero parpadeo
+        // Pintar catálogo cacheado al instante solo si la sesión está marcada en esta pestaña
         try {
-            const cached = sessionStorage.getItem('np_catalogo_sintomas');
-            if (cached) {
-                catalogoSintomas = JSON.parse(cached);
-                renderChipsSintomas(catalogoSintomas);
+            if (NeuroPausaSession.tieneSesionMarcada()) {
+                const cached = sessionStorage.getItem('np_catalogo_sintomas');
+                if (cached) {
+                    catalogoSintomas = JSON.parse(cached);
+                    renderChipsSintomas(catalogoSintomas);
+                }
             }
         } catch (_) {}
 
@@ -247,17 +250,18 @@
                 fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' })
             ]);
 
-            if (!resUsuario.ok) {
-                window.location.href = "../../../auth/presentation/pages/login.html";
+            if (!NeuroPausaSession.manejarRespuestaAuth(resUsuario)) {
                 return;
             }
 
-            const estado = await resEstado.json();
+            if (resEstado.ok) {
+                const estado = await resEstado.json();
 
-            if (!estado.tienePerfil) {
-                document.getElementById('form-diario').style.display = 'none';
-                document.getElementById('gate-perfil').style.display = 'block';
-                return;
+                if (!estado.tienePerfil) {
+                    document.getElementById('form-diario').style.display = 'none';
+                    document.getElementById('gate-perfil').style.display = 'block';
+                    return;
+                }
             }
 
             if (resCatalogo.ok) {
@@ -272,7 +276,7 @@
             }
         } catch (error) {
             console.error(error);
-            window.location.href = "../../../auth/presentation/pages/login.html";
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
@@ -391,9 +395,8 @@
         }
     }
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "../../../auth/presentation/pages/login.html";
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        NeuroPausaSession.cerrarSesion();
     });
 
     (function setupMobileSidebar() {

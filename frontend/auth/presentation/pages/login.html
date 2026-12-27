@@ -113,13 +113,22 @@
             const data = await respuesta.json();
 
 if (respuesta.ok) {
+    try { sessionStorage.setItem('np_auth_ok', '1'); } catch (_) {}
     if (!data.onboardingCompleto) {
         window.location.href = "onboarding.html";
     } else {
         window.location.href = "../../../dashboard/presentation/pages/dashboard.html";
     }
+} else if (respuesta.status === 429) {
+    errorMsg.textContent = data.error || "Demasiados intentos fallidos. Tu cuenta fue bloqueada temporalmente.";
+    errorMsg.style.display = 'block';
 } else {
-    errorMsg.textContent = data.error || "Error al iniciar sesión";
+    let msg = data.error || "Error al iniciar sesión";
+    if (typeof data.intentosRestantes === 'number' && data.intentosRestantes > 0 && data.intentosRestantes <= 2) {
+        const plural = data.intentosRestantes === 1 ? 'intento restante' : 'intentos restantes';
+        msg += ` (${data.intentosRestantes} ${plural} antes del bloqueo temporal).`;
+    }
+    errorMsg.textContent = msg;
     errorMsg.style.display = 'block';
 }
 

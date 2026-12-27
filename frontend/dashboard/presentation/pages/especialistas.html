@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Especialistas - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesespecialistas.css">
+    <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
 
@@ -222,26 +223,26 @@
     // Patrón Stale-While-Revalidate + 1 sola petición bootstrap (antes eran 5)
     async function init() {
         try {
-            const cached = sessionStorage.getItem(CACHE_KEY_ESP);
-            if (cached) {
-                aplicarBootstrap(JSON.parse(cached));
+            if (NeuroPausaSession.tieneSesionMarcada()) {
+                const cached = sessionStorage.getItem(CACHE_KEY_ESP);
+                if (cached) {
+                    aplicarBootstrap(JSON.parse(cached));
+                }
             }
         } catch (_) {}
 
         try {
             const respuesta = await fetch(`${API_URL}/api/especialistas-bootstrap`, { credentials: 'include' });
-            if (respuesta.status === 401) {
-                sessionStorage.removeItem(CACHE_KEY_ESP);
-                window.location.href = "../../../auth/presentation/pages/login.html";
+            if (!NeuroPausaSession.manejarRespuestaAuth(respuesta)) {
                 return;
             }
-            if (!respuesta.ok) throw new Error('Error al cargar especialistas');
 
             const data = await respuesta.json();
             try { sessionStorage.setItem(CACHE_KEY_ESP, JSON.stringify(data)); } catch (_) {}
             aplicarBootstrap(data);
         } catch (error) {
             console.error(error);
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
@@ -404,9 +405,8 @@ function validarFechaHora() {
 }
 
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "../../../auth/presentation/pages/login.html";
+    document.getElementById('btn-logout').addEventListener('click', () => {
+        NeuroPausaSession.cerrarSesion();
     });
 
     (function setupMobileSidebar() {

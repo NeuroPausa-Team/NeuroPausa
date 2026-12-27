@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/stylesperfil.css">
+    <script src="../../application/scripts/session.js?v=1"></script>
 </head>
 <body>
 
@@ -75,6 +76,15 @@
                     <div class="input-box">
                         <label>Dirección</label>
                         <input type="text" id="edit-direccion">
+                    </div>
+                    <div class="input-box">
+                        <label for="edit-trato">Trato preferido en tu saludo</label>
+                        <select id="edit-trato">
+                            <option value="femenino">Femenino ("Bienvenida")</option>
+                            <option value="neutro">Neutro ("¡Hola!")</option>
+                            <option value="formal">Formal ("Le damos la bienvenida")</option>
+                            <option value="masculino">Masculino ("Bienvenido")</option>
+                        </select>
                     </div>
                     <p id="edit-error" class="mensaje-error"></p>
                     <p id="edit-exito" class="mensaje-exito"></p>
@@ -154,7 +164,7 @@
     async function init() {
         try {
             const respuesta = await fetch(`${API_URL}/api/perfil-datos`, { credentials: 'include' });
-            if (!respuesta.ok) { window.location.href = "../../../auth/presentation/pages/login.html"; return; }
+            if (!NeuroPausaSession.manejarRespuestaAuth(respuesta)) { return; }
 
             const data = await respuesta.json();
 
@@ -172,10 +182,14 @@
             document.getElementById('edit-apellidos').value = data.apellidos || '';
             document.getElementById('edit-telefono').value = data.telefono || '';
             document.getElementById('edit-direccion').value = data.direccion || '';
+            const selectTrato = document.getElementById('edit-trato');
+            if (selectTrato) {
+                selectTrato.value = data.tratoPreferido || 'femenino';
+            }
 
         } catch (error) {
             console.error(error);
-            window.location.href = "../../../auth/presentation/pages/login.html";
+            NeuroPausaSession.manejarErrorRedAuth();
         }
     }
 
@@ -194,13 +208,14 @@
         const apellidos = document.getElementById('edit-apellidos').value;
         const telefono = document.getElementById('edit-telefono').value;
         const direccion = document.getElementById('edit-direccion').value;
+        const tratoPreferido = document.getElementById('edit-trato')?.value || 'femenino';
 
         try {
             const respuesta = await fetch(`${API_URL}/api/actualizar-perfil`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ nombre, apellidos, telefono, direccion })
+                body: JSON.stringify({ nombre, apellidos, telefono, direccion, tratoPreferido })
             });
 
             const data = await respuesta.json();
@@ -219,9 +234,8 @@
         }
     }
 
-    async function cerrarSesion() {
-        await fetch(`${API_URL}/api/logout`, { method: 'POST', credentials: 'include' });
-        window.location.href = "../../../auth/presentation/pages/login.html";
+    function cerrarSesion() {
+        NeuroPausaSession.cerrarSesion();
     }
 
     document.getElementById('btn-logout-sidebar').addEventListener('click', cerrarSesion);

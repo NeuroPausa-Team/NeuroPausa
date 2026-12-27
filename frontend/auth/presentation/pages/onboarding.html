@@ -32,8 +32,8 @@
             <span>12 meses o más sin período</span>
         </label>
         <label class="opcion">
-            <input type="radio" name="etapa" value="Posmenopausia">
-            <strong>Posmenopausia</strong>
+            <input type="radio" name="etapa" value="Postmenopausia">
+            <strong>Postmenopausia</strong>
             <span>Etapa posterior, enfoque en bienestar continuo</span>
         </label>
         <label class="opcion">
@@ -130,6 +130,35 @@
         sintomas: [],
         queBuscas: null
     };
+
+    // RF-08 + RF-01: Proteger onboarding contra acceso no autenticado y preseleccionar etapa del registro
+    (async function verificarSesionOnboarding() {
+        try {
+            const res = await fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' });
+            if (res.status === 401) {
+                try { sessionStorage.clear(); localStorage.clear(); } catch (_) {}
+                window.location.replace('login.html');
+                return;
+            }
+            if (res.ok) {
+                try { sessionStorage.setItem('np_auth_ok', '1'); } catch (_) {}
+                const data = await res.json();
+                if (data.etapa) {
+                    const radio = document.querySelector(`input[name="etapa"][value="${data.etapa}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.closest('.opcion').classList.add('seleccionada');
+                        respuestas.etapa = data.etapa;
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Error al verificar sesión en onboarding:', error);
+            if (sessionStorage.getItem('np_auth_ok') !== '1') {
+                window.location.replace('login.html');
+            }
+        }
+    })();
 
     document.querySelectorAll('.opcion').forEach(opcion => {
         opcion.addEventListener('click', () => {
