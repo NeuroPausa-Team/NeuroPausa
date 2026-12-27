@@ -102,6 +102,27 @@
                     <p id="edit-error" class="mensaje-error"></p>
                     <p id="edit-exito" class="mensaje-exito"></p>
                     <button class="btn-primario" onclick="guardarCambios()">Guardar cambios</button>
+
+                    <!-- RF-66: Cambiar contraseña verificando la vigente -->
+                    <div class="subseccion-ajustes">
+                        <h3 class="subseccion-titulo">Cambiar contraseña</h3>
+                        <p class="texto-ayuda">Por tu seguridad, primero verifica tu contraseña vigente. La nueva debe tener al menos 8 caracteres, una mayúscula y un número.</p>
+                        <div class="input-box">
+                            <label for="pwd-actual">Contraseña actual</label>
+                            <input type="password" id="pwd-actual" autocomplete="current-password" placeholder="Ingresa tu contraseña vigente">
+                        </div>
+                        <div class="input-box">
+                            <label for="pwd-nueva">Nueva contraseña</label>
+                            <input type="password" id="pwd-nueva" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+                        </div>
+                        <div class="input-box">
+                            <label for="pwd-confirmar">Confirmar nueva contraseña</label>
+                            <input type="password" id="pwd-confirmar" autocomplete="new-password" placeholder="Repite tu nueva contraseña">
+                        </div>
+                        <p id="pwd-error" class="mensaje-error"></p>
+                        <p id="pwd-exito" class="mensaje-exito"></p>
+                        <button type="button" class="btn-secundario" id="btn-cambiar-password" onclick="cambiarContrasena()">Actualizar contraseña</button>
+                    </div>
                 </div>
             </div>
 
@@ -358,6 +379,56 @@
         } catch (error) {
             errorMsg.textContent = "No se pudo conectar con el servidor.";
             errorMsg.style.display = 'block';
+        }
+    }
+
+    // RF-66: Cambiar contraseña actual verificando la vigente
+    async function cambiarContrasena() {
+        const errorMsg = document.getElementById('pwd-error');
+        const exitoMsg = document.getElementById('pwd-exito');
+        const btn = document.getElementById('btn-cambiar-password');
+        errorMsg.style.display = 'none';
+        exitoMsg.style.display = 'none';
+
+        const passwordActual = document.getElementById('pwd-actual')?.value || '';
+        const nuevaPassword = document.getElementById('pwd-nueva')?.value || '';
+        const confirmPassword = document.getElementById('pwd-confirmar')?.value || '';
+
+        if (!passwordActual || !nuevaPassword || !confirmPassword) {
+            errorMsg.textContent = 'Completa todos los campos de contraseña.';
+            errorMsg.style.display = 'block';
+            return;
+        }
+        if (nuevaPassword !== confirmPassword) {
+            errorMsg.textContent = 'La nueva contraseña y su confirmación no coinciden.';
+            errorMsg.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            const respuesta = await fetch(`${API_URL}/api/cambiar-contrasena`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ passwordActual, nuevaPassword, confirmPassword })
+            });
+            const data = await respuesta.json();
+            if (respuesta.ok) {
+                exitoMsg.textContent = data.mensaje || 'Contraseña actualizada correctamente.';
+                exitoMsg.style.display = 'block';
+                document.getElementById('pwd-actual').value = '';
+                document.getElementById('pwd-nueva').value = '';
+                document.getElementById('pwd-confirmar').value = '';
+            } else {
+                errorMsg.textContent = data.error || 'No se pudo actualizar la contraseña.';
+                errorMsg.style.display = 'block';
+            }
+        } catch (error) {
+            errorMsg.textContent = 'No se pudo conectar con el servidor.';
+            errorMsg.style.display = 'block';
+        } finally {
+            btn.disabled = false;
         }
     }
 
