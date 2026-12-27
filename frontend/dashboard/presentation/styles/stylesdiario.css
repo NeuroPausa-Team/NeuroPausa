@@ -29,9 +29,12 @@ body {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    bottom: 0;
     height: 100vh;
+    z-index: 90;
     overflow-y: auto;
 }
 
@@ -116,6 +119,8 @@ body {
 
 .contenido {
     flex: 1;
+    margin-left: 220px;
+    min-width: 0;
     padding: 40px;
     max-width: 1220px;
     animation: fadeInUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -380,21 +385,55 @@ textarea {
 }
 
 /* REGISTROS RECIENTES */
+.card-registros-recientes {
+    margin-top: 24px;
+}
+
+.registros-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.registros-header-bar .label-seccion {
+    margin-bottom: 0;
+}
+
+.registros-header-bar .filtros-historial {
+    margin-bottom: 0;
+    flex: 1;
+    max-width: 520px;
+    justify-content: flex-end;
+}
+
+#lista-registros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
 .registro-item {
     display: flex;
     flex-direction: column;
-    padding: 12px 10px;
-    margin: 0 -10px;
-    border-bottom: 1px solid #eee;
-    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 0;
+    background: #FAF9F6;
+    border: 1px solid #E5EAE4;
+    border-radius: 12px;
     color: #2C3E50;
     font-size: 14px;
     cursor: pointer;
-    transition: background 0.18s ease;
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .registro-item:hover {
-    background: #F6F9F6;
+    background: #F2F7F3;
+    border-color: #C9D9CD;
+    box-shadow: 0 3px 10px rgba(31, 51, 38, 0.06);
 }
 
 .registro-header {
@@ -802,7 +841,11 @@ textarea {
 
 .registro-fecha { color: #999; }
 
-.sin-registros { color: #999; font-size: 14px; }
+.sin-registros {
+    grid-column: 1 / -1;
+    color: #6b7b70;
+    font-size: 14px;
+}
 
 /* GATE DE PERFIL */
 .input-box { margin-bottom: 16px; }
@@ -839,6 +882,14 @@ textarea {
     .diario-layout {
         grid-template-columns: 1fr;
     }
+    #lista-registros {
+        grid-template-columns: 1fr;
+    }
+    .registros-header-bar .filtros-historial {
+        max-width: 100%;
+        width: 100%;
+        justify-content: stretch;
+    }
 }
 
 @media (max-width: 768px) {
@@ -857,6 +908,7 @@ textarea {
         position: fixed;
         inset: 0;
         background: rgba(15, 25, 19, 0.45);
+        -webkit-backdrop-filter: blur(2px);
         backdrop-filter: blur(2px);
         z-index: 85;
         opacity: 0;
@@ -884,6 +936,7 @@ textarea {
         width: 100%;
         max-width: 100%;
         min-width: 0;
+        margin-left: 0;
         padding: 76px 16px 36px 16px;
     }
 

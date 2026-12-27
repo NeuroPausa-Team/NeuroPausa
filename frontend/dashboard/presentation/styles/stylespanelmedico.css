@@ -31,9 +31,12 @@ body {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    bottom: 0;
     height: 100vh;
+    z-index: 90;
     overflow-y: auto;
 }
 
@@ -176,6 +179,8 @@ body {
 /* CONTENIDO */
 .contenido {
     flex: 1;
+    margin-left: 245px;
+    min-width: 0;
     padding: 36px 40px;
     max-width: 1260px;
 }
@@ -789,6 +794,6 @@ body {
         transition: left 0.25s ease;
     }
     .sidebar.abierto { left: 0; }
-    .contenido { padding: 64px 18px 28px 18px; }
+    .contenido { margin-left: 0; padding: 64px 18px 28px 18px; }
     .diario-resumen-kpis { grid-template-columns: repeat(2, 1fr); }
 }
