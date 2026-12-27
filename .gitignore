@@ -19,3 +19,7 @@ venv/
 # Visual Studio / VS Code
 .vs/
 database/.vs/
+backend/database/.vs/
+
+# Archivos temporales de ejecución
+tempCodeRunnerFile.*
