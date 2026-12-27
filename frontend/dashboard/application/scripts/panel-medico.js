@@ -1,9 +1,11 @@
 (function () {
-    const API_URL = window.NeuroPausaSession
-        ? window.NeuroPausaSession.API_URL
-        : ((window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-            ? 'http://127.0.0.1:5000'
-            : 'https://neuropausa-backend-v2.onrender.com');
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : (window.NeuroPausaSession
+            ? window.NeuroPausaSession.API_URL
+            : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+                ? 'http://127.0.0.1:5000'
+                : 'https://neuropausa-backend-v2.onrender.com'));
 
     const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 

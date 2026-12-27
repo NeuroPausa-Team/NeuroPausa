@@ -1,7 +1,9 @@
 (function (window) {
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-        ? 'http://127.0.0.1:5000'
-        : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+            ? 'http://127.0.0.1:5000'
+            : 'https://neuropausa-backend-v2.onrender.com');
 
     const DEFAULT_LOGIN_URL = '../../../auth/presentation/pages/login.html';
     const AUTH_FLAG_KEY = 'np_auth_ok';

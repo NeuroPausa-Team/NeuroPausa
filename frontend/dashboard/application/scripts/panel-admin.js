@@ -1,7 +1,11 @@
 (function () {
-    const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
-        ? 'http://127.0.0.1:5000'
-        : 'https://neuropausa-backend-v2.onrender.com';
+    const API_URL = window.NeuroPausaConfig
+        ? window.NeuroPausaConfig.API_URL
+        : (window.NeuroPausaSession
+            ? window.NeuroPausaSession.API_URL
+            : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+                ? 'http://127.0.0.1:5000'
+                : 'https://neuropausa-backend-v2.onrender.com'));
 
     const TITULOS_TAB = {
         metricas: 'Métricas globales anonimizadas',
@@ -25,8 +29,10 @@
 
     function fmtFecha(iso) {
         if (!iso) return '—';
-        const d = new Date(iso);
-        if (isNaN(d)) return esc(iso);
+        const d = window.NeuroPausaConfig
+            ? window.NeuroPausaConfig.parsearFechaSegura(iso)
+            : new Date(String(iso).replace(' ', 'T'));
+        if (!d || isNaN(d)) return esc(iso);
         return d.toLocaleString('es-PE', {
             day: '2-digit',
             month: 'short',
