@@ -1662,7 +1662,28 @@ def especialidades():
 @app.route("/api/especialistas", methods=["GET"])
 def especialistas():
     id_especialidad = request.args.get("especialidad")
-    return jsonify(especialistas_service.obtener_doctores(id_especialidad)), 200
+    query = request.args.get("q") or request.args.get("buscar")
+    modalidad = request.args.get("modalidad")
+    return jsonify(
+        especialistas_service.obtener_doctores(
+            id_especialidad=id_especialidad,
+            query=query,
+            modalidad=modalidad,
+        )
+    ), 200
+
+
+@app.route("/api/especialistas/<dni_doctor>", methods=["GET"])
+def especialista_detalle(dni_doctor):
+    try:
+        doctor = especialistas_service.obtener_doctor_por_dni(dni_doctor)
+        if not doctor:
+            return jsonify({"error": "Especialista no encontrado"}), 404
+        return jsonify(doctor), 200
+    except Exception:
+        print("ERROR EN /api/especialistas/<dni>:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
 
 
 @app.route("/api/sedes", methods=["GET"])
@@ -1682,9 +1703,24 @@ def agendar_cita():
 
         datos = request.get_json()
         dni_doctor = datos.get("dniDoctor")
-        modalidad = datos.get("modalidad")  # "Presencial" | "Virtual"
+        modalidad = (datos.get("modalidad") or "").strip()  # "Presencial" | "Virtual"
         id_sede = datos.get("idSede")  # puede ser None si es Virtual
         fecha_hora = datos.get("fechaHora")  # ISO string, ej "2026-08-29T09:30:00"
+
+        if modalidad not in ("Presencial", "Virtual"):
+            return jsonify({"error": "Modalidad inválida. Elige Presencial o Virtual"}), 400
+
+        # RF-42: Validar que el especialista ofrezca la modalidad seleccionada
+        doctor_info = especialistas_service.obtener_doctor_por_dni(dni_doctor)
+        if doctor_info:
+            if modalidad == "Virtual" and not doctor_info.get("ofreceVirtual", True):
+                return jsonify({
+                    "error": "Este especialista atiende únicamente de forma presencial en clínica"
+                }), 400
+            if modalidad == "Presencial" and not doctor_info.get("ofrecePresencial", True):
+                return jsonify({
+                    "error": "Este especialista atiende únicamente en modalidad virtual"
+                }), 400
 
         from datetime import datetime as dt, timezone, timedelta
         tz_peru = timezone(timedelta(hours=-5))

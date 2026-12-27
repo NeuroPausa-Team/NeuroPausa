@@ -27,8 +27,13 @@ class FakeCursor:
         q = " ".join(sql.split()).lower()
         params = params or ()
 
-        if q.startswith("savepoint ") or q.startswith("release savepoint ") or q.startswith("rollback to savepoint "):
+        if q.startswith("savepoint ") or q.startswith("release savepoint ") or q.startswith("rollback to savepoint ") or q.startswith("alter table "):
             self._result = []
+            return
+
+        if "select nombre, etapa, coalesce(tratopreferido" in q:
+            user = self.db["usuarios_by_id"].get(params[0])
+            self._result = [(user["nombre"], user["etapa"], "femenino")] if user else []
             return
 
         if "select idusuario from usuario where lower(correo) = %s" in q:
