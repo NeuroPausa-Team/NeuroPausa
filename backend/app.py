@@ -1823,6 +1823,41 @@ def cambiar_contrasena():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# PREFERENCIAS DE PRIVACIDAD E IA (RF-68)
+# ===========================================================
+
+@app.route("/api/preferencias-ia", methods=["POST"])
+def actualizar_preferencias_ia():
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        preferencias = normalizar_preferencias_ia(datos)
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                _asegurar_esquema_perfil(conn, cursor)
+                cursor.execute(
+                    "UPDATE Usuario SET PreferenciasIA = %s WHERE IdUsuario = %s",
+                    (json.dumps(preferencias), session['user_id'])
+                )
+            conn.commit()
+
+        return jsonify({
+            "mensaje": "Preferencias de IA y privacidad guardadas",
+            "preferenciasIA": preferencias,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN /api/preferencias-ia:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # ESPECIALIDADES, ESPECIALISTAS, SEDES Y BOOTSTRAP (CON CACHÉ)
 # ===========================================================
