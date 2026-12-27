@@ -103,7 +103,166 @@ body {
 h1 {
     font-family: 'Georgia', serif;
     color: #2C3E50;
-    margin: 4px 0 24px 0;
+    margin: 4px 0 0 0;
+}
+
+.salud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.salud-controles {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.rango-selector {
+    display: inline-flex;
+    background: #FFFFFF;
+    border: 1px solid #e1ded6;
+    border-radius: 999px;
+    padding: 4px;
+    gap: 4px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.rango-btn {
+    border: none;
+    background: transparent;
+    color: #5b6960;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.rango-btn:hover {
+    color: #1F3326;
+    background: #f2f5f2;
+}
+
+.rango-btn.active {
+    background: #1F3326;
+    color: #ffffff;
+}
+
+.btn-exportar-pdf {
+    background: #1F3326;
+    color: #ffffff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.btn-exportar-pdf:hover:not(:disabled) {
+    background: #2f4d3a;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(31, 51, 38, 0.18);
+}
+
+.btn-exportar-pdf:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+/* RF-37: ALERTA ORIENTATIVA DISCRETA */
+.alerta-orientativa {
+    background: #FCF8F2;
+    border: 1px solid #E6D5B8;
+    border-left: 4px solid #C07A3E;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(192, 122, 62, 0.06);
+}
+
+.alerta-orientativa-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.alerta-orientativa-pill {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #9A5F2B;
+    background: #F4E6D1;
+    padding: 3px 9px;
+    border-radius: 999px;
+}
+
+.alerta-cerrar {
+    border: none;
+    background: transparent;
+    color: #9A5F2B;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 6px;
+}
+
+.alerta-orientativa strong {
+    display: block;
+    color: #4A3420;
+    font-size: 15px;
+    margin-bottom: 4px;
+}
+
+.alerta-orientativa p {
+    margin: 0 0 10px 0;
+    color: #6E5338;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.alerta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.alerta-chip {
+    font-size: 12px;
+    font-weight: 600;
+    color: #7A4B21;
+    background: #F6EBDC;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.alerta-cta-link {
+    display: inline-block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1F3326;
+    text-decoration: none;
+}
+
+.alerta-cta-link:hover {
+    text-decoration: underline;
+}
+
+.tarjeta-subdetalle {
+    margin: 6px 0 0 0;
+    font-size: 12.5px;
+    color: #6B9E7E;
+    font-weight: 600;
 }
 
 .tarjetas-resumen {
@@ -151,35 +310,176 @@ h1 {
     margin-bottom: 16px;
 }
 
-/* GRÁFICO DE BARRAS */
+.card-header-flex {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.grafico-leyenda {
+    font-size: 12px;
+    color: #8a948e;
+}
+
+/* GRÁFICO DE BARRAS CON TOOLTIP (RF-33) */
 .grafico-barras {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
-    height: 140px;
+    height: 170px;
     gap: 10px;
+    padding-top: 26px;
 }
 
 .barra-dia {
+    position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: flex-end;
     height: 100%;
+    cursor: pointer;
+    outline: none;
 }
 
 .barra-visual {
     width: 70%;
+    max-width: 56px;
     background: #1F3326;
-    border-radius: 6px 6px 0 0;
-    transition: height 0.3s ease;
+    border-radius: 8px 8px 0 0;
+    transition: height 0.3s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.barra-visual--vacia {
+    background: #e5e2da;
+}
+
+.barra-visual--baja {
+    background: #c78b63;
+}
+
+.barra-visual--media {
+    background: #6B9E7E;
+}
+
+.barra-visual--alta {
+    background: #1F3326;
+}
+
+.barra-dia:hover .barra-visual,
+.barra-dia:focus-visible .barra-visual {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+}
+
+.barra-tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    min-width: 165px;
+    max-width: 230px;
+    background: #1F3326;
+    color: #ffffff;
+    padding: 9px 11px;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(18, 30, 22, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 30;
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.barra-tooltip strong {
+    font-size: 12px;
+    color: #E8F5E9;
+}
+
+.barra-tooltip .tooltip-meta {
+    color: #C9D2CB;
+    font-size: 11px;
+}
+
+.barra-tooltip .tooltip-sintomas {
+    color: #F4E6D1;
+    font-size: 11px;
+}
+
+.barra-dia:hover .barra-tooltip,
+.barra-dia:focus-visible .barra-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
 }
 
 .barra-label {
     margin-top: 8px;
     font-size: 12px;
-    color: #888;
+    color: #6d7570;
+    text-align: center;
+}
+
+.sintoma-nombre {
+    font-weight: 600;
+}
+
+.sintoma-porcentaje {
+    font-size: 12.5px;
+    color: #5b6960;
+}
+
+.sin-registros-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #FAF9F6;
+    border: 1px dashed #d7d4cb;
+}
+
+.sin-registros-box .sin-registros {
+    margin: 0;
+}
+
+.btn-ir-diario {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1F3326;
+    text-decoration: none;
+}
+
+.btn-ir-diario:hover {
+    text-decoration: underline;
+}
+
+@media print {
+    .sidebar,
+    .menu-toggle,
+    .salud-controles,
+    .alerta-cerrar,
+    .grafico-leyenda {
+        display: none !important;
+    }
+    body {
+        background: #ffffff;
+    }
+    .contenido {
+        padding: 0;
+        max-width: 100%;
+    }
 }
 
 /* SÍNTOMAS */
