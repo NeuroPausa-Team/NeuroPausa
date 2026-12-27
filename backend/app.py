@@ -77,6 +77,15 @@ from services.perfil_service import (
     validar_fecha_nacimiento,
     validar_telefono,
 )
+from services.security_privacy_service import (
+    ALLOWED_ORIGINS,
+    InMemoryRateLimiter,
+    es_origen_permitido,
+    es_ruta_datos_sensibles,
+    hash_password_seguro,
+    obtener_origen_permitido,
+    validar_reset_base_url,
+)
 
 salud_service = SaludService(
     repository=SaludRepository(get_connection),
@@ -97,9 +106,16 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "cambia_esto_por_una_clave_larga_y_random")
-
 IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
+
+_DEFAULT_DEV_SECRET = "cambia_esto_por_una_clave_larga_y_random"
+_env_secret_key = (os.getenv("SECRET_KEY") or "").strip()
+if IS_PRODUCTION and (not _env_secret_key or _env_secret_key == _DEFAULT_DEV_SECRET or len(_env_secret_key) < 32):
+    raise RuntimeError(
+        "RNF-10: SECRET_KEY debe configurarse en variables de entorno con al menos 32 caracteres en producción."
+    )
+app.secret_key = _env_secret_key or _DEFAULT_DEV_SECRET
+
 if IS_PRODUCTION:
     # Respeta X-Forwarded-For / X-Forwarded-Proto del reverse proxy (Render)
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
@@ -490,7 +506,7 @@ def registrar_paciente():
                     return jsonify({"error": "Rol 'Paciente' no configurado en la base de datos"}), 500
                 id_rol = rol_row[0]
 
-                password_hash = generate_password_hash(password)
+                password_hash = hash_password_seguro(password)
                 cursor.execute(
                     """INSERT INTO Usuario (IdRol, Correo, PasswordHash, Nombre, Apellidos, Etapa)
                        VALUES (%s, %s, %s, %s, %s, %s)
@@ -789,7 +805,7 @@ def restablecer_contrasena():
                     recovery_token_store.mark_used(correo, jti)
                     return jsonify({"error": "Este código ya fue utilizado. Solicita uno nuevo si lo necesitas."}), 400
 
-                nuevo_hash = generate_password_hash(nueva_password)
+                nuevo_hash = hash_password_seguro(nueva_password)
                 cursor.execute(
                     "UPDATE Usuario SET PasswordHash = %s WHERE IdUsuario = %s",
                     (nuevo_hash, usuario[0])
@@ -1901,7 +1917,7 @@ def cambiar_contrasena():
                 if check_password_hash(hash_actual, nueva_password):
                     return jsonify({"error": "La nueva contraseña debe ser diferente a la actual"}), 400
 
-                nuevo_hash = generate_password_hash(nueva_password)
+                nuevo_hash = hash_password_seguro(nueva_password)
                 cursor.execute(
                     "UPDATE Usuario SET PasswordHash = %s WHERE IdUsuario = %s",
                     (nuevo_hash, session['user_id'])
