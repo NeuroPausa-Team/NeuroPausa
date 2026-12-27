@@ -88,15 +88,17 @@ class DatabasePool:
                     database_url = os.getenv("DATABASE_URL")
                     if not database_url:
                         raise ValueError("No se encontró DATABASE_URL en el archivo .env")
+                    # Límite seguro por worker para el Transaction Pooler de Supabase (puerto 6543)
+                    # Con 2 workers Gunicorn x 5 conexiones = máx. 10 conexiones simultáneas al pooler.
                     minconn = max(1, int(os.getenv("DB_POOL_MIN", "1")))
-                    maxconn = max(minconn, int(os.getenv("DB_POOL_MAX", "10")))
+                    maxconn = max(minconn, int(os.getenv("DB_POOL_MAX", "5")))
                     self._pool_timeout = float(os.getenv("DB_POOL_TIMEOUT", "15"))
                     self._semaphore = threading.BoundedSemaphore(maxconn)
                     self._pool = pool.ThreadedConnectionPool(
                         minconn=minconn,
                         maxconn=maxconn,
                         dsn=database_url,
-                        connect_timeout=10,
+                        connect_timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "8")),
                         keepalives=1,
                         keepalives_idle=30,
                         keepalives_interval=10,
@@ -120,6 +122,18 @@ class DatabasePool:
         except Exception:
             self._semaphore.release()
             raise
+
+
+    def reset(self):
+        """Cierra y reinicia el pool (útil tras fork o en pruebas aisladas)."""
+        with self._lock:
+            if self._pool is not None:
+                try:
+                    self._pool.closeall()
+                except Exception:
+                    pass
+                self._pool = None
+                self._semaphore = None
 
 
 _db_pool = DatabasePool()
