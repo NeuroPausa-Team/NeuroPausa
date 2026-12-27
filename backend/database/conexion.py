@@ -101,6 +101,8 @@ class DatabasePool:
                     # Con 2 workers Gunicorn x 5 conexiones = máx. 10 conexiones simultáneas al pooler.
                     minconn = max(1, int(os.getenv("DB_POOL_MIN", "1")))
                     maxconn = max(minconn, int(os.getenv("DB_POOL_MAX", "5")))
+                    # RNF-15: Consistencia de zona horaria America/Lima (UTC-5) en todas las conexiones
+                    db_timezone = (os.getenv("DB_TIMEZONE") or "America/Lima").strip()
                     self._pool_timeout = float(os.getenv("DB_POOL_TIMEOUT", "15"))
                     self._semaphore = threading.BoundedSemaphore(maxconn)
                     self._pool = pool.ThreadedConnectionPool(
@@ -108,6 +110,7 @@ class DatabasePool:
                         maxconn=maxconn,
                         dsn=database_url_tls,
                         connect_timeout=int(os.getenv("DB_CONNECT_TIMEOUT", "8")),
+                        options=f"-c timezone={db_timezone}",
                         keepalives=1,
                         keepalives_idle=30,
                         keepalives_interval=10,
