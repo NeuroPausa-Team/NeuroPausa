@@ -430,6 +430,357 @@ textarea {
     border-radius: 12px;
 }
 
+.diario-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.diario-header-top h1 {
+    margin: 4px 0 0 0;
+}
+
+.racha-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #E8F0E9;
+    color: #1F3326;
+    border: 1px solid #c6dacb;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.edicion-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #FFF8E7;
+    border: 1px solid #EAD296;
+    color: #6B4F10;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    margin-bottom: 16px;
+}
+
+.edicion-banner.activo {
+    display: flex;
+}
+
+.btn-cancelar-edicion {
+    background: transparent;
+    border: 1px solid #C8A54B;
+    color: #6B4F10;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-cancelar-edicion:hover {
+    background: #F6E6BC;
+}
+
+/* SUEÑO (RF-28) */
+.sueno-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.sueno-campo label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 6px;
+}
+
+.sueno-campo input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+}
+
+.sueno-campo input:focus {
+    outline: none;
+    border-color: #6B9E7E;
+}
+
+/* INTENSIDAD POR SÍNTOMA (RF-20) */
+.intensidades-container {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px;
+    background: #F7FAF7;
+    border: 1px solid #E1EBE3;
+    border-radius: 10px;
+}
+
+.intensidades-container.visible {
+    display: flex;
+}
+
+.intensidades-titulo {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #35513F;
+    margin: 0 0 4px 0;
+}
+
+.intensidad-fila {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.intensidad-nombre {
+    font-size: 13.5px;
+    color: #2C3E50;
+    font-weight: 600;
+}
+
+.intensidad-opciones {
+    display: inline-flex;
+    gap: 6px;
+}
+
+.intensidad-btn {
+    background: white;
+    border: 1px solid #cfd8d2;
+    border-radius: 14px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: #4a5a50;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.intensidad-btn.activo {
+    background: #1F3326;
+    color: white;
+    border-color: #1F3326;
+    font-weight: 600;
+}
+
+/* NOTAS + CONTADOR (RF-19) */
+.notas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+}
+
+.notas-header .label-seccion {
+    margin-bottom: 0;
+}
+
+.notas-contador {
+    font-size: 12px;
+    color: #777;
+}
+
+.notas-contador.limite {
+    color: #c0392b;
+    font-weight: 700;
+}
+
+.btn-primario:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.ia-aviso {
+    font-size: 11.5px;
+    color: #75857a;
+    margin: 8px 0 0 0;
+    font-style: italic;
+}
+
+/* MICRO-HÁBITOS DINÁMICOS (RF-24, RF-25) */
+.tips-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.tips-header .label-seccion {
+    margin-bottom: 0;
+}
+
+.tips-progreso {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1F3326;
+    background: #E8F0E9;
+    padding: 3px 10px;
+    border-radius: 12px;
+}
+
+.tips-contexto {
+    font-size: 12.5px;
+    color: #6b7b70;
+    margin: 0 0 10px 0;
+}
+
+.tip-item.completado {
+    background: #F3F8F4;
+    border-radius: 10px;
+    padding: 10px;
+    margin: 4px -10px;
+}
+
+.tip-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.tip-check-btn {
+    flex-shrink: 0;
+    border: 1.5px solid #6B9E7E;
+    background: white;
+    color: #1F3326;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.tip-check-btn:hover {
+    background: #E8F0E9;
+}
+
+.tip-check-btn.completado {
+    background: #1F3326;
+    border-color: #1F3326;
+    color: white;
+}
+
+/* FILTROS DE HISTORIAL (RF-27) */
+.filtros-historial {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.filtros-historial input,
+.filtros-historial select {
+    flex: 1;
+    min-width: 120px;
+    padding: 7px 10px;
+    border: 1px solid #d9dfd9;
+    border-radius: 8px;
+    font-size: 13px;
+    background: #FAFBF9;
+    color: #2C3E50;
+}
+
+.btn-limpiar-filtros {
+    background: #F1F5F1;
+    border: 1px solid #d5e0d7;
+    color: #35513F;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-limpiar-filtros:hover {
+    background: #E3EDE5;
+}
+
+/* ACCIONES EN REGISTROS RECIENTES (RF-21, RF-23) */
+.registro-sueno-meta {
+    font-size: 12px;
+    color: #5d7264;
+    margin-top: 3px;
+}
+
+.registro-acciones {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-registro-accion {
+    background: #F4F7F4;
+    border: 1px solid #dce5de;
+    color: #2C3E50;
+    border-radius: 12px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.btn-registro-accion:hover {
+    background: #E5EFE7;
+}
+
+.btn-registro-accion.eliminar {
+    color: #b03a2e;
+    border-color: #eed4d1;
+    background: #fdf6f6;
+}
+
+.btn-registro-accion.eliminar:hover {
+    background: #fae5e3;
+}
+
+/* TOAST FLOTANTE (RF-29) */
+.diario-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 999;
+    background: #1F3326;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 10px 26px rgba(15, 30, 20, 0.25);
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    max-width: 340px;
+}
+
+.diario-toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.diario-toast.error {
+    background: #a93226;
+}
+
 .registro-nota-detalle {
     display: none;
     margin-top: 10px;
@@ -441,6 +792,8 @@ textarea {
     color: #3a4a3f;
     line-height: 1.5;
     white-space: pre-wrap;
+    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .registro-item.abierto .registro-nota-detalle {
@@ -535,4 +888,6 @@ textarea {
     }
 
     .energia-grid { flex-direction: column; }
+    .sueno-grid { grid-template-columns: 1fr; }
+    .diario-toast { left: 16px; right: 16px; bottom: 16px; max-width: none; }
 }
