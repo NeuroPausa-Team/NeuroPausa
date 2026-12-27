@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Médico - NeuroPausa</title>
+    <link rel="stylesheet" href="../styles/stylespanelmedico.css?v=1">
+    <script src="../../application/scripts/session.js?v=2"></script>
+</head>
+<body>
+
+<div class="doctor-layout">
+    <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú">☰</button>
+
+    <!-- SIDEBAR EXCLUSIVO ROL DOCTOR (RF-73) -->
+    <aside class="sidebar" id="sidebar">
+        <div class="logo-sidebar">
+            <span>NeuroPausa</span>
+            <span class="rol-badge">Panel Médico</span>
+        </div>
+
+        <div class="doctor-card-mini" id="doctor-card-mini">
+            <div class="doctor-avatar" id="doc-avatar">DR</div>
+            <div class="doctor-meta">
+                <strong id="doc-nombre-sidebar">Especialista</strong>
+                <span id="doc-especialidad-sidebar">Cargando...</span>
+            </div>
+        </div>
+
+        <nav class="menu-sidebar" role="tablist" aria-label="Navegación del Panel Médico">
+            <button type="button" class="menu-item active" data-seccion="agenda" role="tab" aria-selected="true">
+                Agenda médica
+            </button>
+            <button type="button" class="menu-item" data-seccion="disponibilidad" role="tab" aria-selected="false">
+                Horarios y bloqueos
+            </button>
+            <button type="button" class="menu-item" data-seccion="pacientes" role="tab" aria-selected="false">
+                Mis pacientes
+            </button>
+        </nav>
+
+        <button type="button" id="btn-logout" class="btn-logout">Cerrar sesión</button>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="contenido">
+        <header class="panel-header">
+            <div>
+                <p class="saludo-chico" id="doc-fecha-hoy">Panel exclusivo de especialistas</p>
+                <h1 id="doc-titulo">Hola, Especialista</h1>
+                <p class="subtitulo" id="doc-subtitulo">Gestiona tu agenda, disponibilidad por sede, seguimiento clínico y enlaces de videollamada.</p>
+            </div>
+        </header>
+
+        <div id="toast-global" class="toast-global" role="status" aria-live="polite" hidden></div>
+
+        <!-- ===================================================== -->
+        <!-- SECCIÓN 1: AGENDA DIARIA Y SEMANAL (RF-74, RF-76, RF-79) -->
+        <!-- ===================================================== -->
+        <section id="seccion-agenda" class="panel-seccion active" role="tabpanel">
+            <div class="kpi-grid">
+                <article class="kpi-card">
+                    <span class="kpi-label">Total del periodo</span>
+                    <strong class="kpi-valor" id="kpi-total">0</strong>
+                </article>
+                <article class="kpi-card kpi-card--confirmadas">
+                    <span class="kpi-label">Confirmadas</span>
+                    <strong class="kpi-valor" id="kpi-confirmadas">0</strong>
+                </article>
+                <article class="kpi-card kpi-card--realizadas">
+                    <span class="kpi-label">Realizadas</span>
+                    <strong class="kpi-valor" id="kpi-realizadas">0</strong>
+                </article>
+                <article class="kpi-card kpi-card--canceladas">
+                    <span class="kpi-label">Canceladas / No asistió</span>
+                    <strong class="kpi-valor" id="kpi-canceladas">0</strong>
+                </article>
+            </div>
+
+            <div class="card toolbar-agenda">
+                <div class="vista-toggle" role="group" aria-label="Vista de agenda">
+                    <button type="button" class="toggle-btn active" id="btn-vista-diaria" data-vista="diaria">Agenda diaria</button>
+                    <button type="button" class="toggle-btn" id="btn-vista-semanal" data-vista="semanal">Agenda semanal</button>
+                </div>
+
+                <div class="fecha-nav">
+                    <button type="button" class="btn-nav" id="btn-fecha-anterior" aria-label="Periodo anterior">←</button>
+                    <input type="date" id="input-fecha-agenda" class="input-fecha" aria-label="Fecha de agenda">
+                    <button type="button" class="btn-nav" id="btn-fecha-hoy">Hoy</button>
+                    <button type="button" class="btn-nav" id="btn-fecha-siguiente" aria-label="Siguiente periodo">→</button>
+                </div>
+
+                <div class="filtro-estado-wrap">
+                    <label for="select-filtro-estado" class="sr-only">Filtrar por estado</label>
+                    <select id="select-filtro-estado" class="select-control">
+                        <option value="todas">Todos los estados</option>
+                        <option value="Confirmada">Confirmadas</option>
+                        <option value="Realizada">Realizadas</option>
+                        <option value="No asistió">No asistió</option>
+                        <option value="Cancelada">Canceladas</option>
+                    </select>
+                </div>
+            </div>
+
+            <p class="rango-label" id="agenda-rango-label"></p>
+
+            <div id="agenda-contenedor" class="agenda-contenedor">
+                <div class="empty-state">Cargando agenda médica...</div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SECCIÓN 2: HORARIOS POR SEDE Y BLOQUEOS (RF-75)       -->
+        <!-- ===================================================== -->
+        <section id="seccion-disponibilidad" class="panel-seccion" role="tabpanel" hidden>
+            <div class="disponibilidad-grid">
+                <div class="card">
+                    <div class="card-header-flex">
+                        <div>
+                            <h2>Días y horarios de atención</h2>
+                            <p class="texto-ayuda">Configura tus franjas por sede presencial o modalidad virtual (en bloques de 30 minutos).</p>
+                        </div>
+                        <button type="button" class="btn-secundario" id="btn-agregar-franja">+ Agregar horario</button>
+                    </div>
+
+                    <div id="lista-horarios-editor" class="horarios-editor"></div>
+
+                    <div class="acciones-footer">
+                        <button type="button" class="btn-primario" id="btn-guardar-horarios">Guardar horarios de atención</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Bloquear días de descanso o vacaciones</h2>
+                    <p class="texto-ayuda">Las pacientes no podrán agendar ni reprogramar citas durante las fechas bloqueadas.</p>
+
+                    <form id="form-nuevo-bloqueo" class="form-bloqueo">
+                        <div class="form-row-2">
+                            <div class="campo">
+                                <label for="bloq-inicio">Fecha inicio</label>
+                                <input type="date" id="bloq-inicio" required>
+                            </div>
+                            <div class="campo">
+                                <label for="bloq-fin">Fecha fin</label>
+                                <input type="date" id="bloq-fin" required>
+                            </div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="campo">
+                                <label for="bloq-tipo">Tipo</label>
+                                <select id="bloq-tipo">
+                                    <option value="Descanso">Descanso</option>
+                                    <option value="Vacaciones">Vacaciones</option>
+                                    <option value="Congreso">Congreso / Capacitación</option>
+                                    <option value="Otro">Otro</option>
+                                </select>
+                            </div>
+                            <div class="campo">
+                                <label for="bloq-motivo">Motivo (opcional)</label>
+                                <input type="text" id="bloq-motivo" maxlength="300" placeholder="Ej. Vacaciones programadas">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primario">Bloquear fechas</button>
+                    </form>
+
+                    <h3 class="subtitulo-bloque">Bloqueos activos</h3>
+                    <div id="lista-bloqueos" class="lista-bloqueos">
+                        <div class="empty-state">Cargando bloqueos...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- SECCIÓN 3: PACIENTES Y DIARIO RESUMIDO (RF-77)        -->
+        <!-- ===================================================== -->
+        <section id="seccion-pacientes" class="panel-seccion" role="tabpanel" hidden>
+            <div class="card">
+                <div class="card-header-flex">
+                    <div>
+                        <h2>Pacientes atendidas y activas</h2>
+                        <p class="texto-ayuda">Por privacidad, solo puedes visualizar el resumen del Diario de síntomas de pacientes con una cita activa contigo que hayan otorgado su consentimiento.</p>
+                    </div>
+                </div>
+                <div id="lista-pacientes" class="lista-pacientes">
+                    <div class="empty-state">Cargando pacientes...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- MODAL RF-76: SEGUIMIENTO Y NOTAS CLÍNICAS -->
+<div class="modal-overlay" id="modal-seguimiento" role="dialog" aria-modal="true" aria-labelledby="modal-seg-titulo" hidden>
+    <div class="modal-card">
+        <button type="button" class="modal-cerrar" data-cerrar-modal="modal-seguimiento" aria-label="Cerrar">✕</button>
+        <h2 id="modal-seg-titulo">Seguimiento de cita</h2>
+        <p class="modal-sub" id="modal-seg-sub"></p>
+
+        <form id="form-seguimiento">
+            <input type="hidden" id="seg-id-cita">
+            <div class="campo">
+                <label for="seg-estado">Estado final de la cita</label>
+                <select id="seg-estado" required>
+                    <option value="Realizada">Realizada</option>
+                    <option value="No asistió">No asistió</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="seg-notas">Notas clínicas breves de seguimiento</label>
+                <textarea id="seg-notas" rows="5" maxlength="1500" placeholder="Resumen de evolución, recomendaciones generales o próximo control..."></textarea>
+                <span class="char-hint"><span id="seg-notas-count">0</span> / 1500 caracteres</span>
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-secundario" data-cerrar-modal="modal-seguimiento">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar seguimiento</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL RF-79: ENLACE DE VIDEOLLAMADA -->
+<div class="modal-overlay" id="modal-enlace" role="dialog" aria-modal="true" aria-labelledby="modal-enlace-titulo" hidden>
+    <div class="modal-card">
+        <button type="button" class="modal-cerrar" data-cerrar-modal="modal-enlace" aria-label="Cerrar">✕</button>
+        <h2 id="modal-enlace-titulo">Enlace de videollamada</h2>
+        <p class="modal-sub" id="modal-enlace-sub"></p>
+
+        <form id="form-enlace">
+            <input type="hidden" id="enlace-id-cita">
+            <div class="campo">
+                <label for="enlace-url">Enlace de Google Meet o Zoom (HTTPS)</label>
+                <input type="url" id="enlace-url" required placeholder="https://meet.google.com/abc-defg-hij o https://us05web.zoom.us/j/...">
+                <span class="char-hint">Dominios permitidos: Google Meet, Zoom, Jitsi y Microsoft Teams.</span>
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-secundario" data-cerrar-modal="modal-enlace">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar enlace</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL RF-77: HISTORIAL RESUMIDO DEL DIARIO DE SÍNTOMAS -->
+<div class="modal-overlay" id="modal-diario" role="dialog" aria-modal="true" aria-labelledby="modal-diario-titulo" hidden>
+    <div class="modal-card modal-card--wide">
+        <button type="button" class="modal-cerrar" data-cerrar-modal="modal-diario" aria-label="Cerrar">✕</button>
+        <h2 id="modal-diario-titulo">Resumen del Diario de síntomas</h2>
+        <p class="modal-sub" id="modal-diario-sub"></p>
+        <div id="modal-diario-body" class="diario-modal-body">
+            <div class="empty-state">Cargando historial resumido...</div>
+        </div>
+    </div>
+</div>
+
+<script src="../../application/scripts/panel-medico.js?v=1"></script>
+</body>
+</html>
