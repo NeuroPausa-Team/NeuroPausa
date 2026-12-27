@@ -38,6 +38,14 @@ from services.doctor_service import (
     validar_horarios_disponibilidad,
     validar_seguimiento_cita,
 )
+from services.integridad_service import (
+    IntegridadDatosService,
+    adquirir_bloqueo_horario_xact,
+    clasificar_error_integridad,
+    ejecutar_con_reintento_transaccional,
+    hoy_lima,
+    transaccion_atomica,
+)
 from services.auth_security_service import (
     LoginAttemptTracker,
     RecoveryTokenStore,
@@ -100,7 +108,8 @@ especialistas_service = EspecialistasService(
     cache_citas=TTLCache(ttl_seconds=60),
 )
 
-doctor_repo = DoctorRepository(get_connection)
+doctor_repo = DoctorRepository(lambda: get_connection())
+integridad_service = IntegridadDatosService(lambda: get_connection())
 
 from dotenv import load_dotenv
 
@@ -509,9 +518,11 @@ def registrar_paciente():
         if not pwd_ok:
             return jsonify({"error": pwd_error}), 400
 
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                # RF-02: Validar unicidad de correo sin distinguir mayúsculas/minúsculas
+        integridad_service.asegurar_indices()
+
+        def _tx_registrar():
+            with transaccion_atomica(get_connection) as (conn, cursor):
+                # RF-02 + RNF-13: Validar unicidad de correo sin distinguir mayúsculas/minúsculas
                 cursor.execute("SELECT IdUsuario FROM Usuario WHERE LOWER(Correo) = %s", (correo_norm,))
                 if cursor.fetchone():
                     return jsonify({"error": "Este correo ya está registrado"}), 409
@@ -557,7 +568,11 @@ def registrar_paciente():
                         cursor.execute("RELEASE SAVEPOINT sp_insert_paciente")
                     else:
                         raise
-            conn.commit()
+            return None
+
+        resp_error = ejecutar_con_reintento_transaccional(_tx_registrar)
+        if resp_error is not None:
+            return resp_error
 
         enviar_bienvenida_async(correo_norm, nombre)
 
@@ -565,8 +580,9 @@ def registrar_paciente():
 
     except PoolTimeoutError:
         raise
-    except psycopg2.IntegrityError:
-        return jsonify({"error": "Este correo o DNI ya está registrado"}), 409
+    except psycopg2.IntegrityError as ie:
+        _, msg_err = clasificar_error_integridad(ie)
+        return jsonify({"error": msg_err}), 409
     except Exception:
         print("ERROR CRÍTICO EN /api/registrar:")
         print(traceback.format_exc())
@@ -1872,7 +1888,7 @@ def actualizar_perfil():
                 p = cursor.fetchone()
                 if p:
                     if fecha_nac_val is not None:
-                        hoy = datetime.date.today()
+                        hoy = hoy_lima()
                         edad_calc = hoy.year - fecha_nac_val.year - ((hoy.month, hoy.day) < (fecha_nac_val.month, fecha_nac_val.day))
                         cursor.execute(
                             "UPDATE Paciente SET Nombre = %s, Apellidos = %s, Telefono = %s, Direccion = %s, Edad = %s WHERE IdUsuario = %s",
@@ -2078,7 +2094,7 @@ def exportar_datos_personales():
             "citas": citas,
         }
 
-        fecha_archivo = datetime.date.today().isoformat()
+        fecha_archivo = hoy_lima().isoformat()
         if formato == "pdf":
             pdf_bytes = generar_pdf_portabilidad(paquete)
             return Response(
@@ -2526,16 +2542,24 @@ def agendar_cita():
                 "error": "El especialista no tiene disponibilidad configurada en ese horario o sede. Elige un bloque disponible."
             }), 400
 
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+        # RNF-13 + RNF-14: Asegurar esquema e índices únicos ANTES de abrir la transacción atómica
+        integridad_service.asegurar_indices()
+        with get_connection() as conn_prep:
+            with conn_prep.cursor() as cur_prep:
+                especialistas_service._repo._asegurar_esquema_citas(conn_prep, cur_prep)
+
+        def _tx_agendar():
+            with transaccion_atomica(get_connection) as (conn, cursor):
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 paciente_row = cursor.fetchone()
                 if not paciente_row:
-                    return jsonify({"error": "Debes completar tu perfil (DNI) antes de agendar una cita"}), 400
+                    return None, (jsonify({"error": "Debes completar tu perfil (DNI) antes de agendar una cita"}), 400)
                 dni_paciente = paciente_row[0]
 
-                # RF-47: Anti-colisión para el mismo doctor y horario
+                # RNF-14: Bloqueo transaccional por (doctor, fechaHora) contra colisiones en el mismo milisegundo
+                adquirir_bloqueo_horario_xact(cursor, dni_doctor, fecha_hora_local)
+
+                # RF-47 + RNF-13: Anti-colisión para el mismo doctor y horario
                 cursor.execute(
                     """SELECT 1 FROM Cita
                     WHERE DNIDoctor = %s
@@ -2545,10 +2569,10 @@ def agendar_cita():
                     (dni_doctor, fecha_hora_local),
                 )
                 if cursor.fetchone():
-                    return jsonify({
+                    return None, (jsonify({
                         "error": "Este horario acaba de ser ocupado con este especialista. Por favor elige otro bloque disponible.",
                         "conflictType": "doctor",
-                    }), 409
+                    }), 409)
 
                 # RF-48: Anti-colisión para la misma paciente a la misma fecha y hora
                 cursor.execute(
@@ -2560,10 +2584,10 @@ def agendar_cita():
                     (dni_paciente, fecha_hora_local),
                 )
                 if cursor.fetchone():
-                    return jsonify({
+                    return None, (jsonify({
                         "error": "Ya tienes otra cita confirmada en esa misma fecha y hora. Elige un horario distinto.",
                         "conflictType": "paciente",
-                    }), 409
+                    }), 409)
 
                 sede_final = id_sede if modalidad == "Presencial" else None
                 cursor.execute(
@@ -2588,7 +2612,25 @@ def agendar_cita():
                     s_row = cursor.fetchone()
                     if s_row:
                         sede_nombre, sede_direccion = s_row[0] or "", s_row[1] or ""
-            conn.commit()
+
+                return {
+                    "idCita": id_cita,
+                    "codigoReserva": codigo_reserva,
+                    "enlaceVirtual": enlace_virtual or "",
+                    "sedeNombre": sede_nombre,
+                    "sedeDireccion": sede_direccion,
+                }, None
+
+        tx_res, resp_err = ejecutar_con_reintento_transaccional(_tx_agendar)
+        if resp_err is not None:
+            return resp_err
+
+        id_cita = tx_res["idCita"]
+        codigo_reserva = tx_res["codigoReserva"]
+        enlace_virtual = tx_res["enlaceVirtual"]
+        sede_nombre = tx_res["sedeNombre"]
+        sede_direccion = tx_res["sedeDireccion"]
+
         especialistas_service.invalidar_citas_usuario(session['user_id'])
         # RF-59: Correo de confirmación inmediato vía Brevo (asíncrono)
         notificaciones_service.enviar_confirmacion_cita_async(id_cita)
@@ -2623,15 +2665,10 @@ def agendar_cita():
     except PoolTimeoutError:
         raise
     except psycopg2.IntegrityError as ie:
-        msg_ie = str(ie).lower()
-        if "paciente" in msg_ie:
-            return jsonify({
-                "error": "Ya tienes otra cita confirmada en esa misma fecha y hora.",
-                "conflictType": "paciente",
-            }), 409
+        conflict_type, msg_err = clasificar_error_integridad(ie)
         return jsonify({
-            "error": "Este horario acaba de ser ocupado por otra persona. Por favor selecciona otro bloque.",
-            "conflictType": "doctor",
+            "error": msg_err,
+            "conflictType": conflict_type,
         }), 409
     except Exception:
         print("ERROR EN /api/agendar-cita:")
@@ -2674,13 +2711,19 @@ def reprogramar_cita(id_cita):
         if err_fecha:
             return jsonify({"error": err_fecha}), 400
 
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+        # RNF-13 + RNF-14: Preparar esquema e índices ANTES de iniciar la transacción atómica
+        integridad_service.asegurar_indices()
+        with get_connection() as conn_prep:
+            with conn_prep.cursor() as cur_prep:
+                especialistas_service._repo._asegurar_esquema_citas(conn_prep, cur_prep)
+                notificaciones_service.asegurar_esquema(conn_prep, cur_prep)
+
+        def _tx_reprogramar():
+            with transaccion_atomica(get_connection) as (conn, cursor):
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 pac_row = cursor.fetchone()
                 if not pac_row:
-                    return jsonify({"error": "Perfil de paciente no encontrado"}), 404
+                    return None, (jsonify({"error": "Perfil de paciente no encontrado"}), 404)
                 dni_paciente = pac_row[0]
 
                 cursor.execute(
@@ -2694,16 +2737,16 @@ def reprogramar_cita(id_cita):
                 )
                 cita_row = cursor.fetchone()
                 if not cita_row:
-                    return jsonify({"error": "Cita no encontrada"}), 404
+                    return None, (jsonify({"error": "Cita no encontrada"}), 404)
 
                 _, dni_doctor, fecha_actual, modalidad, estado_actual, _, id_sede_actual = cita_row
                 puede, err_reprog = puede_reprogramar_cita(fecha_actual, estado_actual)
                 if not puede:
-                    return jsonify({"error": err_reprog}), 400
+                    return None, (jsonify({"error": err_reprog}), 400)
 
                 horario_ok, err_horario = validar_horario_cita(nueva_fecha_local, modalidad or "Presencial")
                 if not horario_ok:
-                    return jsonify({"error": err_horario}), 400
+                    return None, (jsonify({"error": err_horario}), 400)
 
                 # RF-75: Validar bloqueos y horarios personalizados del doctor al reprogramar
                 reglas_doc = doctor_repo.obtener_reglas_fecha_para_reserva(
@@ -2713,15 +2756,18 @@ def reprogramar_cita(id_cita):
                     id_sede=id_sede_actual if (modalidad or "Presencial") == "Presencial" else None,
                 )
                 if reglas_doc["bloqueado"]:
-                    return jsonify({
+                    return None, (jsonify({
                         "error": f"El especialista no atiende en esa fecha ({reglas_doc['motivoBloqueo']}). Elige otro día."
-                    }), 400
+                    }), 400)
                 if reglas_doc["usaPersonalizado"] and not hora_en_ventanas_doctor(nueva_fecha_local.time(), reglas_doc["ventanas"]):
-                    return jsonify({
+                    return None, (jsonify({
                         "error": "El especialista no tiene disponibilidad configurada en ese nuevo horario."
-                    }), 400
+                    }), 400)
 
-                # RF-47: Anti-colisión doctor
+                # RNF-14: Bloqueo transaccional sobre el nuevo horario del doctor
+                adquirir_bloqueo_horario_xact(cursor, dni_doctor, nueva_fecha_local)
+
+                # RF-47 + RNF-13: Anti-colisión doctor
                 cursor.execute(
                     """
                     SELECT 1 FROM Cita
@@ -2734,10 +2780,10 @@ def reprogramar_cita(id_cita):
                     (dni_doctor, nueva_fecha_local, id_cita),
                 )
                 if cursor.fetchone():
-                    return jsonify({
+                    return None, (jsonify({
                         "error": "El nuevo horario ya fue ocupado con este especialista. Elige otro bloque.",
                         "conflictType": "doctor",
-                    }), 409
+                    }), 409)
 
                 # RF-48: Anti-colisión paciente
                 cursor.execute(
@@ -2752,12 +2798,11 @@ def reprogramar_cita(id_cita):
                     (dni_paciente, nueva_fecha_local, id_cita),
                 )
                 if cursor.fetchone():
-                    return jsonify({
+                    return None, (jsonify({
                         "error": "Ya tienes otra cita en ese nuevo horario. Elige un bloque distinto.",
                         "conflictType": "paciente",
-                    }), 409
+                    }), 409)
 
-                notificaciones_service.asegurar_esquema(conn, cursor)
                 cursor.execute(
                     """
                     UPDATE Cita
@@ -2769,7 +2814,12 @@ def reprogramar_cita(id_cita):
                     """,
                     (nueva_fecha_local, id_cita, dni_paciente),
                 )
-            conn.commit()
+                return fecha_actual, None
+
+        fecha_actual, resp_err = ejecutar_con_reintento_transaccional(_tx_reprogramar)
+        if resp_err is not None:
+            return resp_err
+
         especialistas_service.invalidar_citas_usuario(session['user_id'])
         # RF-62: Aviso por correo al reprogramar la cita
         notificaciones_service.enviar_aviso_reprogramacion_async(id_cita, fecha_actual)
@@ -2816,9 +2866,13 @@ def cancelar_cita(id_cita):
         datos_cancel = request.get_json(silent=True) or {}
         motivo_cancel = (datos_cancel.get("motivo") or "").strip()
 
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+        # RNF-14: Preparar esquema fuera de la transacción atómica de cancelación
+        with get_connection() as conn_prep:
+            with conn_prep.cursor() as cur_prep:
+                especialistas_service._repo._asegurar_esquema_citas(conn_prep, cur_prep)
+
+        def _tx_cancelar():
+            with transaccion_atomica(get_connection) as (conn, cursor):
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 pac_row = cursor.fetchone()
                 if not pac_row:
@@ -2848,7 +2902,12 @@ def cancelar_cita(id_cita):
                     "UPDATE Cita SET Estado = 'Cancelada' WHERE IdCita = %s AND DNIPaciente = %s",
                     (id_cita, dni_paciente),
                 )
-            conn.commit()
+            return None
+
+        resp_err = ejecutar_con_reintento_transaccional(_tx_cancelar)
+        if resp_err is not None:
+            return resp_err
+
         especialistas_service.invalidar_citas_usuario(session['user_id'])
         # RF-62: Aviso por correo al cancelar la cita
         notificaciones_service.enviar_aviso_cancelacion_async(id_cita, motivo_cancel)
@@ -4323,6 +4382,27 @@ def admin_auditoria_eventos():
         raise
     except Exception:
         print("ERROR EN GET /api/admin/auditoria-eventos:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+@app.route("/api/integridad/estado", methods=["GET"])
+def integridad_estado():
+    """RNF-13 + RNF-15: Verifica índices únicos y consistencia de zona horaria America/Lima."""
+    try:
+        cron_secret = (os.getenv("CRON_SECRET") or "").strip()
+        header_secret = (request.headers.get("X-Cron-Secret") or request.args.get("secret") or "").strip()
+        autorizado_cron = bool(cron_secret and header_secret == cron_secret)
+        if "user_id" not in session and not autorizado_cron:
+            return jsonify({"error": "No autorizado"}), 401
+
+        integridad_service.asegurar_indices()
+        estado = integridad_service.verificar_indices()
+        return jsonify(estado), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN GET /api/integridad/estado:")
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 

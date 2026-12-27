@@ -27,7 +27,16 @@ class FakeCursor:
         q = " ".join(sql.split()).lower()
         params = params or ()
 
-        if q.startswith("savepoint ") or q.startswith("release savepoint ") or q.startswith("rollback to savepoint ") or q.startswith("alter table "):
+        if (
+            q.startswith("savepoint ")
+            or q.startswith("release savepoint ")
+            or q.startswith("rollback to savepoint ")
+            or q.startswith("alter table ")
+            or q.startswith("create unique index ")
+            or q.startswith("create index ")
+            or q.startswith("set local time zone")
+            or q.startswith("select pg_advisory_xact_lock")
+        ):
             self._result = []
             return
 

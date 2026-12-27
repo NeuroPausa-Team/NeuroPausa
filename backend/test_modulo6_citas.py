@@ -35,8 +35,22 @@ class FakeCitasCursor:
         q = " ".join(sql.split()).lower()
         params = params or ()
 
-        if q.startswith("alter table ") or q.startswith("create unique index ") or q.startswith("create index ") or q.startswith("create table ") or q.startswith("delete from notif") or "recordatorio" in q:
+        if (
+            q.startswith("alter table ")
+            or q.startswith("create unique index ")
+            or q.startswith("create index ")
+            or q.startswith("create table ")
+            or q.startswith("delete from notif")
+            or q.startswith("set local time zone")
+            or q.startswith("select pg_advisory_xact_lock")
+            or "from doctorbloqueo" in q
+            or "recordatorio" in q
+        ):
             self._result = []
+            return
+
+        if "select count(*) from doctordisponibilidad" in q:
+            self._result = [(0,)]
             return
 
         if "select dnipaciente from paciente where idusuario = %s" in q:
@@ -142,11 +156,11 @@ class FakeCitasCursor:
             self._result = [(s["nombre"], s["direccion"])] if s else []
             return
 
-        if "select idcita, dnidoctor, fechahoracita, tipocita, estado, codigoreserva from cita" in q:
+        if "select idcita, dnidoctor, fechahoracita, tipocita, estado, codigoreserva" in q and "from cita" in q:
             cid, dni_pac = params
             c = self.db["citas"].get(cid)
             if c and c["dni_paciente"] == dni_pac:
-                self._result = [(c["id"], c["dni_doctor"], c["fecha_hora"], c["modalidad"], c["estado"], c["codigo_reserva"])]
+                self._result = [(c["id"], c["dni_doctor"], c["fecha_hora"], c["modalidad"], c["estado"], c["codigo_reserva"], c.get("id_sede"))]
             else:
                 self._result = []
             return
