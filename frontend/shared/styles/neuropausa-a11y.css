@@ -30,6 +30,18 @@ body {
     max-width: 100%;
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* RNF-22: Normalización tipográfica y controles de búsqueda en Safari/Firefox/Chrome/Edge */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+input[type="search"] {
+    -webkit-appearance: none;
+    appearance: none;
 }
 
 img,
