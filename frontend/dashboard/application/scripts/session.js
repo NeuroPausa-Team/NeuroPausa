@@ -5,6 +5,9 @@
 
     const DEFAULT_LOGIN_URL = '../../../auth/presentation/pages/login.html';
     const AUTH_FLAG_KEY = 'np_auth_ok';
+    const ROLE_KEY = 'np_user_rol';
+    const DOCTOR_PANEL_URL = 'panel-medico.html';
+    const PATIENT_PANEL_URL = 'dashboard.html';
 
     // RF-08: Ocultar contenido protegido mientras se valida acceso directo sin sesión previa en la pestaña
     function ocultarSiSinBandera() {
@@ -112,6 +115,47 @@
         return true;
     }
 
+    function guardarRol(rol) {
+        try {
+            sessionStorage.setItem(ROLE_KEY, rol || 'Paciente');
+        } catch (_) {}
+    }
+
+    function obtenerRol() {
+        try {
+            return sessionStorage.getItem(ROLE_KEY) || 'Paciente';
+        } catch (_) {
+            return 'Paciente';
+        }
+    }
+
+    function esDoctor() {
+        return obtenerRol() === 'Doctor';
+    }
+
+    // RF-73: Protege el Panel Médico redirigiendo 401 a login y 403 (paciente) a dashboard
+    function manejarRespuestaDoctor(respuesta, loginUrl) {
+        if (respuesta && respuesta.status === 401) {
+            redirigirALogin(loginUrl);
+            return false;
+        }
+        if (respuesta && respuesta.status === 403) {
+            window.location.replace(PATIENT_PANEL_URL);
+            return false;
+        }
+        if (respuesta && respuesta.ok) {
+            guardarRol('Doctor');
+            marcarSesionActiva();
+            return true;
+        }
+        if (!tieneSesionMarcada()) {
+            redirigirALogin(loginUrl);
+            return false;
+        }
+        revelarPagina();
+        return false;
+    }
+
     // Ejecutar protección visual anti-flash al cargar el script en páginas internas
     ocultarSiSinBandera();
 
@@ -119,13 +163,20 @@
         API_URL,
         DEFAULT_LOGIN_URL,
         AUTH_FLAG_KEY,
+        ROLE_KEY,
+        DOCTOR_PANEL_URL,
+        PATIENT_PANEL_URL,
         limpiarDatosLocales,
         marcarSesionActiva,
         tieneSesionMarcada,
+        guardarRol,
+        obtenerRol,
+        esDoctor,
         revelarPagina,
         redirigirALogin,
         cerrarSesion,
         manejarRespuestaAuth,
+        manejarRespuestaDoctor,
         manejarErrorRedAuth
     };
 })(window);

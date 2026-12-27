@@ -189,6 +189,22 @@
                         <a class="privacidad-link" href="../../../landingpage/presentation/pages/privacidad.html" target="_blank" rel="noopener">Leer política de privacidad completa ↗</a>
                     </div>
 
+                    <!-- RF-77: Consentimiento de privacidad para compartir Diario con especialista -->
+                    <div class="subseccion-ajustes">
+                        <h3 class="subseccion-titulo">Acceso médico a tu Diario de síntomas</h3>
+                        <div class="toggle-fila">
+                            <div class="notif-texto">
+                                <strong>Compartir resumen del Diario con mi especialista</strong>
+                                <span class="notif-desc">Solo podrán consultar el resumen de tus síntomas los doctores con quienes tengas una cita activa confirmada.</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-compartir-diario">
+                                <span class="slider-toggle"></span>
+                            </label>
+                        </div>
+                        <p id="privacidad-medico-estado" class="notif-estado" role="status" aria-live="polite"></p>
+                    </div>
+
                     <!-- RF-69: Derecho de portabilidad -->
                     <div class="subseccion-ajustes">
                         <h3 class="subseccion-titulo">Descarga una copia de tus datos</h3>
@@ -397,6 +413,11 @@
                 if (elAle) elAle.checked = data.preferenciasIA.alertasPatronInusual !== false;
             }
 
+            const elCompartirDoc = document.getElementById('toggle-compartir-diario');
+            if (elCompartirDoc) {
+                elCompartirDoc.checked = Boolean(data.compartirDiarioDoctor);
+            }
+
             cargarPreferenciasNotificaciones();
             cargarFaqSoporte();
 
@@ -462,6 +483,42 @@
 
     ['notif-citas', 'notif-diario', 'notif-consejos'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', guardarPreferenciasNotificaciones);
+    });
+
+    // RF-77: Guardar consentimiento de privacidad para compartir Diario con especialistas
+    document.getElementById('toggle-compartir-diario')?.addEventListener('change', async function () {
+        const estadoEl = document.getElementById('privacidad-medico-estado');
+        if (estadoEl) {
+            estadoEl.className = 'notif-estado';
+            estadoEl.textContent = 'Guardando preferencia de privacidad...';
+        }
+        try {
+            const res = await fetch(`${API_URL}/api/privacidad/consentimiento-medico`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ compartirDiarioDoctor: Boolean(this.checked) }),
+            });
+            if (res.ok) {
+                if (estadoEl) {
+                    estadoEl.className = 'notif-estado notif-estado--ok';
+                    estadoEl.textContent = this.checked
+                        ? 'Consentimiento activado: tu especialista con cita activa podrá ver el resumen de tu Diario ✓'
+                        : 'Consentimiento desactivado: tu Diario es estrictamente privado ✓';
+                }
+            } else {
+                const err = await res.json().catch(() => ({}));
+                if (estadoEl) {
+                    estadoEl.className = 'notif-estado notif-estado--err';
+                    estadoEl.textContent = err.error || 'No se pudo actualizar tu preferencia.';
+                }
+            }
+        } catch (error) {
+            if (estadoEl) {
+                estadoEl.className = 'notif-estado notif-estado--err';
+                estadoEl.textContent = 'Error de conexión al guardar privacidad.';
+            }
+        }
     });
 
     // RF-68: Guardar preferencias de uso de IA y privacidad

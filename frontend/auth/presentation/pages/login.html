@@ -113,8 +113,13 @@
             const data = await respuesta.json();
 
 if (respuesta.ok) {
-    try { sessionStorage.setItem('np_auth_ok', '1'); } catch (_) {}
-    if (!data.onboardingCompleto) {
+    try {
+        sessionStorage.setItem('np_auth_ok', '1');
+        sessionStorage.setItem('np_user_rol', data.rol || 'Paciente');
+    } catch (_) {}
+    if (data.rol === 'Doctor') {
+        window.location.href = "../../../dashboard/presentation/pages/panel-medico.html";
+    } else if (!data.onboardingCompleto) {
         window.location.href = "onboarding.html";
     } else {
         window.location.href = "../../../dashboard/presentation/pages/dashboard.html";
