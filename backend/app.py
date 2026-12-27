@@ -3637,6 +3637,42 @@ def doctor_eliminar_bloqueo(id_bloqueo):
         return jsonify({"error": "Error interno del servidor"}), 500
 
 
+@app.route("/api/doctor/citas/<int:id_cita>/seguimiento", methods=["PUT"])
+@requiere_rol_doctor
+def doctor_seguimiento_cita(id_cita):
+    """RF-76: Marca una cita como Realizada o No asistió y guarda notas clínicas breves."""
+    try:
+        datos = request.get_json() or {}
+        seg_val, err = validar_seguimiento_cita(datos.get("estado"), datos.get("notasClinicas"))
+        if err:
+            return jsonify({"error": err}), 400
+
+        resultado, err_db, status_code = doctor_repo.actualizar_seguimiento_cita(
+            dni_doctor=session["dni_doctor"],
+            id_cita=id_cita,
+            estado=seg_val["estado"],
+            notas_clinicas=seg_val["notasClinicas"],
+        )
+        if err_db:
+            return jsonify({"error": err_db}), status_code
+
+        if resultado and resultado.get("idUsuarioPaciente"):
+            especialistas_service.invalidar_citas_usuario(resultado["idUsuarioPaciente"])
+
+        return jsonify({
+            "mensaje": f"Cita marcada como {resultado['estado']} correctamente.",
+            "idCita": resultado["idCita"],
+            "estado": resultado["estado"],
+            "notasClinicas": resultado["notasClinicas"],
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/doctor/citas/seguimiento:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
 @app.errorhandler(429)
 def handle_rate_limit_exceeded(err):
     return jsonify({
