@@ -369,17 +369,17 @@ class EspecialistasRepository:
             cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS EnlaceVirtual TEXT")
             cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS Calificacion INTEGER")
             cursor.execute("ALTER TABLE Cita ADD COLUMN IF NOT EXISTS ResenaPrivada TEXT")
-            # RF-47 y RF-48: Índices únicos parciales anti-colisiones en BD (solo citas activas no canceladas)
+            # RF-47, RF-48 y RNF-13: Índices únicos parciales anti-colisiones en BD (solo citas activas no canceladas)
             cursor.execute(
                 """
-                CREATE UNIQUE INDEX IF NOT EXISTS uq_cita_doctor_horario_activo
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_cita_doctor_fecha_activa
                 ON Cita (DNIDoctor, FechaHoraCita)
                 WHERE COALESCE(Estado, 'Programada') <> 'Cancelada'
                 """
             )
             cursor.execute(
                 """
-                CREATE UNIQUE INDEX IF NOT EXISTS uq_cita_paciente_horario_activo
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_cita_paciente_fecha_activa
                 ON Cita (DNIPaciente, FechaHoraCita)
                 WHERE COALESCE(Estado, 'Programada') <> 'Cancelada'
                 """
