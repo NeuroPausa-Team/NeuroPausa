@@ -1073,6 +1073,186 @@ h1, h2 { font-family: 'Georgia', serif; color: #2C3E50; margin: 4px 0 20px 0; }
     margin-top: 12px;
 }
 
+/* ============ PESTAÑAS DE CITAS Y ACCIONES (RF-50, 51, 53, 55, 56, 58) ============ */
+.citas-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.cita-tab {
+    background: white;
+    border: 1px solid #D6DED8;
+    color: #46574C;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.cita-tab:hover {
+    border-color: #1F3326;
+    background: #F4F8F5;
+}
+
+.cita-tab.activo {
+    background: #1F3326;
+    border-color: #1F3326;
+    color: white;
+}
+
+.estado-cancelada {
+    background: #FDEDEC;
+    color: #922B21;
+}
+
+.cita-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #EFECE6;
+}
+
+.btn-videollamada {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #1F3326;
+    color: white;
+    text-decoration: none;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.btn-videollamada:hover {
+    background: #2E4B38;
+}
+
+.video-pendiente-nota {
+    font-size: 12px;
+    color: #5C7063;
+    background: #F1F5F2;
+    padding: 5px 10px;
+    border-radius: 8px;
+}
+
+.btn-ics {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #E8F0E9;
+    color: #1F3326;
+    text-decoration: none;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.btn-ics:hover {
+    background: #D6E6D9;
+}
+
+.btn-cita-sec {
+    background: #F4F7F4;
+    border: 1px solid #D5E0D7;
+    color: #2C3E50;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-cita-sec:hover:not(:disabled) {
+    background: #E4EEE6;
+}
+
+.btn-cita-sec:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.btn-cita-cancelar {
+    background: #FDF6F6;
+    border: 1px solid #EED4D1;
+    color: #B03A2E;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-cita-cancelar:hover {
+    background: #FAE5E3;
+}
+
+.cita-resena-guardada {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #F6F9F6;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #35473C;
+}
+
+.cita-resena-guardada p {
+    margin: 4px 0 0 0;
+}
+
+.estrellas-mostrar {
+    color: #D49B1E;
+    letter-spacing: 1px;
+}
+
+.modal-compacto {
+    max-width: 500px;
+}
+
+.estrellas-selector {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.estrella-btn {
+    background: transparent;
+    border: none;
+    font-size: 28px;
+    color: #D2D6D3;
+    cursor: pointer;
+    padding: 2px;
+    transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.estrella-btn.activa {
+    color: #E0A81E;
+}
+
+.estrella-btn:hover {
+    transform: scale(1.12);
+}
+
+.resena-textarea {
+    width: 100%;
+    min-height: 90px;
+    border: 1px solid #D5DDD7;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    resize: vertical;
+}
+
 @media (max-width: 520px) {
     h1 { font-size: 24px; }
     h2 { font-size: 20px; }

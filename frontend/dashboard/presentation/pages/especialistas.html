@@ -129,6 +129,20 @@
                 </div>
                 <span class="citas-contador" id="citas-contador">0 citas</span>
             </div>
+
+            <!-- RF-56: Pestañas Próximas (Confirmadas), Realizadas y Canceladas -->
+            <div class="citas-tabs" id="citas-tabs" role="tablist" aria-label="Filtrar citas por estado">
+                <button type="button" class="cita-tab activo" role="tab" aria-selected="true" data-tab="proximas">
+                    Próximas (<span id="count-proximas">0</span>)
+                </button>
+                <button type="button" class="cita-tab" role="tab" aria-selected="false" data-tab="realizadas">
+                    Realizadas (<span id="count-realizadas">0</span>)
+                </button>
+                <button type="button" class="cita-tab" role="tab" aria-selected="false" data-tab="canceladas">
+                    Canceladas (<span id="count-canceladas">0</span>)
+                </button>
+            </div>
+
             <div class="citas-grid" id="lista-mis-citas">
                 <p class="sin-citas">Cargando tus citas...</p>
             </div>
@@ -180,6 +194,60 @@
     </div>
 </div>
 
+<!-- RF-50: Modal de Reprogramación de Cita -->
+<div class="perfil-modal-overlay" id="modal-reprogramar" role="dialog" aria-modal="true" aria-labelledby="reprog-titulo" hidden>
+    <div class="perfil-modal-card modal-compacto">
+        <button type="button" class="perfil-modal-cerrar" onclick="cerrarModalReprogramar()" aria-label="Cerrar">✕</button>
+        <h2 id="reprog-titulo" style="margin-top:0;">Reprogramar cita</h2>
+        <p id="reprog-subtitulo" class="subtitulo" style="margin-bottom:16px;"></p>
+
+        <div class="input-box">
+            <label for="reprog-fecha-input">Nueva fecha</label>
+            <input type="date" id="reprog-fecha-input">
+        </div>
+
+        <div id="reprog-slots-wrapper" class="slots-wrapper" style="display:none;">
+            <p class="slots-subtitulo">Selecciona el nuevo horario:</p>
+            <div class="slots-grid" id="reprog-slots-grid"></div>
+        </div>
+
+        <p id="reprog-error" class="mensaje-error"></p>
+
+        <div class="perfil-modal-footer" style="margin-top:18px;">
+            <button type="button" class="btn-secundario-modal" onclick="cerrarModalReprogramar()">Cancelar</button>
+            <button type="button" class="btn-primario-modal" id="btn-confirmar-reprog" onclick="confirmarReprogramacion()">Guardar nueva fecha</button>
+        </div>
+    </div>
+</div>
+
+<!-- RF-58: Modal de Reseña Privada -->
+<div class="perfil-modal-overlay" id="modal-resena" role="dialog" aria-modal="true" aria-labelledby="resena-titulo" hidden>
+    <div class="perfil-modal-card modal-compacto">
+        <button type="button" class="perfil-modal-cerrar" onclick="cerrarModalResena()" aria-label="Cerrar">✕</button>
+        <h2 id="resena-titulo" style="margin-top:0;">Valoración privada de consulta</h2>
+        <p id="resena-subtitulo" class="subtitulo" style="margin-bottom:14px;"></p>
+
+        <label class="label-seccion">¿Cómo fue tu experiencia?</label>
+        <div class="estrellas-selector" id="estrellas-selector" role="radiogroup" aria-label="Calificación de 1 a 5 estrellas">
+            <button type="button" class="estrella-btn" data-val="1">★</button>
+            <button type="button" class="estrella-btn" data-val="2">★</button>
+            <button type="button" class="estrella-btn" data-val="3">★</button>
+            <button type="button" class="estrella-btn" data-val="4">★</button>
+            <button type="button" class="estrella-btn" data-val="5">★</button>
+        </div>
+
+        <label class="label-seccion" for="resena-texto-input" style="margin-top:16px;">Comentario privado (opcional, máx. 500 caracteres)</label>
+        <textarea id="resena-texto-input" class="resena-textarea" maxlength="500" placeholder="Cuéntanos cómo te sentiste en tu consulta..."></textarea>
+
+        <p id="resena-error" class="mensaje-error"></p>
+
+        <div class="perfil-modal-footer" style="margin-top:16px;">
+            <button type="button" class="btn-secundario-modal" onclick="cerrarModalResena()">Cancelar</button>
+            <button type="button" class="btn-primario-modal" id="btn-guardar-resena" onclick="enviarResenaPrivada()">Enviar valoración</button>
+        </div>
+    </div>
+</div>
+
 <script>
     const API_URL = (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com';
     const CACHE_KEY_ESP = 'np_especialistas_bootstrap_v2';
@@ -191,6 +259,12 @@
     let bloqueSeleccionadoISO = null;
     let confirmandoCita = false;
     let doctoresTodos = [];
+    let citasTodas = [];
+    let tabCitasActiva = 'proximas';
+    let citaParaReprogramar = null;
+    let reprogBloqueISO = null;
+    let citaParaResena = null;
+    let calificacionSeleccionada = 5;
     let especialidadActiva = '';
     let modalidadFiltro = '';
     let textoBusqueda = '';
@@ -481,34 +555,83 @@
         document.body.style.overflow = '';
     }
 
+    function clasificarCitaTab(c) {
+        const est = (c.estado || 'Confirmada').toLowerCase();
+        if (est === 'cancelada') return 'canceladas';
+        if (est === 'realizada') return 'realizadas';
+        return 'proximas';
+    }
+
     function renderMisCitas(citas) {
+        citasTodas = citas || [];
         const contenedor = document.getElementById('lista-mis-citas');
         const contador = document.getElementById('citas-contador');
-        const lista = citas || [];
 
-        contador.textContent = lista.length === 1 ? '1 cita' : `${lista.length} citas`;
+        const grupos = { proximas: [], realizadas: [], canceladas: [] };
+        citasTodas.forEach(c => grupos[clasificarCitaTab(c)].push(c));
 
+        document.getElementById('count-proximas').textContent = grupos.proximas.length;
+        document.getElementById('count-realizadas').textContent = grupos.realizadas.length;
+        document.getElementById('count-canceladas').textContent = grupos.canceladas.length;
+        contador.textContent = citasTodas.length === 1 ? '1 cita' : `${citasTodas.length} citas`;
+
+        const lista = grupos[tabCitasActiva] || [];
         if (lista.length === 0) {
-            contenedor.innerHTML = '<p class="sin-citas">Aún no tienes citas agendadas. Elige una especialista arriba para programar tu consulta.</p>';
+            const mensajesVacio = {
+                proximas: 'No tienes citas próximas confirmadas. Elige una especialista arriba para agendar.',
+                realizadas: 'Aún no tienes citas realizadas.',
+                canceladas: 'No tienes citas canceladas.'
+            };
+            contenedor.innerHTML = `<p class="sin-citas">${mensajesVacio[tabCitasActiva]}</p>`;
             return;
         }
 
-        const ahora = new Date();
         const frag = document.createDocumentFragment();
         lista.forEach(c => {
             const fechaObj = c.fechaHora ? new Date(c.fechaHora) : null;
             const fechaLegible = fechaObj && !isNaN(fechaObj)
                 ? fechaObj.toLocaleString('es-PE', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                 : 'Fecha por confirmar';
-            const esPasada = fechaObj && !isNaN(fechaObj) && fechaObj < ahora;
-            const estadoTexto = esPasada && c.estado === 'Programada' ? 'Realizada' : (c.estado === 'Programada' ? 'Confirmada' : c.estado);
-            const estadoClase = esPasada ? 'estado-pasada' : 'estado-confirmada';
+
+            const tabCat = clasificarCitaTab(c);
+            const estadoTexto = tabCat === 'canceladas' ? 'Cancelada' : (tabCat === 'realizadas' ? 'Realizada' : 'Confirmada');
+            const estadoClase = tabCat === 'canceladas' ? 'estado-cancelada' : (tabCat === 'realizadas' ? 'estado-pasada' : 'estado-confirmada');
             const ubicacion = c.modalidad === 'Virtual'
-                ? 'Consulta virtual (online)'
+                ? 'Consulta virtual (videollamada)'
                 : (c.sede ? `${c.sede}${c.direccionSede ? ' · ' + c.direccionSede : ''}` : 'Sede NeuroPausa');
 
             const card = document.createElement('div');
             card.className = 'cita-card';
+
+            let accionesHtml = '';
+            if (tabCat === 'proximas') {
+                const videoBtn = c.modalidad === 'Virtual'
+                    ? (c.puedeUnirse && c.enlaceVirtual
+                        ? `<a class="btn-videollamada" href="${escaparHtml(c.enlaceVirtual)}" target="_blank" rel="noopener noreferrer">🎥 Unirme a consulta virtual</a>`
+                        : `<span class="video-pendiente-nota">🎥 El enlace de videollamada se activará 15 min antes</span>`)
+                    : '';
+                const icsBtn = c.idCita
+                    ? `<a class="btn-ics" href="${API_URL}/api/citas/${c.idCita}/ics" target="_blank" rel="noopener">📅 .ics</a>`
+                    : '';
+                const reprogBtn = c.puedeReprogramar
+                    ? `<button type="button" class="btn-cita-sec btn-reprogramar">Reprogramar</button>`
+                    : `<button type="button" class="btn-cita-sec" disabled title="Requiere al menos 2 horas de anticipación">Reprogramar</button>`;
+                const cancelBtn = `<button type="button" class="btn-cita-cancelar">Cancelar</button>`;
+                accionesHtml = `<div class="cita-acciones">${videoBtn}${icsBtn}${reprogBtn}${cancelBtn}</div>`;
+            } else if (tabCat === 'realizadas') {
+                if (c.calificacion) {
+                    const estrellas = '★'.repeat(c.calificacion) + '☆'.repeat(5 - c.calificacion);
+                    accionesHtml = `
+                        <div class="cita-resena-guardada">
+                            <strong>Tu valoración:</strong> <span class="estrellas-mostrar">${estrellas}</span>
+                            ${c.resenaPrivada ? `<p>${escaparHtml(c.resenaPrivada)}</p>` : ''}
+                        </div>
+                    `;
+                } else {
+                    accionesHtml = `<div class="cita-acciones"><button type="button" class="btn-cita-sec btn-resena">⭐ Dejar reseña privada</button></div>`;
+                }
+            }
+
             card.innerHTML = `
                 <div class="cita-card-top">
                     <div>
@@ -518,15 +641,236 @@
                     <span class="cita-estado ${estadoClase}">${escaparHtml(estadoTexto)}</span>
                 </div>
                 <div class="cita-detalles">
+                    ${c.codigoReserva ? `<div class="cita-detalle-row"><strong>Código:</strong> <span>${escaparHtml(c.codigoReserva)}</span></div>` : ''}
                     <div class="cita-detalle-row"><strong>Fecha y hora:</strong> <span>${escaparHtml(fechaLegible)}</span></div>
                     <div class="cita-detalle-row"><strong>Modalidad:</strong> <span class="cita-modalidad-badge">${escaparHtml(c.modalidad)}</span></div>
                     <div class="cita-detalle-row"><strong>Lugar:</strong> <span>${escaparHtml(ubicacion)}</span></div>
                 </div>
+                ${accionesHtml}
             `;
+
+            const btnReprog = card.querySelector('.btn-reprogramar');
+            if (btnReprog) btnReprog.onclick = () => abrirModalReprogramar(c);
+
+            const btnCancel = card.querySelector('.btn-cita-cancelar');
+            if (btnCancel) btnCancel.onclick = () => cancelarCitaConfirmada(c);
+
+            const btnResena = card.querySelector('.btn-resena');
+            if (btnResena) btnResena.onclick = () => abrirModalResena(c);
+
             frag.appendChild(card);
         });
         contenedor.replaceChildren(frag);
     }
+
+    // RF-50: Reprogramar cita
+    function abrirModalReprogramar(cita) {
+        citaParaReprogramar = cita;
+        reprogBloqueISO = null;
+        document.getElementById('reprog-subtitulo').textContent = `${cita.doctor} · Modalidad ${cita.modalidad}`;
+        document.getElementById('reprog-error').style.display = 'none';
+        document.getElementById('reprog-slots-wrapper').style.display = 'none';
+        document.getElementById('reprog-slots-grid').innerHTML = '';
+
+        const hoyPeru = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().split('T')[0];
+        const inputFecha = document.getElementById('reprog-fecha-input');
+        inputFecha.min = hoyPeru;
+        inputFecha.value = '';
+
+        document.getElementById('modal-reprogramar').hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarModalReprogramar() {
+        document.getElementById('modal-reprogramar').hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    async function cargarSlotsReprogramacion() {
+        const wrapper = document.getElementById('reprog-slots-wrapper');
+        const grid = document.getElementById('reprog-slots-grid');
+        const errEl = document.getElementById('reprog-error');
+        errEl.style.display = 'none';
+        reprogBloqueISO = null;
+
+        const fechaStr = document.getElementById('reprog-fecha-input').value;
+        if (!citaParaReprogramar || !fechaStr) {
+            wrapper.style.display = 'none';
+            return;
+        }
+
+        wrapper.style.display = 'block';
+        grid.innerHTML = '<p class="slots-cargando">Consultando disponibilidad...</p>';
+
+        try {
+            const params = new URLSearchParams({
+                dniDoctor: citaParaReprogramar.dniDoctor,
+                fecha: fechaStr,
+                modalidad: citaParaReprogramar.modalidad || 'Presencial'
+            });
+            const res = await fetch(`${API_URL}/api/horarios-disponibles?${params.toString()}`, { credentials: 'include' });
+            const data = await res.json();
+            if (!res.ok) {
+                grid.innerHTML = '';
+                errEl.textContent = data.error || 'No se pudo consultar disponibilidad';
+                errEl.style.display = 'block';
+                return;
+            }
+            const bloques = data.bloques || [];
+            const frag = document.createDocumentFragment();
+            bloques.forEach(b => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'slot-btn' + (b.disponible ? '' : ' ocupado');
+                btn.textContent = b.etiqueta;
+                btn.disabled = !b.disponible;
+                if (b.disponible) {
+                    btn.onclick = () => {
+                        grid.querySelectorAll('.slot-btn').forEach(el => el.classList.remove('seleccionado'));
+                        btn.classList.add('seleccionado');
+                        reprogBloqueISO = b.fechaHora;
+                        errEl.style.display = 'none';
+                    };
+                }
+                frag.appendChild(btn);
+            });
+            grid.replaceChildren(frag);
+        } catch (err) {
+            console.error(err);
+            errEl.textContent = 'No se pudo conectar con el servidor.';
+            errEl.style.display = 'block';
+        }
+    }
+
+    async function confirmarReprogramacion() {
+        const errEl = document.getElementById('reprog-error');
+        errEl.style.display = 'none';
+        if (!citaParaReprogramar || !reprogBloqueISO) {
+            errEl.textContent = 'Selecciona una nueva fecha y horario disponible.';
+            errEl.style.display = 'block';
+            return;
+        }
+
+        const btn = document.getElementById('btn-confirmar-reprog');
+        btn.disabled = true;
+        btn.textContent = 'Reprogramando...';
+        try {
+            const res = await fetch(`${API_URL}/api/citas/${citaParaReprogramar.idCita}/reprogramar`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ fechaHora: reprogBloqueISO })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                cerrarModalReprogramar();
+                await cargarMisCitas();
+            } else {
+                errEl.textContent = data.error || 'No se pudo reprogramar la cita.';
+                errEl.style.display = 'block';
+                if (res.status === 409) await cargarSlotsReprogramacion();
+            }
+        } catch (err) {
+            errEl.textContent = 'Error de conexión al reprogramar.';
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Guardar nueva fecha';
+        }
+    }
+
+    // RF-51: Cancelar cita confirmada
+    async function cancelarCitaConfirmada(cita) {
+        if (!confirm(`¿Deseas cancelar tu cita con ${cita.doctor}? El horario quedará liberado.`)) return;
+        try {
+            const res = await fetch(`${API_URL}/api/citas/${cita.idCita}/cancelar`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+            const data = await res.json();
+            if (res.ok) {
+                await Promise.all([cargarMisCitas(), cargarHorariosDisponibles()]);
+            } else {
+                alert(data.error || 'No se pudo cancelar la cita.');
+            }
+        } catch (err) {
+            alert('No se pudo conectar con el servidor.');
+        }
+    }
+
+    // RF-58: Valoración / reseña privada
+    function pintarEstrellas(val) {
+        calificacionSeleccionada = val;
+        document.querySelectorAll('#estrellas-selector .estrella-btn').forEach(btn => {
+            btn.classList.toggle('activa', Number(btn.dataset.val) <= val);
+        });
+    }
+
+    function abrirModalResena(cita) {
+        citaParaResena = cita;
+        document.getElementById('resena-subtitulo').textContent = `${cita.doctor} (${cita.especialidad})`;
+        document.getElementById('resena-texto-input').value = '';
+        document.getElementById('resena-error').style.display = 'none';
+        pintarEstrellas(5);
+        document.getElementById('modal-resena').hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarModalResena() {
+        document.getElementById('modal-resena').hidden = true;
+        document.body.style.overflow = '';
+    }
+
+    async function enviarResenaPrivada() {
+        const errEl = document.getElementById('resena-error');
+        errEl.style.display = 'none';
+        if (!citaParaResena) return;
+
+        const btn = document.getElementById('btn-guardar-resena');
+        btn.disabled = true;
+        btn.textContent = 'Enviando...';
+        try {
+            const res = await fetch(`${API_URL}/api/citas/${citaParaResena.idCita}/resena`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                    calificacion: calificacionSeleccionada,
+                    resena: document.getElementById('resena-texto-input').value.trim()
+                })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                cerrarModalResena();
+                await cargarMisCitas();
+            } else {
+                errEl.textContent = data.error || 'No se pudo guardar tu valoración.';
+                errEl.style.display = 'block';
+            }
+        } catch (err) {
+            errEl.textContent = 'No se pudo conectar con el servidor.';
+            errEl.style.display = 'block';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Enviar valoración';
+        }
+    }
+
+    document.getElementById('reprog-fecha-input').addEventListener('change', cargarSlotsReprogramacion);
+    document.querySelectorAll('#estrellas-selector .estrella-btn').forEach(btn => {
+        btn.addEventListener('click', () => pintarEstrellas(Number(btn.dataset.val)));
+    });
+    document.querySelectorAll('#citas-tabs .cita-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            tabCitasActiva = tab.dataset.tab;
+            document.querySelectorAll('#citas-tabs .cita-tab').forEach(t => {
+                const activo = t === tab;
+                t.classList.toggle('activo', activo);
+                t.setAttribute('aria-selected', String(activo));
+            });
+            renderMisCitas(citasTodas);
+        });
+    });
 
     function aplicarBootstrap(data) {
         doctoresTodos = data.doctores || [];
