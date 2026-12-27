@@ -3673,6 +3673,40 @@ def doctor_seguimiento_cita(id_cita):
         return jsonify({"error": "Error interno del servidor"}), 500
 
 
+@app.route("/api/doctor/citas/<int:id_cita>/enlace-virtual", methods=["PUT"])
+@requiere_rol_doctor
+def doctor_actualizar_enlace_virtual(id_cita):
+    """RF-79: Agrega o actualiza el enlace de videollamada (Google Meet / Zoom) de una cita virtual confirmada."""
+    try:
+        datos = request.get_json() or {}
+        url_ok, enlace_limpio, err_url = validar_enlace_videollamada(datos.get("enlaceVirtual"))
+        if not url_ok:
+            return jsonify({"error": err_url}), 400
+
+        resultado, err_db, status_code = doctor_repo.actualizar_enlace_virtual(
+            dni_doctor=session["dni_doctor"],
+            id_cita=id_cita,
+            enlace_virtual=enlace_limpio,
+        )
+        if err_db:
+            return jsonify({"error": err_db}), status_code
+
+        if resultado and resultado.get("idUsuarioPaciente"):
+            especialistas_service.invalidar_citas_usuario(resultado["idUsuarioPaciente"])
+
+        return jsonify({
+            "mensaje": "Enlace de videollamada actualizado correctamente.",
+            "idCita": resultado["idCita"],
+            "enlaceVirtual": resultado["enlaceVirtual"],
+        }), 200
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN PUT /api/doctor/citas/enlace-virtual:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
 @app.errorhandler(429)
 def handle_rate_limit_exceeded(err):
     return jsonify({
