@@ -12,7 +12,7 @@ import psycopg2
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["DISABLE_REMINDER_SCHEDULER"] = "true"
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as backend_app
 from database.conexion import DatabasePool

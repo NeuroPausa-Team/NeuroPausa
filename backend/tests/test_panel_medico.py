@@ -8,7 +8,7 @@ from werkzeug.security import generate_password_hash
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["DISABLE_REMINDER_SCHEDULER"] = "true"
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as backend_app
 from services.citas_rules_service import generar_bloques_dia, hora_en_ventanas_doctor

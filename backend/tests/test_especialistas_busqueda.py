@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as backend_app
 from services.especialistas_service import (
