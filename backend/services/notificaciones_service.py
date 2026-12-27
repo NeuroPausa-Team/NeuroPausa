@@ -76,6 +76,12 @@ class NotificacionesService:
                 cursor = conn.cursor()
             try:
                 cursor.execute(
+                    "ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS IdUsuario INTEGER REFERENCES Usuario(IdUsuario) ON DELETE SET NULL"
+                )
+                cursor.execute(
+                    "ALTER TABLE Doctor ADD COLUMN IF NOT EXISTS Correo VARCHAR(180)"
+                )
+                cursor.execute(
                     "ALTER TABLE Cita ADD COLUMN IF NOT EXISTS EnlaceVirtual TEXT"
                 )
                 cursor.execute(
@@ -192,11 +198,13 @@ class NotificacionesService:
                         ) AS Especialidad,
                         COALESCE(s.NombreSede, '') AS NombreSede,
                         COALESCE(s.Direccion, '') AS DireccionSede,
-                        COALESCE(pn.NotifCitas, TRUE) AS NotifCitas
+                        COALESCE(pn.NotifCitas, TRUE) AS NotifCitas,
+                        COALESCE(NULLIF(TRIM(d.Correo), ''), u_doc.Correo, '') AS CorreoDoctor
                     FROM Cita c
                     JOIN Paciente p ON p.DNIPaciente = c.DNIPaciente
                     JOIN Usuario u ON u.IdUsuario = p.IdUsuario
                     JOIN Doctor d ON d.DNIDoctor = c.DNIDoctor
+                    LEFT JOIN Usuario u_doc ON u_doc.IdUsuario = d.IdUsuario
                     LEFT JOIN Sede s ON s.IdSede = c.IdSede
                     LEFT JOIN PreferenciasNotificacion pn ON pn.IdUsuario = u.IdUsuario
                     WHERE c.IdCita = %s
@@ -230,6 +238,7 @@ class NotificacionesService:
             "sede": f[11] or "",
             "direccionSede": f[12] or "",
             "notifCitas": bool(f[13]),
+            "correoDoctor": (f[14] or "").strip() if len(f) > 14 else "",
         }
 
     # ===========================================================
@@ -388,7 +397,91 @@ class NotificacionesService:
         return asunto, self._envolver_plantilla_html("Aviso de cita cancelada", cuerpo)
 
     # ===========================================================
-    # ENVÍOS ASÍNCRONOS (RF-59, RF-62)
+    # PLANTILLAS HTML PARA EL DOCTOR / ESPECIALISTA (RF-78)
+    # ===========================================================
+
+    @staticmethod
+    def _bloque_detalle_para_doctor_html(detalle: Dict[str, Any]) -> str:
+        if detalle["modalidad"] == "Virtual":
+            ubicacion_html = (
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Modalidad:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>Virtual (videollamada)</td></tr>"
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Enlace actual:</b></td>"
+                f"<td style='padding:6px 0;'><a href='{detalle['enlaceVirtual']}' style='color:#1F3326;font-weight:bold;'>{detalle['enlaceVirtual']}</a></td></tr>"
+            )
+        else:
+            lugar = detalle["sede"] or "Sede NeuroPausa"
+            direccion = f" — {detalle['direccionSede']}" if detalle["direccionSede"] else ""
+            ubicacion_html = (
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Modalidad:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>Presencial</td></tr>"
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Sede:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>{lugar}{direccion}</td></tr>"
+            )
+
+        return f"""
+        <div style="background:#F8FBF8;border:1px solid #dce8de;border-left:4px solid #1F3326;border-radius:8px;padding:18px;margin:20px 0;">
+            <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+                <tr><td style="padding:6px 0;color:#666;width:130px;"><b>Paciente:</b></td>
+                    <td style="padding:6px 0;color:#2C3E50;">{detalle['nombrePaciente']}</td></tr>
+                <tr><td style="padding:6px 0;color:#666;"><b>Fecha:</b></td>
+                    <td style="padding:6px 0;color:#2C3E50;">{detalle['fechaTexto']}</td></tr>
+                <tr><td style="padding:6px 0;color:#666;"><b>Hora:</b></td>
+                    <td style="padding:6px 0;color:#2C3E50;">{detalle['horaTexto']} (hora Perú)</td></tr>
+                {ubicacion_html}
+            </table>
+        </div>
+        """
+
+    def construir_correo_doctor_nueva_cita(self, detalle: Dict[str, Any]) -> Tuple[str, str]:
+        asunto = f"Nueva cita agendada: {detalle['nombrePaciente']} ({detalle['fechaTexto']}) - NeuroPausa"
+        cuerpo = f"""
+            <h2 style="color:#2C3E50;margin-top:0;">Nueva cita en tu agenda, {detalle['doctor']}</h2>
+            <p style="color:#555;font-size:15px;line-height:1.6;">
+                Una paciente ha agendado una nueva consulta contigo a través de <b>NeuroPausa</b>:
+            </p>
+            {self._bloque_detalle_para_doctor_html(detalle)}
+            <p style="color:#666;font-size:13.5px;line-height:1.5;">
+                Puedes gestionar tus citas, actualizar el enlace de videollamada o registrar notas clínicas desde tu <b>Panel Médico</b>.
+            </p>
+        """
+        return asunto, self._envolver_plantilla_html("Notificación de agenda médica", cuerpo)
+
+    def construir_correo_doctor_cita_reprogramada(
+        self, detalle: Dict[str, Any], fecha_anterior_str: str
+    ) -> Tuple[str, str]:
+        asunto = f"Cita reprogramada por {detalle['nombrePaciente']} - NeuroPausa"
+        cuerpo = f"""
+            <h2 style="color:#2C3E50;margin-top:0;">Actualización en tu agenda, {detalle['doctor']}</h2>
+            <p style="color:#555;font-size:15px;line-height:1.6;">
+                La paciente <b>{detalle['nombrePaciente']}</b> reprogramó su cita originalmente prevista para <b>{fecha_anterior_str}</b>. Estos son los nuevos detalles:
+            </p>
+            {self._bloque_detalle_para_doctor_html(detalle)}
+        """
+        return asunto, self._envolver_plantilla_html("Aviso de cita reprogramada", cuerpo)
+
+    def construir_correo_doctor_cita_cancelada(
+        self, detalle: Dict[str, Any], motivo: str = ""
+    ) -> Tuple[str, str]:
+        asunto = f"Cita cancelada por {detalle['nombrePaciente']} ({detalle['fechaTexto']}) - NeuroPausa"
+        bloque_motivo = (
+            f"<p style='color:#666;font-size:14px;'><b>Motivo indicado por la paciente:</b> {motivo}</p>"
+            if motivo else ""
+        )
+        cuerpo = f"""
+            <h2 style="color:#2C3E50;margin-top:0;">Aviso de cancelación, {detalle['doctor']}</h2>
+            <p style="color:#555;font-size:15px;line-height:1.6;">
+                La paciente <b>{detalle['nombrePaciente']}</b> ha cancelado su cita del <b>{detalle['fechaTexto']} a las {detalle['horaTexto']}</b>.
+            </p>
+            {bloque_motivo}
+            <p style="color:#666;font-size:14px;line-height:1.5;">
+                Ese bloque horario ha quedado liberado automáticamente en tu agenda.
+            </p>
+        """
+        return asunto, self._envolver_plantilla_html("Aviso de cita cancelada", cuerpo)
+
+    # ===========================================================
+    # ENVÍOS ASÍNCRONOS (RF-59, RF-62, RF-78)
     # ===========================================================
 
     def _despachar_async(self, fn: Callable[[], None]) -> None:
@@ -401,10 +494,15 @@ class NotificacionesService:
         def _tarea():
             try:
                 detalle = self.obtener_detalle_cita(id_cita)
-                if not detalle or not detalle["correo"] or not detalle["notifCitas"]:
+                if not detalle:
                     return
-                asunto, html = self.construir_correo_confirmacion_cita(detalle)
-                self._enviar_correo_html(detalle["correo"], detalle["nombrePaciente"], asunto, html)
+                if detalle["correo"] and detalle["notifCitas"]:
+                    asunto, html = self.construir_correo_confirmacion_cita(detalle)
+                    self._enviar_correo_html(detalle["correo"], detalle["nombrePaciente"], asunto, html)
+                # RF-78: Notificar también al doctor cuando se agenda una cita
+                if detalle.get("correoDoctor"):
+                    asunto_doc, html_doc = self.construir_correo_doctor_nueva_cita(detalle)
+                    self._enviar_correo_html(detalle["correoDoctor"], detalle["doctor"], asunto_doc, html_doc)
             except Exception:
                 print(f"ERROR en envío de confirmación para cita {id_cita}:")
                 print(traceback.format_exc())
@@ -418,10 +516,15 @@ class NotificacionesService:
         def _tarea():
             try:
                 detalle = self.obtener_detalle_cita(id_cita)
-                if not detalle or not detalle["correo"] or not detalle["notifCitas"]:
+                if not detalle:
                     return
-                asunto, html = self.construir_correo_cita_reprogramada(detalle, fecha_anterior_str)
-                self._enviar_correo_html(detalle["correo"], detalle["nombrePaciente"], asunto, html)
+                if detalle["correo"] and detalle["notifCitas"]:
+                    asunto, html = self.construir_correo_cita_reprogramada(detalle, fecha_anterior_str)
+                    self._enviar_correo_html(detalle["correo"], detalle["nombrePaciente"], asunto, html)
+                # RF-78: Notificar también al doctor cuando se reprograma una cita
+                if detalle.get("correoDoctor"):
+                    asunto_doc, html_doc = self.construir_correo_doctor_cita_reprogramada(detalle, fecha_anterior_str)
+                    self._enviar_correo_html(detalle["correoDoctor"], detalle["doctor"], asunto_doc, html_doc)
             except Exception:
                 print(f"ERROR en envío de aviso de reprogramación para cita {id_cita}:")
                 print(traceback.format_exc())
@@ -432,10 +535,15 @@ class NotificacionesService:
         def _tarea():
             try:
                 detalle = self.obtener_detalle_cita(id_cita)
-                if not detalle or not detalle["correo"] or not detalle["notifCitas"]:
+                if not detalle:
                     return
-                asunto, html = self.construir_correo_cita_cancelada(detalle, motivo)
-                self._enviar_correo_html(detalle["correo"], detalle["nombrePaciente"], asunto, html)
+                if detalle["correo"] and detalle["notifCitas"]:
+                    asunto, html = self.construir_correo_cita_cancelada(detalle, motivo)
+                    self._enviar_correo_html(detalle["correo"], detalle["nombrePaciente"], asunto, html)
+                # RF-78: Notificar también al doctor cuando se cancela una cita
+                if detalle.get("correoDoctor"):
+                    asunto_doc, html_doc = self.construir_correo_doctor_cita_cancelada(detalle, motivo)
+                    self._enviar_correo_html(detalle["correoDoctor"], detalle["doctor"], asunto_doc, html_doc)
             except Exception:
                 print(f"ERROR en envío de aviso de cancelación para cita {id_cita}:")
                 print(traceback.format_exc())
