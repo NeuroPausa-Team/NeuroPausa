@@ -1941,6 +1941,294 @@ def mis_citas():
         print(traceback.format_exc())
         return jsonify({"error": "Error interno del servidor"}), 500
 
+
+# ===========================================================
+# REPROGRAMAR CITA (RF-50)
+# ===========================================================
+
+@app.route("/api/citas/<int:id_cita>/reprogramar", methods=["PUT"])
+def reprogramar_cita(id_cita):
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        nueva_fecha_str = datos.get("fechaHora")
+        nueva_fecha_local, err_fecha = normalizar_fecha_hora_peru(nueva_fecha_str)
+        if err_fecha:
+            return jsonify({"error": err_fecha}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                pac_row = cursor.fetchone()
+                if not pac_row:
+                    return jsonify({"error": "Perfil de paciente no encontrado"}), 404
+                dni_paciente = pac_row[0]
+
+                cursor.execute(
+                    """
+                    SELECT IdCita, DNIDoctor, FechaHoraCita, TipoCita, Estado, CodigoReserva
+                    FROM Cita
+                    WHERE IdCita = %s AND DNIPaciente = %s
+                    FOR UPDATE
+                    """,
+                    (id_cita, dni_paciente),
+                )
+                cita_row = cursor.fetchone()
+                if not cita_row:
+                    return jsonify({"error": "Cita no encontrada"}), 404
+
+                _, dni_doctor, fecha_actual, modalidad, estado_actual, _ = cita_row
+                puede, err_reprog = puede_reprogramar_cita(fecha_actual, estado_actual)
+                if not puede:
+                    return jsonify({"error": err_reprog}), 400
+
+                horario_ok, err_horario = validar_horario_cita(nueva_fecha_local, modalidad or "Presencial")
+                if not horario_ok:
+                    return jsonify({"error": err_horario}), 400
+
+                # RF-47: Anti-colisión doctor
+                cursor.execute(
+                    """
+                    SELECT 1 FROM Cita
+                    WHERE DNIDoctor = %s
+                      AND FechaHoraCita = %s
+                      AND IdCita <> %s
+                      AND COALESCE(Estado, 'Programada') <> 'Cancelada'
+                    FOR UPDATE
+                    """,
+                    (dni_doctor, nueva_fecha_local, id_cita),
+                )
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "El nuevo horario ya fue ocupado con este especialista. Elige otro bloque.",
+                        "conflictType": "doctor",
+                    }), 409
+
+                # RF-48: Anti-colisión paciente
+                cursor.execute(
+                    """
+                    SELECT 1 FROM Cita
+                    WHERE DNIPaciente = %s
+                      AND FechaHoraCita = %s
+                      AND IdCita <> %s
+                      AND COALESCE(Estado, 'Programada') <> 'Cancelada'
+                    FOR UPDATE
+                    """,
+                    (dni_paciente, nueva_fecha_local, id_cita),
+                )
+                if cursor.fetchone():
+                    return jsonify({
+                        "error": "Ya tienes otra cita en ese nuevo horario. Elige un bloque distinto.",
+                        "conflictType": "paciente",
+                    }), 409
+
+                cursor.execute(
+                    "UPDATE Cita SET FechaHoraCita = %s, Estado = 'Confirmada' WHERE IdCita = %s AND DNIPaciente = %s",
+                    (nueva_fecha_local, id_cita, dni_paciente),
+                )
+            conn.commit()
+        especialistas_service.invalidar_citas_usuario(session['user_id'])
+
+        return jsonify({
+            "mensaje": "Cita reprogramada correctamente",
+            "idCita": id_cita,
+            "fechaHora": nueva_fecha_local.isoformat(),
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except psycopg2.IntegrityError:
+        return jsonify({
+            "error": "Ese horario acaba de ser ocupado por otra reserva. Elige otro bloque.",
+            "conflictType": "doctor",
+        }), 409
+    except Exception:
+        print("ERROR EN PUT /api/citas/reprogramar:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# CANCELAR CITA (RF-51 - libera automáticamente el horario)
+# ===========================================================
+
+@app.route("/api/citas/<int:id_cita>/cancelar", methods=["POST"])
+def cancelar_cita(id_cita):
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                pac_row = cursor.fetchone()
+                if not pac_row:
+                    return jsonify({"error": "Perfil no encontrado"}), 404
+                dni_paciente = pac_row[0]
+
+                cursor.execute(
+                    """
+                    SELECT IdCita, Estado
+                    FROM Cita
+                    WHERE IdCita = %s AND DNIPaciente = %s
+                    FOR UPDATE
+                    """,
+                    (id_cita, dni_paciente),
+                )
+                cita_row = cursor.fetchone()
+                if not cita_row:
+                    return jsonify({"error": "Cita no encontrada"}), 404
+
+                estado_actual = (cita_row[1] or "Programada").strip()
+                if estado_actual == "Cancelada":
+                    return jsonify({"error": "Esta cita ya fue cancelada"}), 400
+                if estado_actual == "Realizada":
+                    return jsonify({"error": "No puedes cancelar una cita que ya fue realizada"}), 400
+
+                cursor.execute(
+                    "UPDATE Cita SET Estado = 'Cancelada' WHERE IdCita = %s AND DNIPaciente = %s",
+                    (id_cita, dni_paciente),
+                )
+            conn.commit()
+        especialistas_service.invalidar_citas_usuario(session['user_id'])
+
+        return jsonify({
+            "mensaje": "Cita cancelada correctamente. El horario quedó liberado.",
+            "idCita": id_cita,
+            "estado": "Cancelada",
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/citas/cancelar:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# DESCARGAR ARCHIVO .ICS (RF-55)
+# ===========================================================
+
+@app.route("/api/citas/<int:id_cita>/ics", methods=["GET"])
+def descargar_cita_ics(id_cita):
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        citas = especialistas_service.obtener_citas_usuario(session['user_id'])
+        cita = next((c for c in citas if int(c.get("idCita", -1)) == id_cita), None)
+        if not cita:
+            return jsonify({"error": "Cita no encontrada"}), 404
+
+        fecha_dt, err = normalizar_fecha_hora_peru(cita.get("fechaHora"))
+        if err or not fecha_dt:
+            return jsonify({"error": "Fecha de cita inválida"}), 400
+
+        ics_content = generar_contenido_ics(
+            id_cita=id_cita,
+            codigo_reserva=cita.get("codigoReserva") or f"NP-{id_cita:04d}",
+            doctor=cita.get("doctor") or "Especialista NeuroPausa",
+            especialidad=cita.get("especialidad") or "Especialista",
+            modalidad=cita.get("modalidad") or "Presencial",
+            fecha_hora=fecha_dt,
+            sede=cita.get("sede") or "",
+            direccion_sede=cita.get("direccionSede") or "",
+            enlace_virtual=cita.get("enlaceVirtual") or "",
+        )
+        from flask import Response
+        filename = f"cita-neuropausa-{cita.get('codigoReserva', id_cita)}.ics"
+        return Response(
+            ics_content,
+            mimetype="text/calendar; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    except Exception:
+        print("ERROR EN GET /api/citas/ics:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
+
+# ===========================================================
+# VALORACIÓN / RESEÑA PRIVADA DE CITA REALIZADA (RF-58)
+# ===========================================================
+
+@app.route("/api/citas/<int:id_cita>/resena", methods=["POST"])
+def guardar_resena_cita(id_cita):
+    try:
+        if 'user_id' not in session:
+            return jsonify({"error": "No has iniciado sesión"}), 401
+
+        datos = request.get_json() or {}
+        try:
+            calificacion = int(datos.get("calificacion"))
+        except (TypeError, ValueError):
+            return jsonify({"error": "Selecciona una calificación entre 1 y 5 estrellas"}), 400
+
+        if calificacion < 1 or calificacion > 5:
+            return jsonify({"error": "La calificación debe estar entre 1 y 5 estrellas"}), 400
+
+        resena = (datos.get("resena") or "").strip()
+        if len(resena) > 500:
+            return jsonify({"error": "La reseña privada no puede superar los 500 caracteres"}), 400
+
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                especialistas_service._repo._asegurar_esquema_citas(conn, cursor)
+                cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
+                pac_row = cursor.fetchone()
+                if not pac_row:
+                    return jsonify({"error": "Perfil no encontrado"}), 404
+                dni_paciente = pac_row[0]
+
+                cursor.execute(
+                    "SELECT IdCita, Estado, FechaHoraCita FROM Cita WHERE IdCita = %s AND DNIPaciente = %s",
+                    (id_cita, dni_paciente),
+                )
+                cita_row = cursor.fetchone()
+                if not cita_row:
+                    return jsonify({"error": "Cita no encontrada"}), 404
+
+                estado_actual = (cita_row[1] or "").strip()
+                fecha_cita = cita_row[2]
+                ahora = ahora_peru()
+                finalizada = estado_actual == "Realizada" or (
+                    estado_actual in ("Programada", "Confirmada")
+                    and fecha_cita is not None
+                    and (fecha_cita + datetime.timedelta(minutes=30)) <= ahora
+                )
+                if not finalizada:
+                    return jsonify({"error": "Solo puedes valorar citas marcadas como Realizadas"}), 400
+
+                cursor.execute(
+                    """
+                    UPDATE Cita
+                    SET Estado = 'Realizada', Calificacion = %s, ResenaPrivada = %s
+                    WHERE IdCita = %s AND DNIPaciente = %s
+                    """,
+                    (calificacion, resena, id_cita, dni_paciente),
+                )
+            conn.commit()
+        especialistas_service.invalidar_citas_usuario(session['user_id'])
+
+        return jsonify({
+            "mensaje": "Gracias por compartir tu valoración privada.",
+            "idCita": id_cita,
+            "calificacion": calificacion,
+            "resenaPrivada": resena,
+        }), 200
+
+    except PoolTimeoutError:
+        raise
+    except Exception:
+        print("ERROR EN POST /api/citas/resena:")
+        print(traceback.format_exc())
+        return jsonify({"error": "Error interno del servidor"}), 500
+
 # ===========================================================
 # RESUMEN PARA EL DASHBOARD (Inicio: RF-11, RF-12, RF-13, RF-15, RF-16)
 # ===========================================================
