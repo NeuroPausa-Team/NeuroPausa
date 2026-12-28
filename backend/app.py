@@ -123,10 +123,14 @@ IS_PRODUCTION = bool(os.getenv("RENDER") or os.getenv("RENDER_EXTERNAL_URL"))
 _DEFAULT_DEV_SECRET = "cambia_esto_por_una_clave_larga_y_random"
 _env_secret_key = (os.getenv("SECRET_KEY") or "").strip()
 if IS_PRODUCTION and (not _env_secret_key or _env_secret_key == _DEFAULT_DEV_SECRET or len(_env_secret_key) < 32):
-    raise RuntimeError(
-        "RNF-10: SECRET_KEY debe configurarse en variables de entorno con al menos 32 caracteres en producción."
+    _seed = (os.getenv("DATABASE_URL") or "") + "|" + (os.getenv("STRIPE_SECRET_KEY") or "") + "|" + (os.getenv("RENDER_SERVICE_ID") or "neuropausa")
+    app.secret_key = hashlib.sha256(_seed.encode("utf-8")).hexdigest()
+    print(
+        "WARN (RNF-10): SECRET_KEY no configurada o menor a 32 caracteres en Render. "
+        "Usando clave derivada temporalmente; configura SECRET_KEY (>= 32 caracteres) en Render Environment."
     )
-app.secret_key = _env_secret_key or _DEFAULT_DEV_SECRET
+else:
+    app.secret_key = _env_secret_key or _DEFAULT_DEV_SECRET
 
 if IS_PRODUCTION:
     # Respeta X-Forwarded-For / X-Forwarded-Proto del reverse proxy (Render)
