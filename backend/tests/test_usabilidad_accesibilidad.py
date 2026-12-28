@@ -2,7 +2,7 @@ import os
 import re
 import unittest
 
-ROOT_DIR = os.path.dirname(os.path.dirname(__file__))
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 AUTH_PAGES_DIR = os.path.join(ROOT_DIR, "frontend", "auth", "presentation", "pages")
 DASHBOARD_PAGES_DIR = os.path.join(ROOT_DIR, "frontend", "dashboard", "presentation", "pages")
 A11Y_CSS_PATH = os.path.join(ROOT_DIR, "frontend", "shared", "styles", "neuropausa-a11y.css")

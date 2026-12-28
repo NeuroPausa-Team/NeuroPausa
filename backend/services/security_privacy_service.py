@@ -80,6 +80,7 @@ ALLOWED_ORIGINS_SET = frozenset(ALLOWED_ORIGINS)
 
 DEFAULT_PROD_ORIGIN = "https://neuropausa-team.github.io"
 DEFAULT_DEV_ORIGIN = "http://127.0.0.1:5501"
+GITHUB_PAGES_SUBPATH = "/NeuroPausa"
 
 
 def es_origen_permitido(origin: Optional[str]) -> bool:
@@ -97,6 +98,16 @@ def obtener_origen_permitido(origin: Optional[str], is_production: bool = False)
     if es_origen_permitido(origin):
         return origin.strip().rstrip("/")
     return DEFAULT_PROD_ORIGIN if is_production else DEFAULT_DEV_ORIGIN
+
+
+def construir_dashboard_url(origin: Optional[str], is_production: bool = False) -> str:
+    """
+    Construye la URL absoluta de retorno al dashboard respetando el subpath
+    '/NeuroPausa' cuando el origen corresponde a GitHub Pages.
+    """
+    safe_origin = obtener_origen_permitido(origin, is_production=is_production)
+    prefix = GITHUB_PAGES_SUBPATH if safe_origin == DEFAULT_PROD_ORIGIN else ""
+    return f"{safe_origin}{prefix}/frontend/dashboard/presentation/pages/dashboard.html"
 
 
 def validar_reset_base_url(url_raw: Optional[str]) -> str:

@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
-BACKEND_DIR = os.path.dirname(__file__)
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_DIR = os.path.dirname(BACKEND_DIR)
 sys.path.insert(0, BACKEND_DIR)
 

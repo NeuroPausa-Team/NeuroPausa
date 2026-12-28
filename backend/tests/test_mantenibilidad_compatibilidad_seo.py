@@ -8,7 +8,7 @@ import sys
 import unittest
 import xml.etree.ElementTree as ET
 
-BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_DIR = os.path.dirname(BACKEND_DIR)
 FRONTEND_DIR = os.path.join(ROOT_DIR, "frontend")
 LANDING_PAGES_DIR = os.path.join(FRONTEND_DIR, "landingpage", "presentation", "pages")
