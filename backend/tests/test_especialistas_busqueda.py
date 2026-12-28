@@ -102,6 +102,10 @@ class FakeCitaCursor:
             self._result = [("12345678",)]
         elif "select 1 from cita" in q:
             self._result = []
+        elif q.startswith("insert into cita"):
+            self._result = [(101,)]
+        elif "select nombresede, direccion from sede" in q:
+            self._result = [("Clínica San Isidro", "Av. Rivera Navarrete 123")]
         else:
             self._result = []
 
@@ -246,8 +250,19 @@ class Modulo5EspecialistasTests(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["user_id"] = 1
 
-        fecha_futura = (datetime.now() + timedelta(days=5)).replace(microsecond=0).isoformat()
-        with patch.object(backend_app, "get_connection", return_value=FakeCitaConn()):
+        dia_base = datetime.now() + timedelta(days=5)
+        while dia_base.weekday() >= 5:
+            dia_base += timedelta(days=1)
+        fecha_futura = dia_base.replace(hour=10, minute=0, second=0, microsecond=0).isoformat()
+        with patch.object(backend_app, "get_connection", return_value=FakeCitaConn()), \
+             patch.object(
+                 backend_app.doctor_repo,
+                 "obtener_reglas_fecha_para_reserva",
+                 return_value={"bloqueado": False, "motivoBloqueo": "", "usaPersonalizado": False, "ventanas": []},
+             ), \
+             patch.object(backend_app.especialistas_service._repo, "_asegurar_esquema_citas", create=True), \
+             patch.object(backend_app.notificaciones_service, "enviar_confirmacion_cita_async"), \
+             patch.object(backend_app.auditoria_service, "registrar_evento"):
             res_bad = self.client.post(
                 "/api/agendar-cita",
                 json={
