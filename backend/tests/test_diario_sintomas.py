@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as backend_app
 from services.diario_service import (
@@ -383,6 +383,29 @@ class Modulo3DiarioTests(unittest.TestCase):
         # Puntaje de sueño óptimo vs malo (RF-28)
         self.assertEqual(calcular_puntaje_sueno(8.0, 0), 5)
         self.assertEqual(calcular_puntaje_sueno(4.5, 3), 1)
+
+    def test_diario_insights_plan_free_sin_registros_y_resiliencia_microhabito(self):
+        # Plan Free sin registros previos -> devuelve 2 micro-hábitos por defecto (200 OK)
+        res_empty = self.client.get("/api/diario-insights")
+        self.assertEqual(res_empty.status_code, 200)
+        data_empty = res_empty.get_json()
+        self.assertEqual(len(data_empty["microhabitos"]), 2)
+        self.assertIsNone(data_empty["sintomaPredominante"])
+        self.assertEqual(data_empty["completadosHoy"], 0)
+
+        # Simular fallo puntual en consulta a MicroHabitoDiario -> no debe devolver 500
+        orig_execute = FakeDiarioCursor.execute
+
+        def failing_microhabito(cursor_self, sql, params=None):
+            if "from microhabitodiario" in " ".join(sql.split()).lower():
+                raise RuntimeError("Fallo simulado de tabla MicroHabitoDiario")
+            return orig_execute(cursor_self, sql, params)
+
+        with patch.object(FakeDiarioCursor, "execute", failing_microhabito):
+            res_resiliente = self.client.get("/api/diario-insights")
+            self.assertEqual(res_resiliente.status_code, 200)
+            data_res = res_resiliente.get_json()
+            self.assertEqual(len(data_res["microhabitos"]), 2)
 
 
 if __name__ == "__main__":

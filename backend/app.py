@@ -13,6 +13,7 @@ import secrets
 import hashlib
 import smtplib
 import atexit
+import threading
 from functools import wraps
 from concurrent.futures import ThreadPoolExecutor
 from email.mime.multipart import MIMEMultipart
@@ -89,6 +90,7 @@ from services.perfil_service import (
 from services.security_privacy_service import (
     ALLOWED_ORIGINS,
     InMemoryRateLimiter,
+    construir_dashboard_url,
     es_origen_permitido,
     es_ruta_datos_sensibles,
     hash_password_seguro,
@@ -1140,36 +1142,40 @@ def catalogo_sintomas():
 # ===========================================================
 
 _diario_schema_checked = False
+_diario_schema_lock = threading.Lock()
 
 
 def _asegurar_esquema_diario(conn, cursor):
     global _diario_schema_checked
     if _diario_schema_checked:
         return
-    try:
-        cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS NivelEnergia INTEGER")
-        cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS HorasSueno NUMERIC(4,1)")
-        cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS DespertaresNocturnos INTEGER")
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS MicroHabitoDiario (
-                IdHabitoDiario SERIAL PRIMARY KEY,
-                DNIPaciente VARCHAR(20) NOT NULL,
-                Fecha DATE NOT NULL,
-                ClaveHabito VARCHAR(60) NOT NULL,
-                Completado BOOLEAN NOT NULL DEFAULT TRUE,
-                FechaActualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE (DNIPaciente, Fecha, ClaveHabito)
-            )
-            """
-        )
-        conn.commit()
-        _diario_schema_checked = True
-    except Exception:
+    with _diario_schema_lock:
+        if _diario_schema_checked:
+            return
         try:
-            conn.rollback()
+            cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS NivelEnergia INTEGER")
+            cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS HorasSueno NUMERIC(4,1)")
+            cursor.execute("ALTER TABLE DiarioSintoma ADD COLUMN IF NOT EXISTS DespertaresNocturnos INTEGER")
+            cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS MicroHabitoDiario (
+                    IdHabitoDiario SERIAL PRIMARY KEY,
+                    DNIPaciente VARCHAR(20) NOT NULL,
+                    Fecha DATE NOT NULL,
+                    ClaveHabito VARCHAR(60) NOT NULL,
+                    Completado BOOLEAN NOT NULL DEFAULT TRUE,
+                    FechaActualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE (DNIPaciente, Fecha, ClaveHabito)
+                )
+                """
+            )
+            conn.commit()
+            _diario_schema_checked = True
         except Exception:
-            pass
+            try:
+                conn.rollback()
+            except Exception:
+                pass
 
 
 def _obtener_racha_paciente(cursor, dni_paciente):
@@ -1557,15 +1563,23 @@ def diario_insights():
                 registros = _consultar_registros_diario(cursor, dni_paciente, limit=10)
                 racha, registro_hoy = _obtener_racha_paciente(cursor, dni_paciente)
 
-                cursor.execute(
-                    """
-                    SELECT ClaveHabito
-                    FROM MicroHabitoDiario
-                    WHERE DNIPaciente = %s AND Fecha = %s AND Completado = TRUE
-                    """,
-                    (dni_paciente, hoy),
-                )
-                completados_hoy = {row[0] for row in cursor.fetchall() if row[0]}
+                completados_hoy = set()
+                try:
+                    cursor.execute(
+                        """
+                        SELECT ClaveHabito
+                        FROM MicroHabitoDiario
+                        WHERE DNIPaciente = %s AND Fecha = %s AND Completado = TRUE
+                        """,
+                        (dni_paciente, hoy),
+                    )
+                    completados_hoy = {row[0] for row in cursor.fetchall() if row[0]}
+                except Exception:
+                    try:
+                        conn.rollback()
+                    except Exception:
+                        pass
+                    completados_hoy = set()
 
         hoy_iso = hoy.isoformat()
         sintomas_hoy = []
@@ -3553,8 +3567,7 @@ def crear_sesion_pago():
             return jsonify({"error": "Plan no válido"}), 400
 
         cfg = planes_config[plan]
-        origin = obtener_origen_permitido(request.headers.get("Origin"), is_production=IS_PRODUCTION)
-        dashboard_url = f"{origin}/frontend/dashboard/presentation/pages/dashboard.html"
+        dashboard_url = construir_dashboard_url(request.headers.get("Origin"), is_production=IS_PRODUCTION)
 
         if cfg["price_id"]:
             line_item = {"price": cfg["price_id"], "quantity": 1}

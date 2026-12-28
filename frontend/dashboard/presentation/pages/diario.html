@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Diario - NeuroPausa</title>
-    <link rel="stylesheet" href="../styles/stylesdiario.css">
+    <link rel="stylesheet" href="../styles/diario.css?v=3">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
     <script src="../../../shared/config/api-config.js?v=1"></script>
     <script src="../../../shared/domains/diario.domain.js?v=1"></script>
@@ -573,6 +573,31 @@
         }
     }
 
+    const MICROHABITOS_RESPALDO = [
+        {
+            clave: 'descanso-consciente',
+            titulo: 'Descanso consciente',
+            descripcion: 'Evita pantallas 45 min antes de dormir para mejorar la calidad del sueño.',
+            imagen: '../../../shared/assets/images/buensuenio.jpeg',
+            completado: false
+        },
+        {
+            clave: 'respiracion-478',
+            titulo: 'Respiración 4-7-8',
+            descripcion: 'Inhala 4 s, sostén 7 s y exhala 8 s para calmar la mente en minutos.',
+            imagen: '../../../shared/assets/images/manejoestres.jpg',
+            completado: false
+        }
+    ];
+
+    function renderInsightsFallback() {
+        renderInsights({
+            microhabitos: MICROHABITOS_RESPALDO,
+            sintomaPredominante: null,
+            racha: 0
+        });
+    }
+
     async function init() {
         // Pintar catálogo cacheado al instante solo si la sesión está marcada en esta pestaña
         try {
@@ -586,12 +611,11 @@
         } catch (_) {}
 
         try {
-            const [resUsuario, resEstado, resCatalogo, resRecientes, resInsights] = await Promise.all([
+            // Lote 1: Auth, perfil y catálogo (evita saturar DB_POOL_MAX=5 en Render)
+            const [resUsuario, resEstado, resCatalogo] = await Promise.all([
                 fetch(`${API_URL}/api/usuario-actual`, { credentials: 'include' }),
                 fetch(`${API_URL}/api/estado-perfil`, { credentials: 'include' }),
-                fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' }),
-                fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' }),
-                fetch(`${API_URL}/api/diario-insights`, { credentials: 'include' })
+                fetch(`${API_URL}/api/catalogo-sintomas`, { credentials: 'include' })
             ]);
 
             if (!NeuroPausaSession.manejarRespuestaAuth(resUsuario)) {
@@ -614,17 +638,31 @@
                 renderChipsSintomas(catalogoSintomas);
             }
 
+            // Lote 2: Registros recientes y micro-hábitos / insights
+            const [resRecientes, resInsights] = await Promise.all([
+                fetch(`${API_URL}/api/diario-reciente`, { credentials: 'include' }),
+                fetch(`${API_URL}/api/diario-insights`, { credentials: 'include' })
+            ]);
+
             if (resRecientes.ok) {
                 const registros = await resRecientes.json();
                 renderRegistrosRecientes(registros);
+            } else {
+                const contenedor = document.getElementById('lista-registros');
+                if (contenedor) {
+                    contenedor.innerHTML = '<p class="sin-registros">No pudimos cargar tus registros en este momento. Intenta recargar en unos segundos.</p>';
+                }
             }
 
             if (resInsights.ok) {
                 const insights = await resInsights.json();
                 renderInsights(insights);
+            } else {
+                setTimeout(() => cargarInsightsDiario(false), 1200);
             }
         } catch (error) {
             console.error(error);
+            renderInsightsFallback();
             NeuroPausaSession.manejarErrorRedAuth();
         }
     }
@@ -807,14 +845,30 @@
         }
     }
 
-    async function cargarInsightsDiario() {
+    async function cargarInsightsDiario(permitirReintento = true) {
         try {
             const respuesta = await fetch(`${API_URL}/api/diario-insights`, { credentials: 'include' });
-            if (!respuesta.ok) return;
+            if (!respuesta.ok) {
+                if (permitirReintento) {
+                    setTimeout(() => cargarInsightsDiario(false), 1200);
+                } else {
+                    renderInsightsFallback();
+                }
+                return;
+            }
             const data = await respuesta.json();
+            if (!data || !Array.isArray(data.microhabitos) || data.microhabitos.length === 0) {
+                renderInsightsFallback();
+                return;
+            }
             renderInsights(data);
         } catch (error) {
             console.error(error);
+            if (permitirReintento) {
+                setTimeout(() => cargarInsightsDiario(false), 1200);
+            } else {
+                renderInsightsFallback();
+            }
         }
     }
 

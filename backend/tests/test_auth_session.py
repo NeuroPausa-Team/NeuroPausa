@@ -6,7 +6,7 @@ from unittest.mock import patch
 # Desactivar rate limiter global durante pruebas unitarias para no interferir con RF-09
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as backend_app
 from services.auth_security_service import LoginAttemptTracker, RecoveryTokenStore

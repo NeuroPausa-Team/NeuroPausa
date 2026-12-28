@@ -9,13 +9,15 @@ from werkzeug.security import check_password_hash
 
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 
-sys.path.insert(0, os.path.dirname(__file__))
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, BACKEND_DIR)
 
 import app as backend_app
 from services.security_privacy_service import (
     ALLOWED_ORIGINS,
     InMemoryRateLimiter,
     asegurar_ssl_database_url,
+    construir_dashboard_url,
     es_hash_seguro,
     es_origen_permitido,
     hash_password_seguro,
@@ -152,8 +154,7 @@ class ModuloSeguridadPrivacidadTests(unittest.TestCase):
             self.assertEqual(res_http.status_code, 403)
 
     def test_rnf07_auditoria_sql_parametrizado(self):
-        backend_dir = os.path.dirname(__file__)
-        with open(os.path.join(backend_dir, "app.py"), encoding="utf-8") as f:
+        with open(os.path.join(BACKEND_DIR, "app.py"), encoding="utf-8") as f:
             app_src = f.read()
         # No debe existir interpolación directa de nombres de tabla en DELETE/INSERT
         self.assertNotRegex(app_src, r'cursor\.execute\(f"DELETE FROM \{')
@@ -172,6 +173,19 @@ class ModuloSeguridadPrivacidadTests(unittest.TestCase):
         self.assertEqual(
             validar_reset_base_url("https://phishing.evil.com/recuperar.html"),
             "https://neuropausa-team.github.io/NeuroPausa/frontend/auth/presentation/pages/recuperar.html",
+        )
+        # Regresión Stripe 404: GitHub Pages debe incluir /NeuroPausa; local no
+        self.assertEqual(
+            construir_dashboard_url("https://neuropausa-team.github.io", is_production=True),
+            "https://neuropausa-team.github.io/NeuroPausa/frontend/dashboard/presentation/pages/dashboard.html",
+        )
+        self.assertEqual(
+            construir_dashboard_url("https://atacante.evil.com", is_production=True),
+            "https://neuropausa-team.github.io/NeuroPausa/frontend/dashboard/presentation/pages/dashboard.html",
+        )
+        self.assertEqual(
+            construir_dashboard_url("http://127.0.0.1:5501", is_production=False),
+            "http://127.0.0.1:5501/frontend/dashboard/presentation/pages/dashboard.html",
         )
 
         # Petición POST con Origin no autorizado -> 403
@@ -213,12 +227,12 @@ class ModuloSeguridadPrivacidadTests(unittest.TestCase):
         self.assertEqual(self.db["citas"][888]["estado"], "Programada")
 
     def test_rnf10_secretos_fuera_del_repositorio(self):
-        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+        repo_root = os.path.abspath(os.path.join(BACKEND_DIR, ".."))
         tracked = subprocess.check_output(["git", "ls-files"], cwd=repo_root, text=True).splitlines()
         self.assertNotIn(".env", tracked)
         self.assertNotIn("backend/.env", tracked)
 
-        env_example = os.path.join(os.path.dirname(__file__), ".env.example")
+        env_example = os.path.join(BACKEND_DIR, ".env.example")
         self.assertTrue(os.path.exists(env_example))
         with open(env_example, encoding="utf-8") as f:
             contenido = f.read()
