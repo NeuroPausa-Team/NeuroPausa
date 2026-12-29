@@ -417,6 +417,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/manejoestres.jpg",
             "sintomaAsociado": "Cambios de ánimo",
         },
+        {
+            "clave": "musica-calma-5min",
+            "titulo": "5 minutos de música serena",
+            "descripcion": "Escucha una canción que te transmita paz mientras te regalas una pausa sin apuros.",
+            "imagen": "../../../shared/assets/images/AnimoFeliz.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "gratitud-breve-hoy",
+            "titulo": "Nombrar 2 cosas que agradeces hoy",
+            "descripcion": "Reconoce dos momentos pequeños que te dieron alivio o compañía en el día.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "caminata-cambio-aire",
+            "titulo": "Cambiar de espacio por 5 minutos",
+            "descripcion": "Sal a tomar aire fresco o cambia de habitación para interrumpir el ciclo de irritabilidad.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "autocompasion-pausa",
+            "titulo": "Mensaje de autocompasión",
+            "descripcion": "Háblate con la misma amabilidad con la que acompañarías a una amiga en un día difícil.",
+            "imagen": "../../../shared/assets/images/cambioemocion.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
     ],
 }
 
