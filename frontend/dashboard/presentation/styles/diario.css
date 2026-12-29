@@ -1057,5 +1057,24 @@ textarea {
 
     .energia-grid { flex-direction: column; }
     .sueno-grid { grid-template-columns: 1fr; }
+
+    .ia-box {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .ia-box-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    .ia-premium-pill {
+        white-space: normal;
+    }
+
+    .ia-body {
+        padding: 12px 14px;
+    }
     .diario-toast { left: 16px; right: 16px; bottom: 16px; max-width: none; }
 }
