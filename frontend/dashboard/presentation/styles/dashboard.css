@@ -215,7 +215,8 @@ body {
     display: none;
     position: fixed;
     top: 16px;
-    left: 16px;
+    right: 16px;
+    left: auto;
     background: #1F3326;
     color: white;
     padding: 8px 12px;
@@ -256,23 +257,29 @@ body {
 
     .sidebar {
         position: fixed;
-        left: -240px;
+        left: auto;
+        right: -260px;
         top: 0;
         bottom: 0;
         z-index: 90;
-        transition: left 0.3s ease;
+        transition: right 0.3s ease;
         width: 220px;
-        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.22);
     }
 
-    .sidebar.active { left: 0; }
+    .sidebar.active { right: 0; }
 
     .contenido {
         width: 100%;
         max-width: 100%;
         min-width: 0;
         margin-left: 0;
-        padding: 76px 16px 36px 16px;
+        padding: 20px 16px 36px 16px;
+    }
+
+    .saludo-chico,
+    #nombre-usuario {
+        padding-right: 58px;
     }
 
     .tarjetas-resumen {
