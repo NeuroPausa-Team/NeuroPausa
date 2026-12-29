@@ -1055,12 +1055,12 @@ textarea {
         max-width: 100%;
         min-width: 0;
         margin-left: 0;
-        padding: 20px 16px 36px 16px;
+        padding: 36px 16px 36px 16px;
     }
 
-    .contenido > .paso-label,
-    .contenido > h1 {
-        padding-right: 58px;
+    .contenido .paso-label,
+    .contenido h1 {
+        padding-right: 68px;
     }
 
     .energia-grid { flex-direction: column; }

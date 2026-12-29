@@ -798,9 +798,9 @@ body {
         transition: right 0.25s ease;
     }
     .sidebar.abierto { right: 0; }
-    .contenido { margin-left: 0; padding: 20px 18px 28px 18px; }
-    .contenido > header,
-    .contenido > h1,
-    .top-header { padding-right: 58px; }
+    .contenido { margin-left: 0; padding: 36px 18px 28px 18px; }
+    .contenido header,
+    .contenido h1,
+    .top-header { padding-right: 68px; }
     .diario-resumen-kpis { grid-template-columns: repeat(2, 1fr); }
 }

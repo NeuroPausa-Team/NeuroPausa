@@ -124,6 +124,12 @@ button.menu-toggle {
         right: 16px;
         top: 16px;
     }
+
+    .contenido .paso-label,
+    .contenido .saludo-chico,
+    .contenido h1 {
+        padding-right: 68px;
+    }
 }
 
 /* RNF-18: Mejorar contraste de textos secundarios apagados (WCAG AA) */
