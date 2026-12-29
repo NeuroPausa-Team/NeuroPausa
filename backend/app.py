@@ -965,12 +965,12 @@ def _construir_saludo_personalizado(nombre, trato_preferido):
         }
     if trato == "masculino":
         return {
-            "saludoChico": f"{momento}, bienvenido de nuevo",
+            "saludoChico": f"{momento}",
             "saludo": f"Bienvenido, {nombre_limpio}",
             "mensajeSaludo": "Nos alegra acompañarte hoy. Tómate un momento para cuidar tu bienestar.",
         }
     return {
-        "saludoChico": f"{momento}, bienvenida de nuevo",
+        "saludoChico": f"{momento}",
         "saludo": f"Bienvenida, {nombre_limpio}",
         "mensajeSaludo": "Nos alegra acompañarte hoy. Tómate una pausa para escuchar cómo te sientes.",
     }
