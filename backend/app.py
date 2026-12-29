@@ -2707,6 +2707,102 @@ def agendar_cita():
         return jsonify({"error": "Error interno del servidor"}), 500
 
 
+@app.route("/api/solicitar-cita-publica", methods=["POST"])
+@limiter.limit("10 per minute")
+def solicitar_cita_publica():
+    """
+    Recibe una solicitud de cita desde la página pública cita.html,
+    valida modalidad/sede y envía notificación por correo electrónico.
+    """
+    try:
+        datos = request.get_json() or {}
+        nombre = (datos.get("nombre") or "").strip()
+        edad_raw = datos.get("edad")
+        correo = normalizar_correo(datos.get("correo") or "")
+        telefono = (datos.get("telefono") or "").strip()
+        modalidad = (datos.get("modalidad") or "").strip()
+        sede = (datos.get("sede") or "").strip()
+        direccion = (datos.get("direccion") or "").strip()[:200]
+        fecha_preferida = (datos.get("fechaPreferida") or "").strip()[:30]
+        hora_preferida = (datos.get("horaPreferida") or "").strip()[:20]
+        motivo = (datos.get("motivo") or "").strip()[:800]
+
+        if len(nombre) < 2:
+            return jsonify({"error": "Ingresa tu nombre completo"}), 400
+        if not validar_correo(correo):
+            return jsonify({"error": "Ingresa un correo electrónico válido"}), 400
+        if len(telefono) < 7:
+            return jsonify({"error": "Ingresa un teléfono de contacto válido"}), 400
+
+        edad_int = None
+        if edad_raw not in (None, ""):
+            try:
+                edad_int = int(edad_raw)
+            except (TypeError, ValueError):
+                return jsonify({"error": "Ingresa una edad válida"}), 400
+            if edad_int < 18 or edad_int > 100:
+                return jsonify({"error": "La edad debe estar entre 18 y 100 años"}), 400
+
+        if modalidad not in ("Virtual", "Presencial"):
+            return jsonify({"error": "Selecciona una modalidad válida (Virtual o Presencial)"}), 400
+        if modalidad == "Presencial" and not sede:
+            return jsonify({"error": "Selecciona una sede en Lima para citas presenciales"}), 400
+        if modalidad == "Virtual":
+            sede = ""
+
+        solicitud = {
+            "nombre": nombre,
+            "edad": edad_int,
+            "correo": correo,
+            "telefono": telefono,
+            "modalidad": modalidad,
+            "sede": sede,
+            "direccion": direccion,
+            "fechaPreferida": fecha_preferida,
+            "horaPreferida": hora_preferida,
+            "motivo": motivo,
+        }
+
+        correo_ok, correo_err = notificaciones_service.enviar_confirmacion_solicitud_cita_publica(solicitud)
+
+        try:
+            auditoria_service.registrar_evento(
+                tipo_evento="CITA_PUBLICA_SOLICITADA",
+                id_usuario=session.get("user_id"),
+                rol_usuario=session.get("rol", "Visitante"),
+                entidad="SolicitudCitaPublica",
+                entidad_id=None,
+                detalle={
+                    "correo": correo,
+                    "modalidad": modalidad,
+                    "sede": sede or None,
+                    "correoEnviado": correo_ok,
+                },
+                ip_origen=_ip_cliente(),
+            )
+        except Exception:
+            pass
+
+        if not correo_ok:
+            return jsonify({
+                "mensaje": "Solicitud recibida, pero no pudimos enviar el correo de confirmación en este momento. Nuestro equipo se pondrá en contacto contigo.",
+                "correoEnviado": False,
+                "detalleCorreo": correo_err,
+                "solicitud": solicitud,
+            }), 201
+
+        return jsonify({
+            "mensaje": f"Solicitud recibida. Hemos enviado la confirmación de tu cita a {correo}.",
+            "correoEnviado": True,
+            "solicitud": solicitud,
+        }), 201
+
+    except Exception:
+        print("ERROR EN /api/solicitar-cita-publica:")
+        print(traceback.format_exc())
+        return jsonify({"error": "No se pudo procesar tu solicitud en este momento"}), 500
+
+
 # ===========================================================
 # MIS CITAS AGENDADAS
 # ===========================================================

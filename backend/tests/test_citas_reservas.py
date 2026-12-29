@@ -468,6 +468,68 @@ class Modulo6CitasTests(unittest.TestCase):
         ics = generar_contenido_ics(99, "NP-20261226-0099", "Dra. Elena Vargas", "Ginecología", "Virtual", fh_pasada)
         self.assertIn("END:VCALENDAR", ics)
 
+    def test_solicitar_cita_publica_envia_correo_y_valida_sede_virtual(self):
+        enviados = []
+
+        def fake_enviar(correo_dest, nombre_dest, asunto, html_content):
+            enviados.append((correo_dest, nombre_dest, asunto, html_content))
+            return True, None
+
+        with patch.object(backend_app.notificaciones_service, "_enviar_correo_html", side_effect=fake_enviar):
+            # Modalidad Virtual: limpia sede aunque venga enviada y envía correo
+            res_virtual = self.client.post(
+                "/api/solicitar-cita-publica",
+                json={
+                    "nombre": "Ana Torres",
+                    "edad": 48,
+                    "correo": "ana@ejemplo.com",
+                    "telefono": "+51 999 888 777",
+                    "modalidad": "Virtual",
+                    "sede": "Miraflores",
+                    "fechaPreferida": "2027-01-15",
+                    "horaPreferida": "10:00",
+                    "motivo": "Consulta sobre insomnio",
+                },
+            )
+            self.assertEqual(res_virtual.status_code, 201)
+            data_v = res_virtual.get_json()
+            self.assertTrue(data_v["correoEnviado"])
+            self.assertEqual(data_v["solicitud"]["sede"], "")
+            self.assertEqual(len(enviados), 1)
+            self.assertEqual(enviados[0][0], "ana@ejemplo.com")
+            self.assertIn("Virtual", enviados[0][3])
+            self.assertNotIn("Miraflores", enviados[0][3])
+
+            # Modalidad Presencial sin sede -> 400
+            res_sin_sede = self.client.post(
+                "/api/solicitar-cita-publica",
+                json={
+                    "nombre": "Ana Torres",
+                    "edad": 48,
+                    "correo": "ana@ejemplo.com",
+                    "telefono": "+51 999 888 777",
+                    "modalidad": "Presencial",
+                    "sede": "",
+                },
+            )
+            self.assertEqual(res_sin_sede.status_code, 400)
+
+            # Modalidad Presencial con sede -> 201 y correo incluye sede
+            res_pres = self.client.post(
+                "/api/solicitar-cita-publica",
+                json={
+                    "nombre": "Ana Torres",
+                    "edad": 48,
+                    "correo": "ana@ejemplo.com",
+                    "telefono": "+51 999 888 777",
+                    "modalidad": "Presencial",
+                    "sede": "San Isidro",
+                },
+            )
+            self.assertEqual(res_pres.status_code, 201)
+            self.assertEqual(len(enviados), 2)
+            self.assertIn("San Isidro", enviados[1][3])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
