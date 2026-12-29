@@ -285,6 +285,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/bienestar.jpg",
             "sintomaAsociado": "Ansiedad",
         },
+        {
+            "clave": "respiracion-cuadrada-4444",
+            "titulo": "Respiración cuadrada 4-4-4-4",
+            "descripcion": "Inhala 4 s, retén 4 s, exhala 4 s y espera 4 s durante 5 rondas lentas.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "pausa-notificaciones-30",
+            "titulo": "30 minutos sin notificaciones",
+            "descripcion": "Silencia alertas del celular media hora para reducir la sobrecarga mental.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "estiramiento-cuello-calma",
+            "titulo": "Soltar mandíbula y hombros",
+            "descripcion": "Baja los hombros, despega la lengua del paladar y haz 3 exhalaciones largas.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "escritura-preocupacion",
+            "titulo": "Separar lo que sí puedes controlar",
+            "descripcion": "Escribe en una línea qué depende de ti hoy y pospón el resto con compasión.",
+            "imagen": "../../../shared/assets/images/cambioemocion.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
     ],
     "niebla mental": [
         {
