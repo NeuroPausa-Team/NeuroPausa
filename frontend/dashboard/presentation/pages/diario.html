@@ -327,8 +327,8 @@
         const completados = habitos.filter(h => h.completado).length;
         progresoEl.textContent = `${completados}/${habitos.length} hoy`;
         contextoEl.textContent = data.sintomaPredominante
-            ? `Adaptados a tu síntoma más registrado: ${data.sintomaPredominante}`
-            : 'Sugerencias de bienestar diario para tu autocuidado';
+            ? `Se renuevan cada día · Adaptados a tu síntoma: ${data.sintomaPredominante}`
+            : 'Se renuevan cada día · Sugerencias de bienestar diario para tu autocuidado';
 
         listaEl.innerHTML = '';
         habitos.forEach(h => {
