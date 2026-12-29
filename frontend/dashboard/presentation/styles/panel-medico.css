@@ -166,7 +166,8 @@ body {
     display: none;
     position: fixed;
     top: 14px;
-    left: 14px;
+    right: 14px;
+    left: auto;
     z-index: 1001;
     background: #1F3326;
     color: #ffffff;
@@ -790,11 +791,16 @@ body {
     .menu-toggle { display: block; }
     .sidebar {
         position: fixed;
-        left: -260px;
+        left: auto;
+        right: -260px;
         z-index: 1000;
-        transition: left 0.25s ease;
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.22);
+        transition: right 0.25s ease;
     }
-    .sidebar.abierto { left: 0; }
-    .contenido { margin-left: 0; padding: 64px 18px 28px 18px; }
+    .sidebar.abierto { right: 0; }
+    .contenido { margin-left: 0; padding: 20px 18px 28px 18px; }
+    .contenido > header,
+    .contenido > h1,
+    .top-header { padding-right: 58px; }
     .diario-resumen-kpis { grid-template-columns: repeat(2, 1fr); }
 }
