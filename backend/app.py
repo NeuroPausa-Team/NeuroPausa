@@ -1545,6 +1545,11 @@ def diario_insights():
             return jsonify({"error": "No hay sesión activa"}), 401
 
         hoy = fecha_hoy_peru()
+        sub_info = obtener_suscripcion_usuario(session['user_id'])
+        plan_actual = sub_info.get("plan", "free")
+        estado_sub = sub_info.get("estado", "free")
+        es_premium = (estado_sub == "activa" and plan_actual in DURACION_PLANES_DIAS)
+        session["plan_activo"] = plan_actual
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
@@ -1559,7 +1564,10 @@ def diario_insights():
                         "completadosHoy": 0,
                         "totalHabitos": len(habitos),
                         "fechaRotacion": hoy.isoformat(),
-                        "asistenteIA": generar_mensaje_asistente_ia([]),
+                        "esPremium": es_premium,
+                        "plan": plan_actual,
+                        "estadoSuscripcion": estado_sub,
+                        "asistenteIA": generar_mensaje_asistente_ia([], es_premium=es_premium),
                         "racha": 0,
                         "registroHoy": False,
                     }), 200
@@ -1598,7 +1606,7 @@ def diario_insights():
         habitos, sintoma_top = seleccionar_microhabitos_contextuales(
             sintomas_hoy, sintomas_recientes, completados_hoy, fecha=hoy
         )
-        asistente = generar_mensaje_asistente_ia(registros)
+        asistente = generar_mensaje_asistente_ia(registros, es_premium=es_premium)
         completados_en_lista = sum(1 for h in habitos if h["completado"])
 
         return jsonify({
@@ -1607,6 +1615,9 @@ def diario_insights():
             "completadosHoy": completados_en_lista,
             "totalHabitos": len(habitos),
             "fechaRotacion": hoy.isoformat(),
+            "esPremium": es_premium,
+            "plan": plan_actual,
+            "estadoSuscripcion": estado_sub,
             "asistenteIA": asistente,
             "racha": racha,
             "registroHoy": registro_hoy,
