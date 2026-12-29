@@ -362,6 +362,8 @@
         document.querySelectorAll('.panel-seccion').forEach(s => s.classList.toggle('active', s.id === `sec-${tab}`));
         document.getElementById('admin-titulo').textContent = TITULOS_TAB[tab] || 'Panel Administrador';
         document.getElementById('sidebar')?.classList.remove('active');
+        document.documentElement.classList.remove('sidebar-open');
+        document.body.classList.remove('sidebar-open');
 
         if (tab === 'metricas') cargarMetricas();
         if (tab === 'especialistas') cargarCatalogosAuxiliares().then(cargarEspecialistas);
@@ -501,7 +503,11 @@
     });
 
     document.getElementById('menuToggle')?.addEventListener('click', () => {
-        document.getElementById('sidebar')?.classList.toggle('active');
+        const sidebar = document.getElementById('sidebar');
+        if (!sidebar) return;
+        const abierto = sidebar.classList.toggle('active');
+        document.documentElement.classList.toggle('sidebar-open', abierto);
+        document.body.classList.toggle('sidebar-open', abierto);
     });
 
     cambiarTab('metricas');
