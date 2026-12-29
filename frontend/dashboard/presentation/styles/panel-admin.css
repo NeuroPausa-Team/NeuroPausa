@@ -470,7 +470,8 @@ th {
     display: none;
     position: fixed;
     top: 14px;
-    left: 14px;
+    right: 14px;
+    left: auto;
     background: #1F3326;
     color: #ffffff;
     border: none;
@@ -485,13 +486,16 @@ th {
     .menu-toggle { display: block; }
     .sidebar {
         position: fixed;
-        left: -260px;
+        left: auto;
+        right: -260px;
         top: 0;
         bottom: 0;
         z-index: 110;
-        transition: left 0.25s ease;
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.22);
+        transition: right 0.25s ease;
     }
-    .sidebar.active { left: 0; }
-    .contenido { margin-left: 0; padding: 68px 16px 32px; }
+    .sidebar.active { right: 0; }
+    .contenido { margin-left: 0; padding: 20px 16px 32px; }
+    .top-header { padding-right: 58px; }
     .form-grid { grid-template-columns: 1fr; }
 }
