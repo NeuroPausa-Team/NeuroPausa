@@ -329,6 +329,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
             "sintomaAsociado": "Niebla mental",
         },
+        {
+            "clave": "bloque-enfoque-unico",
+            "titulo": "Una sola tarea por 20 minutos",
+            "descripcion": "Cierra pestañas extra y enfócate en una actividad concreta sin multitarea.",
+            "imagen": "../../../shared/assets/images/nieblamental.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "luz-natural-manana",
+            "titulo": "5 minutos de luz natural",
+            "descripcion": "Asómate al exterior o a una ventana iluminada para activar tu alerta mental.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "snack-proteina-agua",
+            "titulo": "Agua + merienda ligera equilibrada",
+            "descripcion": "Combina un vaso de agua con frutos secos o fruta para evitar bajones de atención.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "respiracion-claridad",
+            "titulo": "Respiración energizante suave",
+            "descripcion": "Haz 6 respiraciones profundas llenando el abdomen para oxigenar y recuperar foco.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
     ],
     "fatiga": [
         {
