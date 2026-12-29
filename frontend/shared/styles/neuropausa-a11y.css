@@ -115,6 +115,15 @@ button.menu-toggle {
     min-height: 44px;
     background: var(--np-green-deep);
     color: var(--np-white);
+    box-shadow: 0 4px 12px rgba(22, 43, 34, 0.2);
+}
+
+@media (max-width: 768px) {
+    button.menu-toggle {
+        left: auto;
+        right: 16px;
+        top: 16px;
+    }
 }
 
 /* RNF-18: Mejorar contraste de textos secundarios apagados (WCAG AA) */
