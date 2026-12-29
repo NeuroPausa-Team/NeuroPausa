@@ -572,11 +572,16 @@ def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> D
     diagnóstico médico.
     """
     aviso = "Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica."
+    plan_nota = (
+        "Próximamente incorporaremos una IA entrenada con recomendaciones aún más personalizadas "
+        "para el Plan Premium."
+    )
 
     if not registros_recientes:
         return {
             "mensaje": "Llevar un registro constante te ayuda a identificar patrones en tus síntomas, energía y sueño con el tiempo. Empieza registrando cómo te sientes hoy.",
             "aviso": aviso,
+            "planNota": plan_nota,
         }
 
     energias = [r.get("energia") for r in registros_recientes if r.get("energia")]
@@ -625,4 +630,5 @@ def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> D
     return {
         "mensaje": " ".join(partes),
         "aviso": aviso,
+        "planNota": plan_nota,
     }
