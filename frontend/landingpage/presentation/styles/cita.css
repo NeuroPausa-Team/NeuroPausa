@@ -103,6 +103,10 @@ body {
     gap: 1rem;
 }
 
+.cita-row.cita-row--single {
+    grid-template-columns: 1fr;
+}
+
 .cita-field label {
     display: block;
     font-size: 0.85rem;

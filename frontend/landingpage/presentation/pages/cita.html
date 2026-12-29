@@ -38,7 +38,8 @@
 
     <link rel="stylesheet" href="../styles/landing.css?v=3">
     <link rel="stylesheet" href="../styles/landing-responsive.css?v=3">
-    <link rel="stylesheet" href="../styles/cita.css?v=2">
+    <link rel="stylesheet" href="../styles/cita.css?v=3">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
 
     <script type="application/ld+json">
     {
@@ -144,23 +145,23 @@
                     </div>
                 </div>
 
-                <div class="cita-row">
+                <div class="cita-row cita-row--single" id="rowModalidadSede">
                     <div class="cita-field">
                         <label for="citaTipo">Modalidad de cita</label>
                         <select id="citaTipo" required>
                             <option value="">Selecciona una modalidad</option>
-                            <option>Virtual</option>
-                            <option>Presencial</option>
+                            <option value="Virtual">Virtual</option>
+                            <option value="Presencial">Presencial</option>
                         </select>
                     </div>
-                    <div class="cita-field">
-                        <label for="citaSede">Sede (si es presencial)</label>
-                        <select id="citaSede">
+                    <div class="cita-field" id="campoSede" style="display:none;">
+                        <label for="citaSede">Sede en Lima</label>
+                        <select id="citaSede" disabled>
                             <option value="">Selecciona sede en Lima</option>
-                            <option>San Isidro</option>
-                            <option>Miraflores</option>
-                            <option>Surco</option>
-                            <option>Los Olivos</option>
+                            <option value="San Isidro">San Isidro</option>
+                            <option value="Miraflores">Miraflores</option>
+                            <option value="Surco">Surco</option>
+                            <option value="Los Olivos">Los Olivos</option>
                         </select>
                     </div>
                 </div>
@@ -223,5 +224,29 @@
 </footer>
 
 <script src="../../application/scripts/landing.js?v=3"></script>
+<script>
+    (function setupCitaModalidadSede() {
+        const tipoSelect = document.getElementById('citaTipo');
+        const sedeSelect = document.getElementById('citaSede');
+        const campoSede = document.getElementById('campoSede');
+        const rowModalidadSede = document.getElementById('rowModalidadSede');
+        if (!tipoSelect || !sedeSelect || !campoSede || !rowModalidadSede) return;
+
+        function actualizarVisibilidadSede() {
+            const esPresencial = tipoSelect.value === 'Presencial';
+            campoSede.style.display = esPresencial ? '' : 'none';
+            rowModalidadSede.classList.toggle('cita-row--single', !esPresencial);
+            sedeSelect.disabled = !esPresencial;
+            sedeSelect.required = esPresencial;
+            if (!esPresencial) {
+                sedeSelect.value = '';
+            }
+        }
+
+        tipoSelect.addEventListener('change', actualizarVisibilidadSede);
+        actualizarVisibilidadSede();
+        window.actualizarVisibilidadSedeCita = actualizarVisibilidadSede;
+    })();
+</script>
 </body>
 </html>
