@@ -11,7 +11,9 @@ body {
 .menu-toggle {
     display: none;
     position: fixed;
-    top: 16px; left: 16px;
+    top: 16px;
+    right: 16px;
+    left: auto;
     background: #1F3326;
     color: white;
     padding: 8px 12px;
@@ -25,7 +27,7 @@ body {
     width: 220px;
     background: #1F3326;
     color: white;
-    padding: 30px 20px;
+    padding: 30px 20px calc(24px + env(safe-area-inset-bottom, 0px)) 20px;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -33,7 +35,8 @@ body {
     top: 0;
     left: 0;
     bottom: 0;
-    height: 100vh;
+    height: 100%;
+    height: 100dvh;
     z-index: 90;
     overflow-y: auto;
 }
@@ -65,6 +68,7 @@ body {
 .btn-logout {
     margin-top: 16px;
     width: 100%;
+    flex-shrink: 0;
     background: rgba(255, 255, 255, 0.08);
     border: 1.5px solid rgba(255, 255, 255, 0.28);
     border-radius: 10px;
@@ -642,21 +646,27 @@ input:checked + .slider-toggle:before { transform: translateX(18px); }
 
     .sidebar {
         position: fixed;
-        left: -240px;
+        left: auto;
+        right: -260px;
         top: 0; bottom: 0;
         z-index: 90;
-        box-shadow: 4px 0 24px rgba(0, 0, 0, 0.22);
-        transition: left 0.3s ease;
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.22);
+        transition: right 0.3s ease;
     }
 
-    .sidebar.active { left: 0; }
+    .sidebar.active { right: 0; }
 
     .contenido {
         width: 100%;
         max-width: 100%;
         min-width: 0;
         margin-left: 0;
-        padding: 76px 16px 36px 16px;
+        padding: 36px 16px 36px 16px;
+    }
+
+    .contenido .paso-label,
+    .contenido h1 {
+        padding-right: 68px;
     }
 
     .datos-grid { flex-direction: column; gap: 12px; }
