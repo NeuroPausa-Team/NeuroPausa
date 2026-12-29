@@ -441,10 +441,61 @@ textarea {
     margin: 0;
 }
 
+.ia-body {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(196, 220, 202, 0.75);
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+
 .ia-texto {
     font-size: 14.5px;
     line-height: 1.6;
     color: #2B3D32;
+    margin: 0;
+}
+
+.ia-premium-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(31, 51, 38, 0.06);
+    color: #2E4838;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.ia-premium-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #3F7A54;
+    flex-shrink: 0;
+}
+
+.ia-footer {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(190, 214, 196, 0.7);
+}
+
+.ia-info-icon {
+    color: #607868;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.ia-aviso {
+    font-size: 12px;
+    line-height: 1.45;
+    color: #5E7366;
+    font-style: italic;
     margin: 0;
 }
 
