@@ -516,14 +516,33 @@ def _buscar_clave_sintoma(nombre_sintoma: Optional[str]) -> Optional[str]:
     return None
 
 
+def _rotar_habitos_por_fecha(
+    habitos: List[Dict[str, Any]],
+    fecha: Optional[datetime.date] = None,
+    cantidad: int = 2,
+) -> List[Dict[str, Any]]:
+    """
+    Selecciona una ventana determinística de `cantidad` micro-hábitos según la fecha,
+    de modo que cada día cambien las sugerencias sin variar dentro del mismo día.
+    """
+    if len(habitos) <= cantidad:
+        return list(habitos)
+    fecha_ref = fecha or fecha_hoy_peru()
+    total = len(habitos)
+    inicio = (fecha_ref.toordinal() * cantidad) % total
+    return [habitos[(inicio + i) % total] for i in range(cantidad)]
+
+
 def seleccionar_microhabitos_contextuales(
     sintomas_hoy: List[str],
     sintomas_recientes: List[str],
     completados_hoy: Optional[set] = None,
+    fecha: Optional[datetime.date] = None,
+    cantidad: int = 2,
 ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     """
-    RF-24 + RF-25: Selecciona micro-hábitos según el síntoma predominante registrado hoy
-    (o más frecuente recientemente si hoy aún no hay síntomas) y marca su estado completado.
+    RF-24 + RF-25: Selecciona micro-hábitos rotativos diarios según el síntoma predominante
+    registrado hoy (o más frecuente recientemente si hoy aún no hay síntomas) y marca su estado.
     """
     completados = completados_hoy or set()
     fuente = sintomas_hoy if sintomas_hoy else sintomas_recientes
@@ -537,8 +556,9 @@ def seleccionar_microhabitos_contextuales(
         if clave:
             habitos_base = CATALOGO_MICROHABITOS[clave]
 
+    seleccion = _rotar_habitos_por_fecha(habitos_base, fecha=fecha, cantidad=cantidad)
     resultado = []
-    for h in habitos_base:
+    for h in seleccion:
         copia = dict(h)
         copia["completado"] = h["clave"] in completados
         resultado.append(copia)
