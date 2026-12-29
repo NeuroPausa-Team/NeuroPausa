@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Salud - NeuroPausa</title>
-    <link rel="stylesheet" href="../styles/salud.css?v=3">
+    <link rel="stylesheet" href="../styles/salud.css?v=4">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
     <script src="../../../shared/config/api-config.js?v=1"></script>
     <script src="../../../shared/domains/salud.domain.js?v=1"></script>
@@ -82,7 +82,7 @@
         <div class="card">
             <div class="card-header-flex">
                 <label class="label-seccion" id="titulo-grafico" style="margin:0;">Bienestar general — últimos 7 días</label>
-                <span class="grafico-leyenda">Pasa el cursor sobre una barra para ver el detalle</span>
+                <span class="grafico-leyenda">Toca o pasa el cursor sobre una barra para ver el detalle</span>
             </div>
             <div class="grafico-barras" id="grafico-bienestar">
                 <div class="barra-dia"><div class="barra-visual skeleton-bar" style="height:40%;"></div><span class="barra-label">·</span></div>
@@ -262,6 +262,16 @@
             barra.appendChild(tooltip);
             barra.appendChild(barVisual);
             barra.appendChild(label);
+
+            barra.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const yaActiva = barra.classList.contains('activa');
+                contenedorGrafico.querySelectorAll('.barra-dia.activa').forEach(b => b.classList.remove('activa'));
+                if (!yaActiva) {
+                    barra.classList.add('activa');
+                }
+            });
+
             fragGrafico.appendChild(barra);
         });
         contenedorGrafico.replaceChildren(fragGrafico);
@@ -573,6 +583,12 @@
         alertaOcultada = true;
         const box = document.getElementById('alerta-orientativa');
         if (box) box.style.display = 'none';
+    });
+
+    document.addEventListener('click', () => {
+        document.querySelectorAll('#grafico-bienestar .barra-dia.activa').forEach(b => {
+            b.classList.remove('activa');
+        });
     });
 
     document.getElementById('btn-logout').addEventListener('click', () => {
