@@ -241,6 +241,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/manejoestres.jpg",
             "sintomaAsociado": "Sofocos",
         },
+        {
+            "clave": "compresa-fresca-nuca",
+            "titulo": "Toque fresco en muñecas y nuca",
+            "descripcion": "Aplica agua fresca en muñecas o detrás del cuello durante 1 minuto al sentir calor súbito.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "pausa-sin-cafeina-tarde",
+            "titulo": "Tarde sin bebidas calientes ni café",
+            "descripcion": "Cambia el café o té caliente de la tarde por agua con limón o infusión fría.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "ropa-algodon-transpirable",
+            "titulo": "Capas ligeras de algodón",
+            "descripcion": "Elige prendas transpirables en capas para adaptarte rápido ante cualquier cambio térmico.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "caminata-sombra-suave",
+            "titulo": "Pausa breve en espacio ventilado",
+            "descripcion": "Acércate a una ventana o da una vuelta corta en un lugar fresco para regular tu pulso.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
     ],
     "ansiedad": [
         {
