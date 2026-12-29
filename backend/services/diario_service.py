@@ -197,6 +197,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/manejoestres.jpg",
             "sintomaAsociado": "Insomnio",
         },
+        {
+            "clave": "infusion-tibia-noche",
+            "titulo": "Infusión tibia sin cafeína",
+            "descripcion": "Prepara manzanilla o tilo 1 hora antes de dormir para indicar al cuerpo que inicia el descanso.",
+            "imagen": "../../../shared/assets/images/Sueno1.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "descarga-mental-nocturna",
+            "titulo": "Lista de pendientes en papel",
+            "descripcion": "Anota en 2 minutos lo que queda para mañana y cierra el cuaderno para despejar la mente.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "ambiente-fresco-sueno",
+            "titulo": "Ventilación y luz cálida",
+            "descripcion": "Refresca tu habitación 15 minutos antes de acostarte y usa luz tenue en lugar de luz blanca.",
+            "imagen": "../../../shared/assets/images/buensuenio.jpeg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "relajacion-muscular-breve",
+            "titulo": "Relajación progresiva de hombros",
+            "descripcion": "Suelta la tensión de mandíbula, cuello y hombros exhalando despacio durante 3 minutos.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
     ],
     "sofocos": [
         {
