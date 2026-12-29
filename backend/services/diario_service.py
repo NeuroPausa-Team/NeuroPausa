@@ -463,6 +463,34 @@ MICROHABITOS_DEFAULT = [
         "imagen": "../../../shared/assets/images/manejoestres.jpg",
         "sintomaAsociado": "Bienestar general",
     },
+    {
+        "clave": "hidratacion-consciente",
+        "titulo": "Pausa de hidratación",
+        "descripcion": "Toma un vaso de agua fresca a media mañana y otro a media tarde para cuidar tu energía.",
+        "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "estiramiento-diario-5",
+        "titulo": "Estiramiento suave de 5 minutos",
+        "descripcion": "Estira espalda, cuello y brazos para liberar rigidez acumulada durante el día.",
+        "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "pausa-gratitud-noche",
+        "titulo": "Cierre tranquilo del día",
+        "descripcion": "Antes de dormir, recuerda un momento de calma o gratitud que viviste hoy.",
+        "imagen": "../../../shared/assets/images/bienestar.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "caminata-aire-libre",
+        "titulo": "10 minutos al aire libre",
+        "descripcion": "Da una caminata corta bajo luz natural para favorecer tu ánimo y ritmo circadiano.",
+        "imagen": "../../../shared/assets/images/AnimoFeliz.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
 ]
 
 
