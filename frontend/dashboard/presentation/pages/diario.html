@@ -347,6 +347,10 @@
             if (data.asistenteIA.aviso) {
                 document.getElementById('ia-aviso').textContent = data.asistenteIA.aviso;
             }
+            const planNotaEl = document.getElementById('ia-plan-nota');
+            if (planNotaEl && data.asistenteIA.planNota) {
+                planNotaEl.textContent = data.asistenteIA.planNota;
+            }
         }
 
         const contextoEl = document.getElementById('tips-contexto');
