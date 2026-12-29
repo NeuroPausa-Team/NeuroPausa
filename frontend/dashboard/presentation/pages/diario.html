@@ -125,11 +125,41 @@
 
                         <button type="button" id="btn-guardar-diario" class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
 
-                        <div class="ia-box">
-                            <p class="ia-label">● Tu asistente IA sugiere</p>
-                            <p class="ia-texto" id="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
-                            <p class="ia-aviso" id="ia-aviso">Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica.</p>
-                        </div>
+                        <section class="ia-box" aria-label="Sugerencia del asistente de bienestar">
+                            <div class="ia-box-header">
+                                <div class="ia-title-group">
+                                    <span class="ia-icon-badge" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+                                            <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>
+                                        </svg>
+                                    </span>
+                                    <div class="ia-heading-wrap">
+                                        <p class="ia-label">Tu asistente IA sugiere</p>
+                                        <span class="ia-sub-meta">Orientación basada en tus últimos registros</span>
+                                    </div>
+                                </div>
+                                <span class="ia-premium-pill">Plan Premium · IA en evolución</span>
+                            </div>
+
+                            <div class="ia-body">
+                                <p class="ia-texto" id="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
+                            </div>
+
+                            <div class="ia-premium-banner">
+                                <span class="ia-premium-dot" aria-hidden="true"></span>
+                                <span id="ia-plan-nota">Próximamente incorporaremos una IA entrenada con recomendaciones aún más personalizadas para el Plan Premium.</span>
+                            </div>
+
+                            <div class="ia-footer">
+                                <svg class="ia-info-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="12" y1="16" x2="12" y2="12"/>
+                                    <line x1="12" y1="8" x2="12.01" y2="8"/>
+                                </svg>
+                                <p class="ia-aviso" id="ia-aviso">Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica.</p>
+                            </div>
+                        </section>
                     </div>
                 </div>
 
