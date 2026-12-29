@@ -373,6 +373,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/buensuenio.jpeg",
             "sintomaAsociado": "Fatiga",
         },
+        {
+            "clave": "hidratacion-energia",
+            "titulo": "Vaso de agua antes del café",
+            "descripcion": "Rehidrata tu cuerpo al sentir cansancio; la deshidratación leve aumenta la fatiga.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "caminata-ritmo-tranquilo",
+            "titulo": "Caminata ligera de 8 minutos",
+            "descripcion": "Camina a paso cómodo para estimular la circulación sin sobrecargar tu cuerpo.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "prioridad-unica-energia",
+            "titulo": "Elegir solo 1 tarea esencial hoy",
+            "descripcion": "Reduce la autoexigencia hoy: completa lo más importante y date permiso de descansar.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "pausa-respiracion-profunda",
+            "titulo": "Respiración diafragmática lenta",
+            "descripcion": "Respira profundo 5 veces con los ojos cerrados para aliviar el desgaste acumulado.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
     ],
     "cambios de ánimo": [
         {
