@@ -27,7 +27,7 @@ body {
     width: 245px;
     background: #1F3326;
     color: #ffffff;
-    padding: 28px 18px;
+    padding: 28px 18px calc(24px + env(safe-area-inset-bottom, 0px)) 18px;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -35,7 +35,8 @@ body {
     top: 0;
     left: 0;
     bottom: 0;
-    height: 100vh;
+    height: 100%;
+    height: 100dvh;
     z-index: 90;
     overflow-y: auto;
 }
@@ -165,7 +166,8 @@ body {
     display: none;
     position: fixed;
     top: 14px;
-    left: 14px;
+    right: 14px;
+    left: auto;
     z-index: 1001;
     background: #1F3326;
     color: #ffffff;
@@ -789,11 +791,16 @@ body {
     .menu-toggle { display: block; }
     .sidebar {
         position: fixed;
-        left: -260px;
+        left: auto;
+        right: -260px;
         z-index: 1000;
-        transition: left 0.25s ease;
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.22);
+        transition: right 0.25s ease;
     }
-    .sidebar.abierto { left: 0; }
-    .contenido { margin-left: 0; padding: 64px 18px 28px 18px; }
+    .sidebar.abierto { right: 0; }
+    .contenido { margin-left: 0; padding: 36px 18px 28px 18px; }
+    .contenido header,
+    .contenido h1,
+    .top-header { padding-right: 68px; }
     .diario-resumen-kpis { grid-template-columns: repeat(2, 1fr); }
 }

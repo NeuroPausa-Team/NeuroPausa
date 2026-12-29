@@ -197,6 +197,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/manejoestres.jpg",
             "sintomaAsociado": "Insomnio",
         },
+        {
+            "clave": "infusion-tibia-noche",
+            "titulo": "Infusión tibia sin cafeína",
+            "descripcion": "Prepara manzanilla o tilo 1 hora antes de dormir para indicar al cuerpo que inicia el descanso.",
+            "imagen": "../../../shared/assets/images/Sueno1.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "descarga-mental-nocturna",
+            "titulo": "Lista de pendientes en papel",
+            "descripcion": "Anota en 2 minutos lo que queda para mañana y cierra el cuaderno para despejar la mente.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "ambiente-fresco-sueno",
+            "titulo": "Ventilación y luz cálida",
+            "descripcion": "Refresca tu habitación 15 minutos antes de acostarte y usa luz tenue en lugar de luz blanca.",
+            "imagen": "../../../shared/assets/images/buensuenio.jpeg",
+            "sintomaAsociado": "Insomnio",
+        },
+        {
+            "clave": "relajacion-muscular-breve",
+            "titulo": "Relajación progresiva de hombros",
+            "descripcion": "Suelta la tensión de mandíbula, cuello y hombros exhalando despacio durante 3 minutos.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Insomnio",
+        },
     ],
     "sofocos": [
         {
@@ -211,6 +239,34 @@ CATALOGO_MICROHABITOS = {
             "titulo": "Respiración pausada (6 por minuto)",
             "descripcion": "Inhala lento 5 s y exhala 5 s durante 3 minutos para reducir la intensidad del bochorno.",
             "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "compresa-fresca-nuca",
+            "titulo": "Toque fresco en muñecas y nuca",
+            "descripcion": "Aplica agua fresca en muñecas o detrás del cuello durante 1 minuto al sentir calor súbito.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "pausa-sin-cafeina-tarde",
+            "titulo": "Tarde sin bebidas calientes ni café",
+            "descripcion": "Cambia el café o té caliente de la tarde por agua con limón o infusión fría.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "ropa-algodon-transpirable",
+            "titulo": "Capas ligeras de algodón",
+            "descripcion": "Elige prendas transpirables en capas para adaptarte rápido ante cualquier cambio térmico.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Sofocos",
+        },
+        {
+            "clave": "caminata-sombra-suave",
+            "titulo": "Pausa breve en espacio ventilado",
+            "descripcion": "Acércate a una ventana o da una vuelta corta en un lugar fresco para regular tu pulso.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
             "sintomaAsociado": "Sofocos",
         },
     ],
@@ -229,6 +285,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/bienestar.jpg",
             "sintomaAsociado": "Ansiedad",
         },
+        {
+            "clave": "respiracion-cuadrada-4444",
+            "titulo": "Respiración cuadrada 4-4-4-4",
+            "descripcion": "Inhala 4 s, retén 4 s, exhala 4 s y espera 4 s durante 5 rondas lentas.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "pausa-notificaciones-30",
+            "titulo": "30 minutos sin notificaciones",
+            "descripcion": "Silencia alertas del celular media hora para reducir la sobrecarga mental.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "estiramiento-cuello-calma",
+            "titulo": "Soltar mandíbula y hombros",
+            "descripcion": "Baja los hombros, despega la lengua del paladar y haz 3 exhalaciones largas.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
+        {
+            "clave": "escritura-preocupacion",
+            "titulo": "Separar lo que sí puedes controlar",
+            "descripcion": "Escribe en una línea qué depende de ti hoy y pospón el resto con compasión.",
+            "imagen": "../../../shared/assets/images/cambioemocion.jpg",
+            "sintomaAsociado": "Ansiedad",
+        },
     ],
     "niebla mental": [
         {
@@ -243,6 +327,34 @@ CATALOGO_MICROHABITOS = {
             "titulo": "Hidratación + caminata breve",
             "descripcion": "Toma agua y camina 10 minutos para oxigenar y despejar la concentración.",
             "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "bloque-enfoque-unico",
+            "titulo": "Una sola tarea por 20 minutos",
+            "descripcion": "Cierra pestañas extra y enfócate en una actividad concreta sin multitarea.",
+            "imagen": "../../../shared/assets/images/nieblamental.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "luz-natural-manana",
+            "titulo": "5 minutos de luz natural",
+            "descripcion": "Asómate al exterior o a una ventana iluminada para activar tu alerta mental.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "snack-proteina-agua",
+            "titulo": "Agua + merienda ligera equilibrada",
+            "descripcion": "Combina un vaso de agua con frutos secos o fruta para evitar bajones de atención.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Niebla mental",
+        },
+        {
+            "clave": "respiracion-claridad",
+            "titulo": "Respiración energizante suave",
+            "descripcion": "Haz 6 respiraciones profundas llenando el abdomen para oxigenar y recuperar foco.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
             "sintomaAsociado": "Niebla mental",
         },
     ],
@@ -261,6 +373,34 @@ CATALOGO_MICROHABITOS = {
             "imagen": "../../../shared/assets/images/buensuenio.jpeg",
             "sintomaAsociado": "Fatiga",
         },
+        {
+            "clave": "hidratacion-energia",
+            "titulo": "Vaso de agua antes del café",
+            "descripcion": "Rehidrata tu cuerpo al sentir cansancio; la deshidratación leve aumenta la fatiga.",
+            "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "caminata-ritmo-tranquilo",
+            "titulo": "Caminata ligera de 8 minutos",
+            "descripcion": "Camina a paso cómodo para estimular la circulación sin sobrecargar tu cuerpo.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "prioridad-unica-energia",
+            "titulo": "Elegir solo 1 tarea esencial hoy",
+            "descripcion": "Reduce la autoexigencia hoy: completa lo más importante y date permiso de descansar.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
+        {
+            "clave": "pausa-respiracion-profunda",
+            "titulo": "Respiración diafragmática lenta",
+            "descripcion": "Respira profundo 5 veces con los ojos cerrados para aliviar el desgaste acumulado.",
+            "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Fatiga",
+        },
     ],
     "cambios de ánimo": [
         {
@@ -275,6 +415,34 @@ CATALOGO_MICROHABITOS = {
             "titulo": "Respiración 4-7-8",
             "descripcion": "Inhala 4 s, sostén 7 s y exhala 8 s para regular el sistema nervioso.",
             "imagen": "../../../shared/assets/images/manejoestres.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "musica-calma-5min",
+            "titulo": "5 minutos de música serena",
+            "descripcion": "Escucha una canción que te transmita paz mientras te regalas una pausa sin apuros.",
+            "imagen": "../../../shared/assets/images/AnimoFeliz.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "gratitud-breve-hoy",
+            "titulo": "Nombrar 2 cosas que agradeces hoy",
+            "descripcion": "Reconoce dos momentos pequeños que te dieron alivio o compañía en el día.",
+            "imagen": "../../../shared/assets/images/bienestar.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "caminata-cambio-aire",
+            "titulo": "Cambiar de espacio por 5 minutos",
+            "descripcion": "Sal a tomar aire fresco o cambia de habitación para interrumpir el ciclo de irritabilidad.",
+            "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+            "sintomaAsociado": "Cambios de ánimo",
+        },
+        {
+            "clave": "autocompasion-pausa",
+            "titulo": "Mensaje de autocompasión",
+            "descripcion": "Háblate con la misma amabilidad con la que acompañarías a una amiga en un día difícil.",
+            "imagen": "../../../shared/assets/images/cambioemocion.jpg",
             "sintomaAsociado": "Cambios de ánimo",
         },
     ],
@@ -293,6 +461,34 @@ MICROHABITOS_DEFAULT = [
         "titulo": "Respiración 4-7-8",
         "descripcion": "Inhala 4 s, sostén 7 s y exhala 8 s para calmar la mente en minutos.",
         "imagen": "../../../shared/assets/images/manejoestres.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "hidratacion-consciente",
+        "titulo": "Pausa de hidratación",
+        "descripcion": "Toma un vaso de agua fresca a media mañana y otro a media tarde para cuidar tu energía.",
+        "imagen": "../../../shared/assets/images/Hidratacion.jfif",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "estiramiento-diario-5",
+        "titulo": "Estiramiento suave de 5 minutos",
+        "descripcion": "Estira espalda, cuello y brazos para liberar rigidez acumulada durante el día.",
+        "imagen": "../../../shared/assets/images/ejercicioysalud.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "pausa-gratitud-noche",
+        "titulo": "Cierre tranquilo del día",
+        "descripcion": "Antes de dormir, recuerda un momento de calma o gratitud que viviste hoy.",
+        "imagen": "../../../shared/assets/images/bienestar.jpg",
+        "sintomaAsociado": "Bienestar general",
+    },
+    {
+        "clave": "caminata-aire-libre",
+        "titulo": "10 minutos al aire libre",
+        "descripcion": "Da una caminata corta bajo luz natural para favorecer tu ánimo y ritmo circadiano.",
+        "imagen": "../../../shared/assets/images/AnimoFeliz.jpg",
         "sintomaAsociado": "Bienestar general",
     },
 ]
@@ -320,14 +516,33 @@ def _buscar_clave_sintoma(nombre_sintoma: Optional[str]) -> Optional[str]:
     return None
 
 
+def _rotar_habitos_por_fecha(
+    habitos: List[Dict[str, Any]],
+    fecha: Optional[datetime.date] = None,
+    cantidad: int = 2,
+) -> List[Dict[str, Any]]:
+    """
+    Selecciona una ventana determinística de `cantidad` micro-hábitos según la fecha,
+    de modo que cada día cambien las sugerencias sin variar dentro del mismo día.
+    """
+    if len(habitos) <= cantidad:
+        return list(habitos)
+    fecha_ref = fecha or fecha_hoy_peru()
+    total = len(habitos)
+    inicio = (fecha_ref.toordinal() * cantidad) % total
+    return [habitos[(inicio + i) % total] for i in range(cantidad)]
+
+
 def seleccionar_microhabitos_contextuales(
     sintomas_hoy: List[str],
     sintomas_recientes: List[str],
     completados_hoy: Optional[set] = None,
+    fecha: Optional[datetime.date] = None,
+    cantidad: int = 2,
 ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     """
-    RF-24 + RF-25: Selecciona micro-hábitos según el síntoma predominante registrado hoy
-    (o más frecuente recientemente si hoy aún no hay síntomas) y marca su estado completado.
+    RF-24 + RF-25: Selecciona micro-hábitos rotativos diarios según el síntoma predominante
+    registrado hoy (o más frecuente recientemente si hoy aún no hay síntomas) y marca su estado.
     """
     completados = completados_hoy or set()
     fuente = sintomas_hoy if sintomas_hoy else sintomas_recientes
@@ -341,8 +556,9 @@ def seleccionar_microhabitos_contextuales(
         if clave:
             habitos_base = CATALOGO_MICROHABITOS[clave]
 
+    seleccion = _rotar_habitos_por_fecha(habitos_base, fecha=fecha, cantidad=cantidad)
     resultado = []
-    for h in habitos_base:
+    for h in seleccion:
         copia = dict(h)
         copia["completado"] = h["clave"] in completados
         resultado.append(copia)
@@ -356,11 +572,16 @@ def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> D
     diagnóstico médico.
     """
     aviso = "Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica."
+    plan_nota = (
+        "Próximamente incorporaremos una IA entrenada con recomendaciones aún más personalizadas "
+        "para el Plan Premium."
+    )
 
     if not registros_recientes:
         return {
             "mensaje": "Llevar un registro constante te ayuda a identificar patrones en tus síntomas, energía y sueño con el tiempo. Empieza registrando cómo te sientes hoy.",
             "aviso": aviso,
+            "planNota": plan_nota,
         }
 
     energias = [r.get("energia") for r in registros_recientes if r.get("energia")]
@@ -409,4 +630,5 @@ def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> D
     return {
         "mensaje": " ".join(partes),
         "aviso": aviso,
+        "planNota": plan_nota,
     }

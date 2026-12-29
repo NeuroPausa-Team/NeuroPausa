@@ -407,6 +407,32 @@ class Modulo3DiarioTests(unittest.TestCase):
             data_res = res_resiliente.get_json()
             self.assertEqual(len(data_res["microhabitos"]), 2)
 
+    def test_rotacion_diaria_microhabitos_cambia_por_fecha(self):
+        dia_1 = datetime.date(2026, 12, 28)
+        dia_2 = datetime.date(2026, 12, 29)
+        dia_3 = datetime.date(2026, 12, 30)
+
+        h1, sintoma1 = seleccionar_microhabitos_contextuales(["Niebla mental"], [], set(), fecha=dia_1)
+        h1_repeat, _ = seleccionar_microhabitos_contextuales(["Niebla mental"], [], set(), fecha=dia_1)
+        h2, _ = seleccionar_microhabitos_contextuales(["Niebla mental"], [], set(), fecha=dia_2)
+        h3, _ = seleccionar_microhabitos_contextuales(["Niebla mental"], [], set(), fecha=dia_3)
+
+        self.assertEqual(sintoma1, "Niebla mental")
+        self.assertEqual(len(h1), 2)
+        self.assertEqual(len(h2), 2)
+        self.assertEqual(len(h3), 2)
+        # Mismo día devuelve exactamente los mismos micro-hábitos
+        self.assertEqual([h["clave"] for h in h1], [h["clave"] for h in h1_repeat])
+        # Días consecutivos rotan a combinaciones diferentes
+        self.assertNotEqual([h["clave"] for h in h1], [h["clave"] for h in h2])
+        self.assertNotEqual([h["clave"] for h in h2], [h["clave"] for h in h3])
+        self.assertNotEqual([h["clave"] for h in h1], [h["clave"] for h in h3])
+
+        # También rota en micro-hábitos por defecto (sin síntomas registrados)
+        d1, _ = seleccionar_microhabitos_contextuales([], [], set(), fecha=dia_1)
+        d2, _ = seleccionar_microhabitos_contextuales([], [], set(), fecha=dia_2)
+        self.assertNotEqual([h["clave"] for h in d1], [h["clave"] for h in d2])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

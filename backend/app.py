@@ -965,12 +965,12 @@ def _construir_saludo_personalizado(nombre, trato_preferido):
         }
     if trato == "masculino":
         return {
-            "saludoChico": f"{momento}, bienvenido de nuevo",
+            "saludoChico": f"{momento}",
             "saludo": f"Bienvenido, {nombre_limpio}",
             "mensajeSaludo": "Nos alegra acompañarte hoy. Tómate un momento para cuidar tu bienestar.",
         }
     return {
-        "saludoChico": f"{momento}, bienvenida de nuevo",
+        "saludoChico": f"{momento}",
         "saludo": f"Bienvenida, {nombre_limpio}",
         "mensajeSaludo": "Nos alegra acompañarte hoy. Tómate una pausa para escuchar cómo te sientes.",
     }
@@ -1552,12 +1552,13 @@ def diario_insights():
                 cursor.execute("SELECT DNIPaciente FROM Paciente WHERE IdUsuario = %s", (session['user_id'],))
                 paciente_row = cursor.fetchone()
                 if not paciente_row:
-                    habitos, _ = seleccionar_microhabitos_contextuales([], [], set())
+                    habitos, _ = seleccionar_microhabitos_contextuales([], [], set(), fecha=hoy)
                     return jsonify({
                         "microhabitos": habitos,
                         "sintomaPredominante": None,
                         "completadosHoy": 0,
                         "totalHabitos": len(habitos),
+                        "fechaRotacion": hoy.isoformat(),
                         "asistenteIA": generar_mensaje_asistente_ia([]),
                         "racha": 0,
                         "registroHoy": False,
@@ -1595,7 +1596,7 @@ def diario_insights():
                 sintomas_hoy.extend(nombres)
 
         habitos, sintoma_top = seleccionar_microhabitos_contextuales(
-            sintomas_hoy, sintomas_recientes, completados_hoy
+            sintomas_hoy, sintomas_recientes, completados_hoy, fecha=hoy
         )
         asistente = generar_mensaje_asistente_ia(registros)
         completados_en_lista = sum(1 for h in habitos if h["completado"])
@@ -1605,6 +1606,7 @@ def diario_insights():
             "sintomaPredominante": sintoma_top,
             "completadosHoy": completados_en_lista,
             "totalHabitos": len(habitos),
+            "fechaRotacion": hoy.isoformat(),
             "asistenteIA": asistente,
             "racha": racha,
             "registroHoy": registro_hoy,
