@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Diario - NeuroPausa</title>
-    <link rel="stylesheet" href="../styles/diario.css?v=3">
-    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <link rel="stylesheet" href="../styles/diario.css?v=4">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=2">
     <script src="../../../shared/config/api-config.js?v=1"></script>
     <script src="../../../shared/domains/diario.domain.js?v=1"></script>
     <script src="../../application/scripts/session.js?v=1"></script>
@@ -31,7 +31,7 @@
 
     <main class="contenido" id="contenido-principal">
 
-        <!-- GATE: pide DNI si no tiene perfil -->
+        <!-- Completar perfil -->
         <div id="gate-perfil" class="card" style="display:none;">
             <h1>Antes de continuar</h1>
             <p class="subtitulo">Necesitamos algunos datos básicos para habilitar tu diario de síntomas.</p>
@@ -58,7 +58,7 @@
             <button class="btn-primario" onclick="guardarPerfilBasico()">Continuar</button>
         </div>
 
-        <!-- FORMULARIO DEL DIARIO -->
+        <!-- Formulario diario -->
         <div id="form-diario">
             <div class="diario-header-top">
                 <div>
@@ -125,7 +125,7 @@
 
                         <button type="button" id="btn-guardar-diario" class="btn-primario" onclick="guardarDiario()">Guardar registro</button>
 
-                        <section class="ia-box" aria-label="Sugerencia del asistente de bienestar">
+                        <section class="ia-box" id="ia-box" aria-label="Sugerencia del asistente de bienestar">
                             <div class="ia-box-header">
                                 <div class="ia-title-group">
                                     <span class="ia-icon-badge" aria-hidden="true">
@@ -136,17 +136,20 @@
                                     </span>
                                     <div class="ia-heading-wrap">
                                         <p class="ia-label">Tu asistente IA sugiere</p>
-                                        <span class="ia-sub-meta">Orientación basada en tus últimos registros</span>
+                                        <span class="ia-sub-meta" id="ia-sub-meta">Orientación basada en tus últimos registros</span>
                                     </div>
                                 </div>
-                                <span class="ia-premium-pill">Plan Premium · IA en evolución</span>
+                                <span class="ia-premium-pill" id="ia-premium-pill">Verificando plan...</span>
                             </div>
 
                             <div class="ia-body">
-                                <p class="ia-texto" id="ia-texto">Llevar un registro constante te ayuda a identificar patrones en tus síntomas con el tiempo.</p>
+                                <p class="ia-texto" id="ia-texto">Cargando estado de tu asistente de IA...</p>
+                                <div class="ia-upgrade-cta" id="ia-upgrade-cta" style="display:none;">
+                                    <a href="dashboard.html#planes-box" class="ia-upgrade-btn">Activar Plan Premium</a>
+                                </div>
                             </div>
 
-                            <div class="ia-premium-banner">
+                            <div class="ia-premium-banner" id="ia-premium-banner">
                                 <span class="ia-premium-dot" aria-hidden="true"></span>
                                 <span id="ia-plan-nota">Próximamente incorporaremos una IA entrenada con recomendaciones aún más personalizadas para el Plan Premium.</span>
                             </div>
@@ -343,6 +346,29 @@
         actualizarRachaUI(data.racha);
 
         if (data.asistenteIA) {
+            const iaBox = document.getElementById('ia-box');
+            const iaPill = document.getElementById('ia-premium-pill');
+            const iaSubMeta = document.getElementById('ia-sub-meta');
+            const iaUpgradeCta = document.getElementById('ia-upgrade-cta');
+            const habilitado = data.asistenteIA.habilitado !== false && data.esPremium !== false;
+
+            if (iaBox) {
+                iaBox.classList.toggle('ia-box-bloqueada', !habilitado);
+            }
+            if (iaPill) {
+                iaPill.textContent = habilitado
+                    ? 'Plan Premium · IA activa'
+                    : 'Plan Free · Desactivado';
+            }
+            if (iaSubMeta) {
+                iaSubMeta.textContent = habilitado
+                    ? 'Orientación basada en tus últimos registros'
+                    : 'Función exclusiva del Plan Premium';
+            }
+            if (iaUpgradeCta) {
+                iaUpgradeCta.style.display = habilitado ? 'none' : 'flex';
+            }
+
             document.getElementById('ia-texto').textContent = data.asistenteIA.mensaje || '';
             if (data.asistenteIA.aviso) {
                 document.getElementById('ia-aviso').textContent = data.asistenteIA.aviso;
@@ -932,7 +958,16 @@
             sidebar.classList.toggle('active', open);
             backdrop.classList.toggle('active', open);
             toggle.classList.toggle('hidden', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            document.documentElement.classList.toggle('sidebar-open', open);
+            document.body.classList.toggle('sidebar-open', open);
         }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768 && sidebar.classList.contains('active')) {
+                setOpen(false);
+            }
+        });
 
         toggle.addEventListener('click', (e) => {
             e.stopPropagation();

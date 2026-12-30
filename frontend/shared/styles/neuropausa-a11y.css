@@ -29,6 +29,7 @@ html,
 body {
     max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
@@ -54,9 +55,13 @@ canvas {
 /* RNF-17: Coherencia de paleta verde oscuro #162B22 en barra lateral */
 .sidebar {
     background-color: var(--np-green-deep);
-    height: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: none;
+    overscroll-behavior: contain;
     padding-bottom: max(24px, env(safe-area-inset-bottom, 24px));
 }
 
@@ -119,10 +124,52 @@ button.menu-toggle {
 }
 
 @media (max-width: 768px) {
+    body {
+        overflow-x: clip;
+    }
+
     button.menu-toggle {
         left: auto;
         right: 16px;
         top: 16px;
+    }
+
+    .sidebar-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100lvh;
+        min-height: 100%;
+        touch-action: none;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        height: auto;
+        min-height: 100%;
+        max-height: none;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    html.sidebar-open,
+    body.sidebar-open {
+        overflow: hidden !important;
+        overscroll-behavior: none;
+    }
+
+    body.sidebar-open {
+        touch-action: none;
+    }
+
+    body.sidebar-open .sidebar {
+        touch-action: pan-y;
     }
 
     .contenido .paso-label,

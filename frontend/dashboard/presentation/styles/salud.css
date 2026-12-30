@@ -335,6 +335,7 @@ h1 {
 
 /* GRÁFICO DE BARRAS CON TOOLTIP (RF-33) */
 .grafico-barras {
+    position: relative;
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
@@ -380,7 +381,8 @@ h1 {
 }
 
 .barra-dia:hover .barra-visual,
-.barra-dia:focus-visible .barra-visual {
+.barra-dia:focus-visible .barra-visual,
+.barra-dia.activa .barra-visual {
     transform: translateY(-2px);
     filter: brightness(1.08);
 }
@@ -402,11 +404,23 @@ h1 {
     gap: 3px;
     font-size: 11.5px;
     line-height: 1.35;
+    word-break: break-word;
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
     z-index: 30;
     transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+.barra-dia:first-child .barra-tooltip {
+    left: 0;
+    transform: translateY(4px);
+}
+
+.barra-dia:last-child .barra-tooltip {
+    left: auto;
+    right: 0;
+    transform: translateY(4px);
 }
 
 .barra-tooltip strong {
@@ -425,10 +439,20 @@ h1 {
 }
 
 .barra-dia:hover .barra-tooltip,
-.barra-dia:focus-visible .barra-tooltip {
+.barra-dia:focus-visible .barra-tooltip,
+.barra-dia.activa .barra-tooltip {
     opacity: 1;
     visibility: visible;
     transform: translateX(-50%) translateY(0);
+}
+
+.barra-dia:first-child:hover .barra-tooltip,
+.barra-dia:first-child:focus-visible .barra-tooltip,
+.barra-dia:first-child.activa .barra-tooltip,
+.barra-dia:last-child:hover .barra-tooltip,
+.barra-dia:last-child:focus-visible .barra-tooltip,
+.barra-dia:last-child.activa .barra-tooltip {
+    transform: translateY(0);
 }
 
 .barra-label {
@@ -593,4 +617,69 @@ h1 {
     }
 
     .tarjetas-resumen { flex-direction: column; }
+
+    .salud-controles {
+        width: 100%;
+    }
+
+    .rango-selector {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        border-radius: 14px;
+    }
+
+    .rango-btn {
+        flex: 1 1 auto;
+        font-size: 12px;
+        padding: 7px 10px;
+        text-align: center;
+    }
+
+    .card {
+        padding: 18px 14px;
+    }
+
+    .grafico-barras {
+        gap: 6px;
+        height: 165px;
+        padding-top: 20px;
+    }
+
+    .barra-dia {
+        position: static;
+    }
+
+    .barra-visual {
+        width: 82%;
+        max-width: 34px;
+    }
+
+    .barra-label {
+        font-size: 11px;
+    }
+
+    .barra-tooltip,
+    .barra-dia:first-child .barra-tooltip,
+    .barra-dia:last-child .barra-tooltip {
+        left: 0;
+        right: 0;
+        bottom: calc(100% + 8px);
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        transform: translateY(4px);
+    }
+
+    .barra-dia:hover .barra-tooltip,
+    .barra-dia:focus-visible .barra-tooltip,
+    .barra-dia.activa .barra-tooltip,
+    .barra-dia:first-child:hover .barra-tooltip,
+    .barra-dia:first-child:focus-visible .barra-tooltip,
+    .barra-dia:first-child.activa .barra-tooltip,
+    .barra-dia:last-child:hover .barra-tooltip,
+    .barra-dia:last-child:focus-visible .barra-tooltip,
+    .barra-dia:last-child.activa .barra-tooltip {
+        transform: translateY(0);
+    }
 }

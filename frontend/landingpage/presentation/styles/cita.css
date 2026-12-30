@@ -103,6 +103,10 @@ body {
     gap: 1rem;
 }
 
+.cita-row.cita-row--single {
+    grid-template-columns: 1fr;
+}
+
 .cita-field label {
     display: block;
     font-size: 0.85rem;
@@ -164,6 +168,23 @@ body {
     border-radius: 12px;
     font-size: 0.9rem;
     font-weight: 600;
+}
+
+.cita-error-msg {
+    display: none;
+    background: #FDECEC;
+    color: #9E2A2B;
+    border: 1px solid #F5C2C2;
+    padding: 0.9rem 1.1rem;
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.cita-submit:disabled {
+    opacity: 0.7;
+    cursor: wait;
+    transform: none;
 }
 
 @media (max-width: 860px) {
