@@ -565,11 +565,14 @@ def seleccionar_microhabitos_contextuales(
     return resultado, sintoma_top
 
 
-def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> Dict[str, str]:
+def generar_mensaje_asistente_ia(
+    registros_recientes: List[Dict[str, Any]],
+    es_premium: bool = True,
+) -> Dict[str, Any]:
     """
     RF-26: Interpreta brevemente los registros recientes del Diario y ofrece
     recomendaciones prácticas de bienestar, dejando claro que no reemplaza un
-    diagnóstico médico.
+    diagnóstico médico. Solo disponible para usuarias con Plan Premium activo.
     """
     aviso = "Esta orientación es de bienestar general y no reemplaza un diagnóstico ni consulta médica."
     plan_nota = (
@@ -577,8 +580,26 @@ def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> D
         "para el Plan Premium."
     )
 
+    if not es_premium:
+        return {
+            "habilitado": False,
+            "esPremium": False,
+            "mensaje": (
+                "Tu asistente de IA está desactivado porque actualmente tienes el Plan Free. "
+                "Activa el Plan Premium para recibir sugerencias personalizadas según tu estado, "
+                "síntomas y descanso."
+            ),
+            "aviso": aviso,
+            "planNota": (
+                "El análisis inteligente de tu diario y las sugerencias de actividades "
+                "personalizadas son funciones exclusivas del Plan Premium."
+            ),
+        }
+
     if not registros_recientes:
         return {
+            "habilitado": True,
+            "esPremium": True,
             "mensaje": "Llevar un registro constante te ayuda a identificar patrones en tus síntomas, energía y sueño con el tiempo. Empieza registrando cómo te sientes hoy.",
             "aviso": aviso,
             "planNota": plan_nota,
@@ -628,6 +649,8 @@ def generar_mensaje_asistente_ia(registros_recientes: List[Dict[str, Any]]) -> D
         partes.append("Tus registros recientes muestran seguimiento constante; continúa anotando síntomas y horas de sueño para afinar tus recomendaciones.")
 
     return {
+        "habilitado": True,
+        "esPremium": True,
         "mensaje": " ".join(partes),
         "aviso": aviso,
         "planNota": plan_nota,

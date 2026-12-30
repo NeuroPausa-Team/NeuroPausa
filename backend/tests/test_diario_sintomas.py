@@ -37,6 +37,15 @@ class FakeDiarioCursor:
             self._result = []
             return
 
+        if "from suscripcionusuario" in q:
+            sub = self.db.get("suscripciones", {}).get(params[0])
+            self._result = [sub] if sub else []
+            return
+
+        if q.startswith("update suscripcionusuario"):
+            self._result = []
+            return
+
         if "select dnipaciente from paciente where idusuario = %s" in q:
             dni = self.db["dni_by_user"].get(params[0])
             self._result = [(dni,)] if dni else []
@@ -210,9 +219,13 @@ class Modulo3DiarioTests(unittest.TestCase):
             "diarios": {},
             "next_diario_id": 1,
             "microhabitos": {},
+            "suscripciones": {
+                10: ("mensual", "activa", datetime.datetime.now(datetime.timezone.utc), datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=20), "sub_test_123")
+            },
         }
         backend_app.app.config["TESTING"] = True
         backend_app._diario_schema_checked = False
+        backend_app._SUSCRIPCION_TABLA_LISTA = False
         self.client = backend_app.app.test_client()
         with self.client.session_transaction() as sess:
             sess["user_id"] = 10
@@ -354,9 +367,36 @@ class Modulo3DiarioTests(unittest.TestCase):
         self.assertEqual(ins["sintomaPredominante"], "Sofocos")
         self.assertEqual(ins["microhabitos"][0]["sintomaAsociado"], "Sofocos")
         self.assertFalse(ins["microhabitos"][0]["completado"])
-        # RF-26: mensaje IA interpreta síntoma + incluye aviso de no diagnóstico médico
+        # RF-26: mensaje IA interpreta síntoma + incluye aviso de no diagnóstico médico (Plan Premium activo)
+        self.assertTrue(ins["esPremium"])
+        self.assertTrue(ins["asistenteIA"]["habilitado"])
         self.assertIn("Sofocos", ins["asistenteIA"]["mensaje"])
         self.assertIn("no reemplaza", ins["asistenteIA"]["aviso"].lower())
+
+        # Si se cancela el Plan Premium, el asistente IA debe desactivarse
+        self.db["suscripciones"][10] = (
+            "free",
+            "cancelada",
+            datetime.datetime.now(datetime.timezone.utc),
+            datetime.datetime.now(datetime.timezone.utc),
+            None,
+        )
+        res_cancelado = self.client.get("/api/diario-insights")
+        self.assertEqual(res_cancelado.status_code, 200)
+        ins_cancelado = res_cancelado.get_json()
+        self.assertFalse(ins_cancelado["esPremium"])
+        self.assertFalse(ins_cancelado["asistenteIA"]["habilitado"])
+        self.assertNotIn("Sofocos", ins_cancelado["asistenteIA"]["mensaje"])
+        self.assertIn("Plan Free", ins_cancelado["asistenteIA"]["mensaje"])
+
+        # Restaurar Premium para continuar con el test
+        self.db["suscripciones"][10] = (
+            "mensual",
+            "activa",
+            datetime.datetime.now(datetime.timezone.utc),
+            datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=20),
+            "sub_test_123",
+        )
 
         # RF-25: Marcar micro-hábito completado
         clave = ins["microhabitos"][0]["clave"]

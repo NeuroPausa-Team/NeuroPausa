@@ -98,6 +98,8 @@
             sec.classList.toggle('active', visible);
         });
         document.getElementById('sidebar')?.classList.remove('abierto');
+        document.documentElement.classList.remove('sidebar-open');
+        document.body.classList.remove('sidebar-open');
 
         if (nombre === 'disponibilidad') {
             cargarDisponibilidad();
@@ -657,7 +659,11 @@
 
     function enlazarEventos() {
         document.getElementById('menuToggle')?.addEventListener('click', () => {
-            document.getElementById('sidebar')?.classList.toggle('abierto');
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar) return;
+            const abierto = sidebar.classList.toggle('abierto');
+            document.documentElement.classList.toggle('sidebar-open', abierto);
+            document.body.classList.toggle('sidebar-open', abierto);
         });
 
         document.querySelectorAll('.menu-item[data-seccion]').forEach((btn) => {

@@ -13,7 +13,7 @@
 <div class="doctor-layout">
     <button type="button" class="menu-toggle" id="menuToggle" aria-label="Abrir menú">☰</button>
 
-    <!-- SIDEBAR EXCLUSIVO ROL DOCTOR (RF-73) -->
+    <!-- Menú lateral -->
     <aside class="sidebar" id="sidebar">
         <div class="logo-sidebar">
             <span>NeuroPausa</span>
@@ -43,7 +43,7 @@
         <button type="button" id="btn-logout" class="btn-logout">Cerrar sesión</button>
     </aside>
 
-    <!-- CONTENIDO PRINCIPAL -->
+    <!-- Contenido -->
     <main class="contenido">
         <header class="panel-header">
             <div>
@@ -55,9 +55,7 @@
 
         <div id="toast-global" class="toast-global" role="status" aria-live="polite" hidden></div>
 
-        <!-- ===================================================== -->
-        <!-- SECCIÓN 1: AGENDA DIARIA Y SEMANAL (RF-74, RF-76, RF-79) -->
-        <!-- ===================================================== -->
+        <!-- Agenda -->
         <section id="seccion-agenda" class="panel-seccion active" role="tabpanel">
             <div class="kpi-grid">
                 <article class="kpi-card">
@@ -110,9 +108,7 @@
             </div>
         </section>
 
-        <!-- ===================================================== -->
-        <!-- SECCIÓN 2: HORARIOS POR SEDE Y BLOQUEOS (RF-75)       -->
-        <!-- ===================================================== -->
+        <!-- Horarios y bloqueos -->
         <section id="seccion-disponibilidad" class="panel-seccion" role="tabpanel" hidden>
             <div class="disponibilidad-grid">
                 <div class="card">
@@ -172,9 +168,7 @@
             </div>
         </section>
 
-        <!-- ===================================================== -->
-        <!-- SECCIÓN 3: PACIENTES Y DIARIO RESUMIDO (RF-77)        -->
-        <!-- ===================================================== -->
+        <!-- Pacientes -->
         <section id="seccion-pacientes" class="panel-seccion" role="tabpanel" hidden>
             <div class="card">
                 <div class="card-header-flex">
@@ -191,7 +185,7 @@
     </main>
 </div>
 
-<!-- MODAL RF-76: SEGUIMIENTO Y NOTAS CLÍNICAS -->
+<!-- Modal seguimiento -->
 <div class="modal-overlay" id="modal-seguimiento" role="dialog" aria-modal="true" aria-labelledby="modal-seg-titulo" hidden>
     <div class="modal-card">
         <button type="button" class="modal-cerrar" data-cerrar-modal="modal-seguimiento" aria-label="Cerrar">✕</button>
@@ -220,7 +214,7 @@
     </div>
 </div>
 
-<!-- MODAL RF-79: ENLACE DE VIDEOLLAMADA -->
+<!-- Modal videollamada -->
 <div class="modal-overlay" id="modal-enlace" role="dialog" aria-modal="true" aria-labelledby="modal-enlace-titulo" hidden>
     <div class="modal-card">
         <button type="button" class="modal-cerrar" data-cerrar-modal="modal-enlace" aria-label="Cerrar">✕</button>
@@ -242,7 +236,7 @@
     </div>
 </div>
 
-<!-- MODAL RF-77: HISTORIAL RESUMIDO DEL DIARIO DE SÍNTOMAS -->
+<!-- Modal historial diario -->
 <div class="modal-overlay" id="modal-diario" role="dialog" aria-modal="true" aria-labelledby="modal-diario-titulo" hidden>
     <div class="modal-card modal-card--wide">
         <button type="button" class="modal-cerrar" data-cerrar-modal="modal-diario" aria-label="Cerrar">✕</button>

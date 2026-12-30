@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Especialistas - NeuroPausa</title>
     <link rel="stylesheet" href="../styles/especialistas.css?v=3">
-    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
+    <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=2">
     <script src="../../../shared/config/api-config.js?v=1"></script>
     <script src="../../../shared/domains/especialistas.domain.js?v=1"></script>
     <script src="../../../shared/domains/citas.domain.js?v=1"></script>
@@ -34,7 +34,7 @@
         <p class="paso-label">Atención profesional</p>
         <h1>Especialistas</h1>
 
-        <!-- RF-40: Búsqueda por nombre y filtro por modalidad -->
+        <!-- Búsqueda y filtro -->
         <div class="busqueda-filtros-bar" aria-label="Buscar y filtrar especialistas">
             <div class="buscador-box">
                 <span class="buscador-icono" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
@@ -62,7 +62,7 @@
             </div>
         </div>
 
-        <!-- RF-39: Filtro por categoría sin recargar -->
+        <!-- Filtro por especialidad -->
         <div class="filtros" id="filtros-especialidad">
             <button class="filtro-chip activo" data-id="">Todas</button>
         </div>
@@ -90,7 +90,7 @@
             </div>
             <p id="modalidad-aviso" class="modalidad-aviso" style="display:none;"></p>
 
-            <!-- RF-49: Aviso automático de videollamada cuando elige modalidad Virtual -->
+            <!-- Aviso cita virtual -->
             <div id="virtual-info-box" class="virtual-info-box" style="display:none;">
                 <strong>Consulta virtual por videollamada</strong>
                 <p>Al confirmar tu cita, generaremos automáticamente tu enlace seguro de videollamada y podrás unirte directamente desde tu tarjeta de cita 15 minutos antes de la hora programada.</p>
@@ -110,7 +110,7 @@
             </div>
             <p id="horario-rango-info" class="horario-rango-info">Atención presencial: 08:00 a. m. – 08:00 p. m. · Atención virtual: 07:00 a. m. – 10:00 p. m. (turnos de 30 min).</p>
 
-            <!-- RF-46: Bloques de 30 minutos disponibles reales -->
+            <!-- Horarios -->
             <div id="slots-wrapper" class="slots-wrapper" style="display:none;">
                 <p class="slots-subtitulo" id="slots-subtitulo">Selecciona un horario disponible:</p>
                 <div class="slots-grid" id="slots-grid"></div>
@@ -120,7 +120,7 @@
             <p id="cita-error" class="mensaje-error"></p>
             <p id="cita-exito" class="mensaje-exito"></p>
 
-            <!-- RF-54: Comprobante inmediato tras confirmar cita -->
+            <!-- Comprobante -->
             <div id="comprobante-cita" class="comprobante-card" style="display:none;" role="status" aria-live="polite"></div>
 
             <button type="button" id="btn-confirmar-cita" class="btn-primario" onclick="confirmarCita()">Confirmar cita</button>
@@ -135,7 +135,7 @@
                 <span class="citas-contador" id="citas-contador">0 citas</span>
             </div>
 
-            <!-- RF-56: Pestañas Próximas (Confirmadas), Realizadas y Canceladas -->
+            <!-- Pestañas de citas -->
             <div class="citas-tabs" id="citas-tabs" role="tablist" aria-label="Filtrar citas por estado">
                 <button type="button" class="cita-tab activo" role="tab" aria-selected="true" data-tab="proximas">
                     Próximas (<span id="count-proximas">0</span>)
@@ -156,7 +156,7 @@
 
 </div>
 
-<!-- RF-41: Modal de Perfil Ampliado del Especialista -->
+<!-- Modal perfil especialista -->
 <div class="perfil-modal-overlay" id="modal-perfil-especialista" role="dialog" aria-modal="true" aria-labelledby="perfil-modal-nombre" hidden>
     <div class="perfil-modal-card">
         <button type="button" class="perfil-modal-cerrar" id="btn-cerrar-modal-perfil" aria-label="Cerrar perfil">✕</button>
@@ -199,7 +199,7 @@
     </div>
 </div>
 
-<!-- RF-50: Modal de Reprogramación de Cita -->
+<!-- Modal reprogramar cita -->
 <div class="perfil-modal-overlay" id="modal-reprogramar" role="dialog" aria-modal="true" aria-labelledby="reprog-titulo" hidden>
     <div class="perfil-modal-card modal-compacto">
         <button type="button" class="perfil-modal-cerrar" onclick="cerrarModalReprogramar()" aria-label="Cerrar">✕</button>
@@ -225,7 +225,7 @@
     </div>
 </div>
 
-<!-- RF-58: Modal de Reseña Privada -->
+<!-- Modal reseña -->
 <div class="perfil-modal-overlay" id="modal-resena" role="dialog" aria-modal="true" aria-labelledby="resena-titulo" hidden>
     <div class="perfil-modal-card modal-compacto">
         <button type="button" class="perfil-modal-cerrar" onclick="cerrarModalResena()" aria-label="Cerrar">✕</button>
@@ -1316,7 +1316,16 @@
             sidebar.classList.toggle('active', open);
             backdrop.classList.toggle('active', open);
             toggle.classList.toggle('hidden', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            document.documentElement.classList.toggle('sidebar-open', open);
+            document.body.classList.toggle('sidebar-open', open);
         }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768 && sidebar.classList.contains('active')) {
+                setOpen(false);
+            }
+        });
 
         toggle.addEventListener('click', (e) => {
             e.stopPropagation();

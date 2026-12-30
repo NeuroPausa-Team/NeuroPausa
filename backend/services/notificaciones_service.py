@@ -1,4 +1,5 @@
 import datetime
+import html as html_lib
 import secrets
 import threading
 import time
@@ -395,6 +396,77 @@ class NotificacionesService:
             </p>
         """
         return asunto, self._envolver_plantilla_html("Aviso de cita cancelada", cuerpo)
+
+    def construir_correo_solicitud_cita_publica(self, datos: Dict[str, Any]) -> Tuple[str, str]:
+        nombre = html_lib.escape(str(datos.get("nombre") or "Paciente").strip())
+        modalidad = "Virtual" if str(datos.get("modalidad") or "").strip().lower() == "virtual" else "Presencial"
+        sede = html_lib.escape(str(datos.get("sede") or "").strip())
+        telefono = html_lib.escape(str(datos.get("telefono") or "").strip())
+        direccion = html_lib.escape(str(datos.get("direccion") or "").strip())
+        fecha_pref = html_lib.escape(str(datos.get("fechaPreferida") or "Por coordinar").strip())
+        hora_pref = html_lib.escape(str(datos.get("horaPreferida") or "Por coordinar").strip())
+        motivo = html_lib.escape(str(datos.get("motivo") or "").strip())
+
+        asunto = f"Solicitud de cita {modalidad.lower()} recibida - NeuroPausa"
+
+        filas = [
+            f"<tr><td style='padding:6px 0;color:#666;width:140px;'><b>Modalidad:</b></td>"
+            f"<td style='padding:6px 0;color:#2C3E50;'>{modalidad}{' (videollamada)' if modalidad == 'Virtual' else ''}</td></tr>"
+        ]
+        if modalidad == "Presencial" and sede:
+            filas.append(
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Sede:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>{sede} (Lima)</td></tr>"
+            )
+        filas.append(
+            f"<tr><td style='padding:6px 0;color:#666;'><b>Fecha preferida:</b></td>"
+            f"<td style='padding:6px 0;color:#2C3E50;'>{fecha_pref}</td></tr>"
+        )
+        filas.append(
+            f"<tr><td style='padding:6px 0;color:#666;'><b>Hora preferida:</b></td>"
+            f"<td style='padding:6px 0;color:#2C3E50;'>{hora_pref}</td></tr>"
+        )
+        if telefono:
+            filas.append(
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Teléfono:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>{telefono}</td></tr>"
+            )
+        if direccion:
+            filas.append(
+                f"<tr><td style='padding:6px 0;color:#666;'><b>Dirección:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>{direccion}</td></tr>"
+            )
+        if motivo:
+            filas.append(
+                f"<tr><td style='padding:6px 0;color:#666;vertical-align:top;'><b>Motivo:</b></td>"
+                f"<td style='padding:6px 0;color:#2C3E50;'>{motivo}</td></tr>"
+            )
+
+        cuerpo = f"""
+            <h2 style="color:#2C3E50;margin-top:0;">¡Recibimos tu solicitud de cita, {nombre}!</h2>
+            <p style="color:#555;font-size:15px;line-height:1.6;">
+                Gracias por confiar en <b>NeuroPausa</b>. Hemos registrado los datos de tu solicitud de consulta y nuestro equipo te confirmará la disponibilidad a la brevedad:
+            </p>
+            <div style="background:#F8FBF8;border:1px solid #dce8de;border-left:4px solid #1F3326;border-radius:8px;padding:18px;margin:20px 0;">
+                <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
+                    {''.join(filas)}
+                </table>
+            </div>
+            <p style="color:#666;font-size:13.5px;line-height:1.5;">
+                {'Te enviaremos el enlace de videollamada antes de tu sesión.' if modalidad == 'Virtual' else 'Te confirmaremos la dirección exacta y recomendaciones para tu visita presencial.'}
+            </p>
+        """
+        return asunto, self._envolver_plantilla_html("Confirmación de solicitud de cita", cuerpo)
+
+    def enviar_confirmacion_solicitud_cita_publica(
+        self, datos: Dict[str, Any]
+    ) -> Tuple[bool, Optional[str]]:
+        correo = str(datos.get("correo") or "").strip()
+        nombre = str(datos.get("nombre") or "Paciente").strip()
+        if not correo:
+            return False, "Correo electrónico requerido"
+        asunto, html = self.construir_correo_solicitud_cita_publica(datos)
+        return self._enviar_correo_html(correo, nombre, asunto, html)
 
     # ===========================================================
     # PLANTILLAS HTML PARA EL DOCTOR / ESPECIALISTA (RF-78)

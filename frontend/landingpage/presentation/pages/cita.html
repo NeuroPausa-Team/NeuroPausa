@@ -38,7 +38,8 @@
 
     <link rel="stylesheet" href="../styles/landing.css?v=3">
     <link rel="stylesheet" href="../styles/landing-responsive.css?v=3">
-    <link rel="stylesheet" href="../styles/cita.css?v=2">
+    <link rel="stylesheet" href="../styles/cita.css?v=3">
+    <script src="../../../shared/config/api-config.js?v=1"></script>
 
     <script type="application/ld+json">
     {
@@ -121,7 +122,7 @@
         </div>
 
         <div class="cita-box">
-            <form class="cita-form" id="formCita" onsubmit="event.preventDefault(); document.getElementById('citaOk').style.display='block'; this.reset();">
+            <form class="cita-form" id="formCita">
                 <div class="cita-row">
                     <div class="cita-field">
                         <label for="citaNombre">Nombre completo</label>
@@ -144,23 +145,23 @@
                     </div>
                 </div>
 
-                <div class="cita-row">
+                <div class="cita-row cita-row--single" id="rowModalidadSede">
                     <div class="cita-field">
                         <label for="citaTipo">Modalidad de cita</label>
                         <select id="citaTipo" required>
                             <option value="">Selecciona una modalidad</option>
-                            <option>Virtual</option>
-                            <option>Presencial</option>
+                            <option value="Virtual">Virtual</option>
+                            <option value="Presencial">Presencial</option>
                         </select>
                     </div>
-                    <div class="cita-field">
-                        <label for="citaSede">Sede (si es presencial)</label>
-                        <select id="citaSede">
+                    <div class="cita-field" id="campoSede" style="display:none;">
+                        <label for="citaSede">Sede en Lima</label>
+                        <select id="citaSede" disabled>
                             <option value="">Selecciona sede en Lima</option>
-                            <option>San Isidro</option>
-                            <option>Miraflores</option>
-                            <option>Surco</option>
-                            <option>Los Olivos</option>
+                            <option value="San Isidro">San Isidro</option>
+                            <option value="Miraflores">Miraflores</option>
+                            <option value="Surco">Surco</option>
+                            <option value="Los Olivos">Los Olivos</option>
                         </select>
                     </div>
                 </div>
@@ -186,11 +187,12 @@
                     <textarea id="citaMotivo" placeholder="Cuéntanos brevemente cómo podemos ayudarte..."></textarea>
                 </div>
 
-                <p id="citaOk" class="cita-confirm-msg">
+                <p id="citaError" class="cita-error-msg" role="alert"></p>
+                <p id="citaOk" class="cita-confirm-msg" role="status" aria-live="polite">
                     ✓ Solicitud recibida. Te enviaremos la confirmación de tu cita a tu correo electrónico.
                 </p>
 
-                <button type="submit" class="cita-submit">Confirmar cita</button>
+                <button type="submit" id="btnCitaSubmit" class="cita-submit">Confirmar cita</button>
             </form>
         </div>
     </div>
@@ -223,5 +225,115 @@
 </footer>
 
 <script src="../../application/scripts/landing.js?v=3"></script>
+<script>
+    (function setupCitaModalidadSede() {
+        const tipoSelect = document.getElementById('citaTipo');
+        const sedeSelect = document.getElementById('citaSede');
+        const campoSede = document.getElementById('campoSede');
+        const rowModalidadSede = document.getElementById('rowModalidadSede');
+        if (!tipoSelect || !sedeSelect || !campoSede || !rowModalidadSede) return;
+
+        function actualizarVisibilidadSede() {
+            const esPresencial = tipoSelect.value === 'Presencial';
+            campoSede.style.display = esPresencial ? '' : 'none';
+            rowModalidadSede.classList.toggle('cita-row--single', !esPresencial);
+            sedeSelect.disabled = !esPresencial;
+            sedeSelect.required = esPresencial;
+            if (!esPresencial) {
+                sedeSelect.value = '';
+            }
+        }
+
+        tipoSelect.addEventListener('change', actualizarVisibilidadSede);
+        actualizarVisibilidadSede();
+        window.actualizarVisibilidadSedeCita = actualizarVisibilidadSede;
+
+        const formCita = document.getElementById('formCita');
+        const citaOk = document.getElementById('citaOk');
+        const citaError = document.getElementById('citaError');
+        const btnSubmit = document.getElementById('btnCitaSubmit');
+        const API_URL = window.NeuroPausaConfig
+            ? window.NeuroPausaConfig.API_URL
+            : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname))
+                ? 'http://127.0.0.1:5000'
+                : 'https://neuropausa-backend-v2.onrender.com');
+
+        if (formCita) {
+            formCita.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (citaOk) citaOk.style.display = 'none';
+                if (citaError) {
+                    citaError.style.display = 'none';
+                    citaError.textContent = '';
+                }
+
+                const modalidad = tipoSelect.value;
+                const sede = modalidad === 'Presencial' ? sedeSelect.value : '';
+                if (modalidad === 'Presencial' && !sede) {
+                    if (citaError) {
+                        citaError.textContent = 'Selecciona una sede en Lima para tu cita presencial.';
+                        citaError.style.display = 'block';
+                    }
+                    sedeSelect.focus();
+                    return;
+                }
+
+                const payload = {
+                    nombre: document.getElementById('citaNombre').value.trim(),
+                    edad: document.getElementById('citaEdad').value,
+                    correo: document.getElementById('citaEmail').value.trim(),
+                    telefono: document.getElementById('citaTel').value.trim(),
+                    modalidad,
+                    sede,
+                    direccion: document.getElementById('citaDir').value.trim(),
+                    fechaPreferida: document.getElementById('citaFecha').value,
+                    horaPreferida: document.getElementById('citaHora').value,
+                    motivo: document.getElementById('citaMotivo').value.trim()
+                };
+
+                const textoOriginal = btnSubmit ? btnSubmit.textContent : 'Confirmar cita';
+                if (btnSubmit) {
+                    btnSubmit.disabled = true;
+                    btnSubmit.textContent = 'Enviando confirmación...';
+                }
+
+                try {
+                    const res = await fetch(`${API_URL}/api/solicitar-cita-publica`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+
+                    if (!res.ok) {
+                        if (citaError) {
+                            citaError.textContent = data.error || 'No se pudo agendar tu solicitud. Revisa los datos e intenta nuevamente.';
+                            citaError.style.display = 'block';
+                        }
+                        return;
+                    }
+
+                    if (citaOk) {
+                        citaOk.textContent = `✓ ${data.mensaje || 'Solicitud recibida. Te enviamos la confirmación a tu correo electrónico.'}`;
+                        citaOk.style.display = 'block';
+                    }
+                    formCita.reset();
+                    actualizarVisibilidadSede();
+                } catch (err) {
+                    console.error('Error al solicitar cita:', err);
+                    if (citaError) {
+                        citaError.textContent = 'No se pudo conectar con el servidor para enviar tu confirmación por correo. Intenta nuevamente.';
+                        citaError.style.display = 'block';
+                    }
+                } finally {
+                    if (btnSubmit) {
+                        btnSubmit.disabled = false;
+                        btnSubmit.textContent = textoOriginal;
+                    }
+                }
+            });
+        }
+    })();
+</script>
 </body>
 </html>
