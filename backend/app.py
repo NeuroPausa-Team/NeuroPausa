@@ -64,6 +64,10 @@ from services.antibot_service import (
     is_malicious_probe_path,
     is_scanner_user_agent,
 )
+from services.stripe_payment_service import (
+    StripePaymentRepository,
+    StripePaymentService,
+)
 from services.diario_service import (
     MAPA_NUM_A_ENERGIA,
     calcular_racha_diario,
@@ -3697,6 +3701,13 @@ def guardar_suscripcion_usuario(id_usuario, plan, stripe_subscription_id=None, s
     }
 
 
+stripe_payment_repo = StripePaymentRepository(lambda: get_connection())
+stripe_payment_service = StripePaymentService(
+    repository=stripe_payment_repo,
+    guardar_suscripcion_fn=guardar_suscripcion_usuario,
+)
+
+
 def obtener_suscripcion_usuario(id_usuario):
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -3861,6 +3872,17 @@ def crear_sesion_pago():
             cancel_url=f"{dashboard_url}?pago=cancelado",
             metadata={"user_id": str(session["user_id"]), "plan": plan},
         )
+
+        # Persistir checkout pendiente para autoreconciliación aunque se pierda la cookie al volver
+        try:
+            stripe_payment_repo.registrar_pago_pendiente(
+                session["user_id"],
+                checkout_session.id,
+                plan,
+            )
+        except Exception:
+            print("WARN: No se pudo registrar PagoPendienteStripe (continuando con checkout):")
+            print(traceback.format_exc())
 
         return jsonify({"id": checkout_session.id, "url": checkout_session.url}), 200
 
