@@ -3892,6 +3892,55 @@ def crear_sesion_pago():
         return jsonify({"error": "No se pudo iniciar la sesión de pago en este momento."}), 500
 
 
+@app.route("/api/confirmar-pago-retorno", methods=["POST"])
+@limiter.limit("20 per minute")
+def confirmar_pago_retorno():
+    """
+    Confirma el retorno desde Stripe Checkout incluso si el navegador perdió la
+    cookie de sesión durante la redirección cross-site.
+    - Si hay sesión activa: valida pertenencia directa (IDOR) y actualiza la sesión.
+    - Si no hay cookie: valida contra PagoPendienteStripe emitido por este servidor
+      y contra la API de Stripe, activa la suscripción en BD y devuelve requiereLogin=True
+      sin exponer datos personales.
+    """
+    try:
+        datos = request.get_json(silent=True) or {}
+        session_id = (datos.get("sessionId") or datos.get("session_id") or "").strip()
+        if not session_id:
+            return jsonify({"error": "Falta el parámetro sessionId"}), 400
+
+        autenticado = "user_id" in session
+        expected_uid = session["user_id"] if autenticado else None
+
+        res, err_msg, code = stripe_payment_service.reconciliar_pago_por_session_id(
+            session_id,
+            expected_user_id=expected_uid,
+            require_pending_record_if_unauth=not autenticado,
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        if autenticado and res.get("pagado"):
+            session["plan_activo"] = res["plan"]
+            if res.get("stripeSubscriptionId"):
+                session["stripe_subscription_id"] = res["stripeSubscriptionId"]
+            session.modified = True
+
+        return jsonify({
+            "pagado": bool(res.get("pagado")),
+            "plan": res.get("plan") if res.get("pagado") else "free",
+            "fechaInicio": res.get("fechaInicio") if autenticado else None,
+            "fechaFin": res.get("fechaFin") if autenticado else None,
+            "diasRestantes": res.get("diasRestantes", 0) if autenticado else 0,
+            "estado": res.get("estado"),
+            "requiereLogin": not autenticado,
+        }), 200
+    except Exception:
+        print("ERROR EN /api/confirmar-pago-retorno:")
+        print(traceback.format_exc())
+        return jsonify({"error": "No se pudo confirmar el retorno del pago en este momento."}), 500
+
+
 @app.route("/api/verificar-pago", methods=["GET"])
 def verificar_pago():
     try:
