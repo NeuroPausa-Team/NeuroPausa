@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../styles/login.css?v=3">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
     <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/config/antibot.js?v=1"></script>
     <script src="../../../shared/domains/auth.domain.js?v=1"></script>
 </head>
 <body>
@@ -197,10 +198,14 @@
                 ? `${window.location.origin}${window.location.pathname}`
                 : '';
 
+            const _antibot = window.NeuroPausaAntiBot
+                ? await window.NeuroPausaAntiBot.getPayload(formSolicitar)
+                : undefined;
+
             const respuesta = await fetch(`${API_URL}/api/solicitar-recuperacion`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ correo, resetBaseUrl })
+                body: JSON.stringify({ correo, resetBaseUrl, _antibot })
             });
 
             const data = await respuesta.json();
@@ -247,6 +252,9 @@
         boton.setAttribute('aria-busy', 'true');
 
         try {
+            const _antibot = window.NeuroPausaAntiBot
+                ? await window.NeuroPausaAntiBot.getPayload(formRestablecer)
+                : undefined;
             const respuesta = await fetch(`${API_URL}/api/restablecer-contrasena`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -254,7 +262,8 @@
                     token: recoveryToken,
                     codigo,
                     nuevaPassword,
-                    confirmPassword
+                    confirmPassword,
+                    _antibot
                 })
             });
 

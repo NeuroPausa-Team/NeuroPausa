@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="../styles/login.css?v=3">
     <link rel="stylesheet" href="../../../shared/styles/neuropausa-a11y.css?v=1">
     <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/config/antibot.js?v=1"></script>
     <script src="../../../shared/domains/auth.domain.js?v=1"></script>
 </head>
 <body>
@@ -109,11 +110,14 @@
 
 
         try {
+            const _antibot = window.NeuroPausaAntiBot
+                ? await window.NeuroPausaAntiBot.getPayload(document.getElementById('formulario-login'))
+                : undefined;
             const respuesta = await fetch(`${API_URL}/api/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include', // necesario para que la sesión (cookie) se guarde
-                body: JSON.stringify({ correo, password })
+                body: JSON.stringify({ correo, password, _antibot })
             });
 
             const data = await respuesta.json();

@@ -40,6 +40,7 @@
     <link rel="stylesheet" href="../styles/landing-responsive.css?v=3">
     <link rel="stylesheet" href="../styles/cita.css?v=3">
     <script src="../../../shared/config/api-config.js?v=1"></script>
+    <script src="../../../shared/config/antibot.js?v=1"></script>
 
     <script type="application/ld+json">
     {
@@ -298,6 +299,9 @@
                 }
 
                 try {
+                    if (window.NeuroPausaAntiBot) {
+                        payload._antibot = await window.NeuroPausaAntiBot.getPayload(formCita);
+                    }
                     const res = await fetch(`${API_URL}/api/solicitar-cita-publica`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
