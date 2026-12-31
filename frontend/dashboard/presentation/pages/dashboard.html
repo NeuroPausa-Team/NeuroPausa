@@ -577,13 +577,29 @@
         }
     }
 
-    async function verificarEstadoSuscripcion() {
+    async function verificarEstadoSuscripcion(preconfirmado = null) {
         // Limpiar cualquier plan residual antiguo en localStorage para no mezclar cuentas
         try { localStorage.removeItem('np_plan_activo'); } catch (_) {}
 
         const paramsPago = new URLSearchParams(window.location.search);
         const estadoPago = paramsPago.get('pago');
         let sessionId = (paramsPago.get('session_id') || '').trim();
+
+        // Vía rápida: si preconfirmarRetornoStripeSiExiste() ya confirmó el pago y la sesión,
+        // evitamos una segunda llamada redundante a Stripe (/api/verificar-pago).
+        if (preconfirmado && preconfirmado.pagado && !preconfirmado.requiereLogin) {
+            if (window.NeuroPausaSession && window.NeuroPausaSession.limpiarPagoPendiente) {
+                window.NeuroPausaSession.limpiarPagoPendiente();
+            }
+            marcarPlanActivo(preconfirmado.plan, preconfirmado.fechaFin, preconfirmado.diasRestantes);
+            const nombrePlan = preconfirmado.plan === 'anual' ? 'Premium Anual' : 'Premium Mensual';
+            mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa ${nombrePlan} ya está activo.`, 'exito');
+            if (estadoPago) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+            return;
+        }
+
         const pendienteGuardado = (window.NeuroPausaSession && window.NeuroPausaSession.obtenerPagoPendiente)
             ? window.NeuroPausaSession.obtenerPagoPendiente()
             : null;
@@ -704,7 +720,7 @@
         const paramsPago = new URLSearchParams(window.location.search || '');
         const estadoPago = paramsPago.get('pago');
         const sessionId = (paramsPago.get('session_id') || '').trim();
-        if (estadoPago !== 'exito' || !sessionId) return;
+        if (estadoPago !== 'exito' || !sessionId) return null;
 
         const guardado = (window.NeuroPausaSession && window.NeuroPausaSession.obtenerPagoPendiente)
             ? window.NeuroPausaSession.obtenerPagoPendiente()
@@ -725,20 +741,24 @@
                 body: JSON.stringify({ sessionId, returnToken })
             });
             const data = await res.json().catch(() => ({}));
-            if (res.ok && data.sesionRestaurada && window.NeuroPausaSession) {
-                window.NeuroPausaSession.marcarSesionActiva();
+            if (res.ok && data.pagado && !data.requiereLogin) {
+                if (window.NeuroPausaSession) {
+                    window.NeuroPausaSession.marcarSesionActiva();
+                }
+                return data;
             }
         } catch (_) {}
+        return null;
     }
 
     async function inicializarDashboard() {
         const topLoader = document.getElementById('dashboard-top-loader');
-        // Evitar condición de carrera: confirmar el retorno de Stripe antes de validar sesión
-        await preconfirmarRetornoStripeSiExiste();
+        // Confirmar el retorno de Stripe en 1 sola llamada y reutilizar su resultado sin repetir Stripe API
+        const pagoPreconfirmado = await preconfirmarRetornoStripeSiExiste();
         await Promise.allSettled([
             cargarUsuario(),
             cargarResumen(),
-            verificarEstadoSuscripcion()
+            verificarEstadoSuscripcion(pagoPreconfirmado)
         ]);
         if (topLoader) {
             topLoader.classList.add('is-done');
