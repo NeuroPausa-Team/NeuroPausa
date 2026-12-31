@@ -8,13 +8,13 @@ services:
     healthCheckPath: /health
     envVars:
       - key: WEB_CONCURRENCY
-        value: "2"
+        value: "1"
       - key: GUNICORN_THREADS
-        value: "4"
+        value: "8"
       - key: DB_POOL_MIN
         value: "1"
       - key: DB_POOL_MAX
-        value: "5"
+        value: "8"
       - key: DB_POOL_TIMEOUT
         value: "15"
       - key: SLOW_REQUEST_THRESHOLD_MS

@@ -1,8 +1,10 @@
+import hashlib
+import hmac
 import re
 import secrets
 import threading
 import time
-from typing import Dict, Optional, Set, Tuple
+from typing import Any, Dict, Optional, Set, Tuple
 
 EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -117,22 +119,33 @@ class LoginAttemptTracker:
 
 class RecoveryTokenStore:
     """
-    RF-05: Control de un solo uso y expiración (15 min) para códigos/enlaces de recuperación.
+    RF-05 + Seguridad crítica:
+    - Control de un solo uso y expiración (15 min) para códigos/enlaces de recuperación.
+    - Almacena el hash con sal/HMAC del código de 6 dígitos EXCLUSIVAMENTE en el servidor
+      (nunca se expone code_hash en el token enviado al cliente, evitando crackeo offline).
+    - Limita los intentos fallidos de verificación por token (por defecto 5); al superarlos,
+      invalida inmediatamente el código para frenar fuerza bruta online.
     - Al emitir un nuevo código para un correo, invalida inmediatamente el anterior.
-    - Al consumir un código, queda invalidado inmediatamente.
     """
 
-    def __init__(self, ttl_seconds: int = 900, clock=time.monotonic):
+    def __init__(self, ttl_seconds: int = 900, max_verify_attempts: int = 5, clock=time.monotonic):
         self.ttl_seconds = max(1, int(ttl_seconds))
+        self.max_verify_attempts = max(1, int(max_verify_attempts))
         self._clock = clock
         self._lock = threading.Lock()
-        # correo -> (jti, expires_at)
-        self._active_by_email: Dict[str, Tuple[str, float]] = {}
+        # correo -> {"jti": str, "expires_at": float, "code_hmac": Optional[str], "salt": Optional[str], "failed_attempts": int}
+        self._active_by_email: Dict[str, Dict[str, Any]] = {}
         # jtis ya consumidos -> expires_at
         self._used_jtis: Dict[str, float] = {}
 
+    @staticmethod
+    def _hash_code(codigo: str, salt: str, secret_key: str) -> str:
+        key_bytes = (secret_key or "neuropausa-recovery-secret").encode("utf-8")
+        msg_bytes = f"{salt}:{codigo}".encode("utf-8")
+        return hmac.new(key_bytes, msg_bytes, hashlib.sha256).hexdigest()
+
     def _prune(self, now: float) -> None:
-        expired_emails = [k for k, (_, exp) in self._active_by_email.items() if exp <= now]
+        expired_emails = [k for k, rec in self._active_by_email.items() if rec["expires_at"] <= now]
         for k in expired_emails:
             self._active_by_email.pop(k, None)
 
@@ -140,22 +153,31 @@ class RecoveryTokenStore:
         for j in expired_jtis:
             self._used_jtis.pop(j, None)
 
-    def issue(self, correo: str) -> str:
+    def issue(self, correo: str, codigo: Optional[str] = None, secret_key: str = "") -> str:
         key = normalizar_correo(correo)
         now = self._clock()
         jti = secrets.token_urlsafe(16)
+        salt = secrets.token_hex(16) if codigo is not None else None
+        code_hmac = self._hash_code(str(codigo).strip(), salt, secret_key) if codigo is not None and salt else None
+
         with self._lock:
             self._prune(now)
             prev = self._active_by_email.get(key)
             if prev:
                 # Invalida inmediatamente el código anterior de esta usuaria
-                self._used_jtis[prev[0]] = prev[1]
-            self._active_by_email[key] = (jti, now + self.ttl_seconds)
+                self._used_jtis[prev["jti"]] = prev["expires_at"]
+            self._active_by_email[key] = {
+                "jti": jti,
+                "expires_at": now + self.ttl_seconds,
+                "code_hmac": code_hmac,
+                "salt": salt,
+                "failed_attempts": 0,
+            }
         return jti
 
     def is_valid(self, correo: str, jti: Optional[str]) -> Tuple[bool, Optional[str]]:
         if not jti:
-            return True, None  # Compatibilidad con tokens antiguos sin jti (validados por pwd_sig y max_age)
+            return False, "Token de recuperación inválido. Solicita un nuevo código."
 
         key = normalizar_correo(correo)
         now = self._clock()
@@ -164,13 +186,54 @@ class RecoveryTokenStore:
             if jti in self._used_jtis:
                 return False, "Este código ya fue utilizado o reemplazado por uno nuevo."
             active = self._active_by_email.get(key)
-            if active is not None:
-                active_jti, exp = active
-                if exp <= now:
-                    return False, "El código ha expirado. Solicita uno nuevo."
-                if active_jti != jti:
-                    return False, "Este código fue reemplazado por una solicitud más reciente."
+            if active is None:
+                return False, "El código ha expirado o no es válido. Solicita uno nuevo."
+            if active["expires_at"] <= now:
+                self._active_by_email.pop(key, None)
+                return False, "El código ha expirado. Solicita uno nuevo."
+            if active["jti"] != jti:
+                return False, "Este código fue reemplazado por una solicitud más reciente."
         return True, None
+
+    def verify_code(self, correo: str, jti: Optional[str], codigo: str, secret_key: str = "") -> Tuple[bool, Optional[str]]:
+        """
+        Valida el código de 6 dígitos en el servidor usando comparación en tiempo constante.
+        Tras max_verify_attempts intentos incorrectos, revoca el código inmediatamente.
+        """
+        if not jti:
+            return False, "Token de recuperación inválido. Solicita un nuevo código."
+
+        key = normalizar_correo(correo)
+        now = self._clock()
+        with self._lock:
+            self._prune(now)
+            if jti in self._used_jtis:
+                return False, "Este código ya fue utilizado o reemplazado por uno nuevo."
+            active = self._active_by_email.get(key)
+            if active is None:
+                return False, "El código ha expirado o no es válido. Solicita uno nuevo."
+            if active["expires_at"] <= now:
+                self._active_by_email.pop(key, None)
+                return False, "El código ha expirado. Solicita uno nuevo."
+            if active["jti"] != jti:
+                return False, "Este código fue reemplazado por una solicitud más reciente."
+
+            expected_hmac = active.get("code_hmac")
+            salt = active.get("salt")
+            if not expected_hmac or not salt:
+                return False, "El código no pudo verificarse. Solicita uno nuevo."
+
+            candidate_hmac = self._hash_code(str(codigo).strip(), salt, secret_key)
+            if hmac.compare_digest(candidate_hmac, expected_hmac):
+                return True, None
+
+            active["failed_attempts"] = int(active.get("failed_attempts", 0)) + 1
+            if active["failed_attempts"] >= self.max_verify_attempts:
+                self._used_jtis[jti] = active["expires_at"]
+                self._active_by_email.pop(key, None)
+                return False, "Demasiados intentos incorrectos. Por seguridad, este código fue invalidado. Solicita uno nuevo."
+
+            return False, "El código de verificación es incorrecto"
 
     def mark_used(self, correo: str, jti: Optional[str]) -> None:
         key = normalizar_correo(correo)
@@ -180,10 +243,65 @@ class RecoveryTokenStore:
             if jti:
                 self._used_jtis[jti] = now + self.ttl_seconds
             active = self._active_by_email.get(key)
-            if active and (not jti or active[0] == jti):
+            if active and (not jti or active["jti"] == jti):
                 self._active_by_email.pop(key, None)
 
     def clear_all(self) -> None:
         with self._lock:
             self._active_by_email.clear()
             self._used_jtis.clear()
+
+
+class SessionRevocationStore:
+    """
+    Revocación de sesiones en servidor para cookies firmadas de Flask:
+    - Al cerrar sesión (/api/logout), el session_jti queda revocado inmediatamente.
+    - Al cambiar contraseña, cambiar rol o desactivar usuario, todas las sesiones
+      emitidas antes de ese instante quedan invalidadas.
+    """
+
+    def __init__(self, ttl_seconds: int = 43200, clock=time.time):
+        self.ttl_seconds = max(300, int(ttl_seconds))
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._revoked_jtis: Dict[str, float] = {}
+        self._user_revoked_before: Dict[int, float] = {}
+
+    def _prune(self, now: float) -> None:
+        expired = [j for j, exp in self._revoked_jtis.items() if exp <= now]
+        for j in expired:
+            self._revoked_jtis.pop(j, None)
+
+    def revoke_session(self, session_jti: Optional[str]) -> None:
+        if not session_jti:
+            return
+        now = self._clock()
+        with self._lock:
+            self._prune(now)
+            self._revoked_jtis[str(session_jti)] = now + self.ttl_seconds
+
+    def revoke_all_for_user(self, user_id: Optional[int]) -> None:
+        if user_id is None:
+            return
+        now = self._clock()
+        with self._lock:
+            self._user_revoked_before[int(user_id)] = now
+
+    def is_revoked(self, user_id: Optional[int], session_jti: Optional[str], issued_at: Optional[float]) -> bool:
+        now = self._clock()
+        with self._lock:
+            self._prune(now)
+            if session_jti and str(session_jti) in self._revoked_jtis:
+                return True
+            if user_id is not None:
+                cutoff = self._user_revoked_before.get(int(user_id))
+                if cutoff is not None:
+                    # Si la sesión fue emitida antes de la revocación (o no trae issued_at), rechazar
+                    if issued_at is None or float(issued_at) < cutoff:
+                        return True
+        return False
+
+    def clear_all(self) -> None:
+        with self._lock:
+            self._revoked_jtis.clear()
+            self._user_revoked_before.clear()

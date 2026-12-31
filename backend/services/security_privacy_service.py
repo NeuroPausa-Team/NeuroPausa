@@ -66,8 +66,11 @@ def asegurar_ssl_database_url(database_url: str) -> str:
 # RNF-08: Control estricto de CORS y validación de Origin
 # ===========================================================
 
-ALLOWED_ORIGINS: Tuple[str, ...] = (
+PROD_ALLOWED_ORIGINS: Tuple[str, ...] = (
     "https://neuropausa-team.github.io",
+)
+
+DEV_ALLOWED_ORIGINS: Tuple[str, ...] = (
     "http://127.0.0.1:5501",
     "http://localhost:5501",
     "http://127.0.0.1:5500",
@@ -76,6 +79,9 @@ ALLOWED_ORIGINS: Tuple[str, ...] = (
     "http://localhost:8000",
 )
 
+ALLOWED_ORIGINS: Tuple[str, ...] = PROD_ALLOWED_ORIGINS + DEV_ALLOWED_ORIGINS
+
+PROD_ALLOWED_ORIGINS_SET = frozenset(PROD_ALLOWED_ORIGINS)
 ALLOWED_ORIGINS_SET = frozenset(ALLOWED_ORIGINS)
 
 DEFAULT_PROD_ORIGIN = "https://neuropausa-team.github.io"
@@ -83,11 +89,17 @@ DEFAULT_DEV_ORIGIN = "http://127.0.0.1:5501"
 GITHUB_PAGES_SUBPATH = "/NeuroPausa"
 
 
-def es_origen_permitido(origin: Optional[str]) -> bool:
+def get_allowed_origins(is_production: bool = False) -> Tuple[str, ...]:
+    """En producción solo permite el dominio oficial (sin localhost/127.0.0.1)."""
+    return PROD_ALLOWED_ORIGINS if is_production else ALLOWED_ORIGINS
+
+
+def es_origen_permitido(origin: Optional[str], is_production: bool = False) -> bool:
     if not origin:
         return False
     limpio = origin.strip().rstrip("/")
-    return limpio in ALLOWED_ORIGINS_SET
+    permitidos = PROD_ALLOWED_ORIGINS_SET if is_production else ALLOWED_ORIGINS_SET
+    return limpio in permitidos
 
 
 def obtener_origen_permitido(origin: Optional[str], is_production: bool = False) -> str:
@@ -95,7 +107,7 @@ def obtener_origen_permitido(origin: Optional[str], is_production: bool = False)
     Devuelve el Origin si pertenece a la lista blanca estricta;
     de lo contrario devuelve el origen seguro por defecto (evita Open Redirect).
     """
-    if es_origen_permitido(origin):
+    if es_origen_permitido(origin, is_production=is_production):
         return origin.strip().rstrip("/")
     return DEFAULT_PROD_ORIGIN if is_production else DEFAULT_DEV_ORIGIN
 
@@ -183,7 +195,7 @@ class InMemoryRateLimiter:
             @wraps(fn)
             def wrapper(*args, **kwargs):
                 if self.enabled:
-                    ip = request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "local"
+                    ip = request.remote_addr or "local"
                     key = f"{fn.__name__}:{ip}"
                     if not self.is_allowed(key, max_req, window_sec):
                         return jsonify({
