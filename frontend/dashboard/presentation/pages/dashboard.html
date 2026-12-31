@@ -465,6 +465,9 @@
             });
             const data = await respuesta.json();
             if (respuesta.ok && data.url) {
+                if (data.id && window.NeuroPausaSession && window.NeuroPausaSession.guardarPagoPendiente) {
+                    window.NeuroPausaSession.guardarPagoPendiente(data.id, plan);
+                }
                 window.location.href = data.url;
             } else {
                 mostrarBannerPago(data.error || 'No se pudo iniciar la pasarela de pago.', 'error');
