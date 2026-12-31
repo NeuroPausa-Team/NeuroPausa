@@ -818,12 +818,23 @@ def login():
         if dni_doctor:
             session['dni_doctor'] = dni_doctor
 
+        plan_activo = None
+        if rol_norm == "Paciente" and (os.getenv("STRIPE_SECRET_KEY") or "").strip():
+            try:
+                reconciliado = stripe_payment_service.reconciliar_pagos_pendientes_usuario(id_usuario)
+                if reconciliado and reconciliado.get("pagado"):
+                    plan_activo = reconciliado.get("plan")
+                    session["plan_activo"] = plan_activo
+            except Exception:
+                pass
+
         return jsonify({
             "mensaje": "Login exitoso",
             "nombre": nombre,
             "etapa": etapa,
             "rol": rol_norm,
             "dniDoctor": dni_doctor,
+            "planActivo": plan_activo,
             "onboardingCompleto": True if rol_norm == "Doctor" else bool(onboarding_completo)
         }), 200
 
