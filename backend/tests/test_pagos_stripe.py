@@ -264,5 +264,87 @@ class StripePaymentServiceUnitTests(unittest.TestCase):
         self.assertEqual(self.db["pendientes"]["cs_pend_15"]["estado"], "confirmado")
 
 
+class StripeEndpointsIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        backend_app.app.config["TESTING"] = True
+        backend_app.app.config["ANTIBOT_ENFORCE_IN_TESTS"] = False
+        backend_app.session_revocation_store.clear_all()
+        backend_app.ip_reputation_guard.clear_all()
+        backend_app.stripe_payment_repo.reset_schema_flag()
+        backend_app._SUSCRIPCION_TABLA_LISTA = False
+        self.client = backend_app.app.test_client()
+        self.db = {"pendientes": {}, "suscripciones": {}}
+
+    def test_flujo_completo_pago_con_perdida_de_cookie_y_autoreconciliacion(self):
+        fake_stripe = _make_fake_stripe({
+            "cs_created_test_1": SimpleNamespace(
+                payment_status="paid",
+                status="complete",
+                subscription="sub_live_99",
+                metadata=SimpleNamespace(to_dict=lambda: {"user_id": "21", "plan": "anual"}),
+            )
+        })
+
+        with patch.object(backend_app, "get_connection", side_effect=lambda: _FakeStripeConn(self.db)), \
+             patch.dict(os.environ, {"STRIPE_SECRET_KEY": "sk_test_live"}, clear=False), \
+             patch.dict(sys.modules, {"stripe": fake_stripe}):
+
+            # 1. Usuaria autenticada crea sesión de pago
+            with self.client.session_transaction() as sess:
+                sess["user_id"] = 21
+                sess["rol"] = "Paciente"
+
+            r_create = self.client.post("/api/crear-sesion-pago", json={"plan": "anual"})
+            self.assertEqual(r_create.status_code, 200)
+            sid = r_create.get_json()["id"]
+            self.assertIn(sid, self.db["pendientes"])
+
+            # 2. Simular pérdida total de cookie al regresar desde checkout.stripe.com
+            anon_client = backend_app.app.test_client()
+            r_ret = anon_client.post("/api/confirmar-pago-retorno", json={"sessionId": sid})
+            self.assertEqual(r_ret.status_code, 200)
+            body_ret = r_ret.get_json()
+            self.assertTrue(body_ret["pagado"])
+            self.assertTrue(body_ret["requiereLogin"])
+            self.assertEqual(body_ret["plan"], "anual")
+            self.assertEqual(self.db["suscripciones"][21]["plan"], "anual")
+
+            # 3. Al volver a iniciar sesión y consultar /api/estado-suscripcion, ya aparece Premium Anual
+            r_estado = self.client.get("/api/estado-suscripcion")
+            self.assertEqual(r_estado.status_code, 200)
+            self.assertEqual(r_estado.get_json()["plan"], "anual")
+
+    def test_estado_suscripcion_autoreconcilia_si_no_se_llamo_verificar_pago(self):
+        self.db["pendientes"]["cs_solo_bd"] = {
+            "stripeSessionId": "cs_solo_bd",
+            "idUsuario": 33,
+            "plan": "mensual",
+            "estado": "pendiente",
+            "creadoEn": datetime.datetime.now(datetime.timezone.utc),
+            "confirmadoEn": None,
+        }
+        fake_stripe = _make_fake_stripe({
+            "cs_solo_bd": SimpleNamespace(
+                payment_status="paid",
+                status="complete",
+                subscription="sub_33",
+                metadata=SimpleNamespace(to_dict=lambda: {"user_id": "33", "plan": "mensual"}),
+            )
+        })
+
+        with patch.object(backend_app, "get_connection", side_effect=lambda: _FakeStripeConn(self.db)), \
+             patch.dict(os.environ, {"STRIPE_SECRET_KEY": "sk_test_live"}, clear=False), \
+             patch.dict(sys.modules, {"stripe": fake_stripe}):
+            with self.client.session_transaction() as sess:
+                sess["user_id"] = 33
+                sess["rol"] = "Paciente"
+
+            # Aunque el usuario perdió la URL ?pago=exito&session_id=..., /api/estado-suscripcion lo detecta solo
+            r_estado = self.client.get("/api/estado-suscripcion")
+            self.assertEqual(r_estado.status_code, 200)
+            self.assertEqual(r_estado.get_json()["plan"], "mensual")
+            self.assertEqual(self.db["pendientes"]["cs_solo_bd"]["estado"], "confirmado")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
