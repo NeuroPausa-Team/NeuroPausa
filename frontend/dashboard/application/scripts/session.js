@@ -10,15 +10,19 @@
     const ROLE_KEY = 'np_user_rol';
     const PENDING_STRIPE_SESSION_KEY = 'np_pending_stripe_session';
     const PENDING_STRIPE_PLAN_KEY = 'np_pending_stripe_plan';
+    const PENDING_STRIPE_RETURN_TOKEN_KEY = 'np_pending_stripe_return_token';
     const DOCTOR_PANEL_URL = 'panel-medico.html';
     const PATIENT_PANEL_URL = 'dashboard.html';
 
-    function guardarPagoPendiente(sessionId, plan) {
+    function guardarPagoPendiente(sessionId, plan, returnToken) {
         try {
             if (sessionId) {
                 sessionStorage.setItem(PENDING_STRIPE_SESSION_KEY, String(sessionId).trim());
                 if (plan) {
                     sessionStorage.setItem(PENDING_STRIPE_PLAN_KEY, String(plan).trim());
+                }
+                if (returnToken) {
+                    sessionStorage.setItem(PENDING_STRIPE_RETURN_TOKEN_KEY, String(returnToken).trim());
                 }
             }
         } catch (_) {}
@@ -28,7 +32,8 @@
         try {
             const sessionId = (sessionStorage.getItem(PENDING_STRIPE_SESSION_KEY) || '').trim();
             const plan = (sessionStorage.getItem(PENDING_STRIPE_PLAN_KEY) || '').trim();
-            return sessionId ? { sessionId, plan } : null;
+            const returnToken = (sessionStorage.getItem(PENDING_STRIPE_RETURN_TOKEN_KEY) || '').trim();
+            return sessionId ? { sessionId, plan, returnToken } : null;
         } catch (_) {
             return null;
         }
@@ -38,6 +43,7 @@
         try {
             sessionStorage.removeItem(PENDING_STRIPE_SESSION_KEY);
             sessionStorage.removeItem(PENDING_STRIPE_PLAN_KEY);
+            sessionStorage.removeItem(PENDING_STRIPE_RETURN_TOKEN_KEY);
         } catch (_) {}
     }
 

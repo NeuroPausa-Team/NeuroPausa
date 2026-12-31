@@ -35,21 +35,43 @@ class _FakeStripeCursor:
         q = " ".join(sql.split()).lower()
         params = params or ()
 
-        if q.startswith("create table ") or q.startswith("create index "):
+        if q.startswith("create table ") or q.startswith("create index ") or q.startswith("alter table "):
             self._res = []
             return
 
         if q.startswith("insert into pagopendientestripe"):
-            sid, uid, plan = params
+            sid, uid, plan, tok_hash = params
             self.db["pendientes"][sid] = {
                 "stripeSessionId": sid,
                 "idUsuario": int(uid),
                 "plan": plan,
                 "estado": "pendiente",
+                "returnTokenHash": tok_hash,
+                "returnTokenUsado": False,
                 "creadoEn": datetime.datetime.now(datetime.timezone.utc),
                 "confirmadoEn": None,
             }
             self._res = []
+            return
+
+        if "select returntokenhash" in q and "from pagopendientestripe" in q:
+            rec = self.db["pendientes"].get(params[0])
+            if rec:
+                self._res = [(rec.get("returnTokenHash"), rec.get("returnTokenUsado", False))]
+            else:
+                self._res = []
+            return
+
+        if q.startswith("update pagopendientestripe set returntokenusado = true"):
+            rec = self.db["pendientes"].get(params[0])
+            if rec:
+                rec["returnTokenUsado"] = True
+            self._res = []
+            return
+
+        if "from usuario u" in q and "where u.idusuario = %s" in q:
+            uid = int(params[0])
+            self._res = [(uid, "María", "Perimenopausia", "Paciente", True)]
             return
 
         if "from pagopendientestripe where stripesessionid = %s" in q:
@@ -296,23 +318,40 @@ class StripeEndpointsIntegrationTests(unittest.TestCase):
 
             r_create = self.client.post("/api/crear-sesion-pago", json={"plan": "anual"})
             self.assertEqual(r_create.status_code, 200)
-            sid = r_create.get_json()["id"]
+            create_data = r_create.get_json()
+            sid = create_data["id"]
+            ret_token = create_data["returnToken"]
+            self.assertTrue(ret_token)
             self.assertIn(sid, self.db["pendientes"])
 
-            # 2. Simular pérdida total de cookie al regresar desde checkout.stripe.com
+            # 2. Simular pérdida total de cookie al regresar desde checkout.stripe.com CON returnToken válido
             anon_client = backend_app.app.test_client()
-            r_ret = anon_client.post("/api/confirmar-pago-retorno", json={"sessionId": sid})
+            r_ret = anon_client.post(
+                "/api/confirmar-pago-retorno",
+                json={"sessionId": sid, "returnToken": ret_token},
+            )
             self.assertEqual(r_ret.status_code, 200)
             body_ret = r_ret.get_json()
             self.assertTrue(body_ret["pagado"])
-            self.assertTrue(body_ret["requiereLogin"])
+            self.assertFalse(body_ret["requiereLogin"])
+            self.assertTrue(body_ret["sesionRestaurada"])
             self.assertEqual(body_ret["plan"], "anual")
             self.assertEqual(self.db["suscripciones"][21]["plan"], "anual")
 
-            # 3. Al volver a iniciar sesión y consultar /api/estado-suscripcion, ya aparece Premium Anual
-            r_estado = self.client.get("/api/estado-suscripcion")
+            # 3. Sin ir a login, el mismo cliente ya tiene cookie restaurada y ve su plan Premium Anual
+            r_estado = anon_client.get("/api/estado-suscripcion")
             self.assertEqual(r_estado.status_code, 200)
             self.assertEqual(r_estado.get_json()["plan"], "anual")
+
+            # 4. Reutilizar el mismo returnToken en otro cliente NO restaura sesión (un solo uso)
+            other_client = backend_app.app.test_client()
+            r_reuse = other_client.post(
+                "/api/confirmar-pago-retorno",
+                json={"sessionId": sid, "returnToken": ret_token},
+            )
+            self.assertEqual(r_reuse.status_code, 200)
+            self.assertTrue(r_reuse.get_json()["requiereLogin"])
+            self.assertFalse(r_reuse.get_json()["sesionRestaurada"])
 
     def test_estado_suscripcion_autoreconcilia_si_no_se_llamo_verificar_pago(self):
         self.db["pendientes"]["cs_solo_bd"] = {
