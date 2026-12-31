@@ -8,8 +8,38 @@
     const DEFAULT_LOGIN_URL = '../../../auth/presentation/pages/login.html';
     const AUTH_FLAG_KEY = 'np_auth_ok';
     const ROLE_KEY = 'np_user_rol';
+    const PENDING_STRIPE_SESSION_KEY = 'np_pending_stripe_session';
+    const PENDING_STRIPE_PLAN_KEY = 'np_pending_stripe_plan';
     const DOCTOR_PANEL_URL = 'panel-medico.html';
     const PATIENT_PANEL_URL = 'dashboard.html';
+
+    function guardarPagoPendiente(sessionId, plan) {
+        try {
+            if (sessionId) {
+                sessionStorage.setItem(PENDING_STRIPE_SESSION_KEY, String(sessionId).trim());
+                if (plan) {
+                    sessionStorage.setItem(PENDING_STRIPE_PLAN_KEY, String(plan).trim());
+                }
+            }
+        } catch (_) {}
+    }
+
+    function obtenerPagoPendiente() {
+        try {
+            const sessionId = (sessionStorage.getItem(PENDING_STRIPE_SESSION_KEY) || '').trim();
+            const plan = (sessionStorage.getItem(PENDING_STRIPE_PLAN_KEY) || '').trim();
+            return sessionId ? { sessionId, plan } : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function limpiarPagoPendiente() {
+        try {
+            sessionStorage.removeItem(PENDING_STRIPE_SESSION_KEY);
+            sessionStorage.removeItem(PENDING_STRIPE_PLAN_KEY);
+        } catch (_) {}
+    }
 
     // RF-08: Ocultar contenido protegido mientras se valida acceso directo sin sesión previa en la pestaña
     function ocultarSiSinBandera() {
@@ -72,8 +102,27 @@
     }
 
     function redirigirALogin(loginUrl) {
+        let pendingSessionId = '';
+        try {
+            const params = new URLSearchParams(window.location.search || '');
+            if (params.get('pago') === 'exito' && params.get('session_id')) {
+                pendingSessionId = params.get('session_id').trim();
+            } else {
+                const guardado = obtenerPagoPendiente();
+                if (guardado && guardado.sessionId) {
+                    pendingSessionId = guardado.sessionId;
+                }
+            }
+        } catch (_) {}
+
         limpiarDatosLocales();
-        window.location.replace(loginUrl || DEFAULT_LOGIN_URL);
+
+        let destino = loginUrl || DEFAULT_LOGIN_URL;
+        if (pendingSessionId) {
+            const sep = destino.includes('?') ? '&' : '?';
+            destino = `${destino}${sep}pago=exito&session_id=${encodeURIComponent(pendingSessionId)}`;
+        }
+        window.location.replace(destino);
     }
 
     async function cerrarSesion(loginUrl) {
@@ -174,6 +223,9 @@
         guardarRol,
         obtenerRol,
         esDoctor,
+        guardarPagoPendiente,
+        obtenerPagoPendiente,
+        limpiarPagoPendiente,
         revelarPagina,
         redirigirALogin,
         cerrarSesion,
