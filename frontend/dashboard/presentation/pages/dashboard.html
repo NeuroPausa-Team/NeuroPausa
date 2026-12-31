@@ -465,6 +465,9 @@
             });
             const data = await respuesta.json();
             if (respuesta.ok && data.url) {
+                if (data.id && window.NeuroPausaSession && window.NeuroPausaSession.guardarPagoPendiente) {
+                    window.NeuroPausaSession.guardarPagoPendiente(data.id, plan);
+                }
                 window.location.href = data.url;
             } else {
                 mostrarBannerPago(data.error || 'No se pudo iniciar la pasarela de pago.', 'error');
@@ -580,38 +583,69 @@
 
         const paramsPago = new URLSearchParams(window.location.search);
         const estadoPago = paramsPago.get('pago');
-        const sessionId = paramsPago.get('session_id');
+        let sessionId = (paramsPago.get('session_id') || '').trim();
+        const pendienteGuardado = (window.NeuroPausaSession && window.NeuroPausaSession.obtenerPagoPendiente)
+            ? window.NeuroPausaSession.obtenerPagoPendiente()
+            : null;
+        if (!sessionId && pendienteGuardado && pendienteGuardado.sessionId) {
+            sessionId = pendienteGuardado.sessionId;
+        }
 
-        if (estadoPago === 'exito' && sessionId) {
+        if ((estadoPago === 'exito' || pendienteGuardado) && sessionId) {
             try {
                 const res = await fetch(`${API_URL}/api/verificar-pago?session_id=${encodeURIComponent(sessionId)}`, {
                     credentials: 'include'
                 });
                 const data = await res.json();
                 if (res.ok && data.pagado) {
+                    if (window.NeuroPausaSession && window.NeuroPausaSession.limpiarPagoPendiente) {
+                        window.NeuroPausaSession.limpiarPagoPendiente();
+                    }
                     marcarPlanActivo(data.plan, data.fechaFin, data.diasRestantes);
-                    mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa Premium (${data.plan}) ya está activo.`, 'exito');
-                } else {
+                    const nombrePlan = data.plan === 'anual' ? 'Premium Anual' : 'Premium Mensual';
+                    mostrarBannerPago(`¡Pago verificado con Stripe! Tu plan NeuroPausa ${nombrePlan} ya está activo.`, 'exito');
+                    if (estadoPago) {
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }
+                    return;
+                } else if (res.status === 401) {
+                    // Si falta sesión, no borrar el session_id ni mostrar falso éxito
+                    return;
+                } else if (estadoPago === 'exito') {
                     mostrarBannerPago('Tu pago está siendo procesado por Stripe. Actualiza en unos segundos.', 'info');
                 }
             } catch (e) {
-                mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
+                if (estadoPago === 'exito') {
+                    mostrarBannerPago('Estamos verificando tu pago con Stripe. Si no aparece en unos segundos, recarga la página.', 'info');
+                }
             }
-            window.history.replaceState({}, document.title, window.location.pathname);
-            return;
+            if (estadoPago) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
         } else if (estadoPago === 'exito') {
-            mostrarBannerPago('¡Pago completado con éxito! Tu suscripción NeuroPausa Premium ha sido activada.', 'exito');
             window.history.replaceState({}, document.title, window.location.pathname);
         } else if (estadoPago === 'cancelado') {
+            if (window.NeuroPausaSession && window.NeuroPausaSession.limpiarPagoPendiente) {
+                window.NeuroPausaSession.limpiarPagoPendiente();
+            }
             mostrarBannerPago('El proceso de pago fue cancelado. Puedes intentarlo nuevamente cuando desees.', 'info');
             window.history.replaceState({}, document.title, window.location.pathname);
         }
 
         try {
-            const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
+            const res = await fetch(`${API_URL}/api/estado-suscripcion`, {
+                credentials: 'include',
+                cache: 'no-store'
+            });
             if (res.ok) {
                 const data = await res.json();
-                marcarPlanActivo(data.plan || 'free', data.fechaFin, data.diasRestantes);
+                const planActual = data.plan || 'free';
+                if (planActual === 'mensual' || planActual === 'anual') {
+                    if (window.NeuroPausaSession && window.NeuroPausaSession.limpiarPagoPendiente) {
+                        window.NeuroPausaSession.limpiarPagoPendiente();
+                    }
+                }
+                marcarPlanActivo(planActual, data.fechaFin, data.diasRestantes);
             } else {
                 marcarPlanActivo('free');
             }
@@ -666,8 +700,30 @@
         });
     })();
 
+    async function preconfirmarRetornoStripeSiExiste() {
+        const paramsPago = new URLSearchParams(window.location.search || '');
+        const estadoPago = paramsPago.get('pago');
+        const sessionId = (paramsPago.get('session_id') || '').trim();
+        if (estadoPago !== 'exito' || !sessionId) return;
+
+        if (window.NeuroPausaSession && window.NeuroPausaSession.guardarPagoPendiente) {
+            window.NeuroPausaSession.guardarPagoPendiente(sessionId);
+        }
+
+        try {
+            await fetch(`${API_URL}/api/confirmar-pago-retorno`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ sessionId })
+            });
+        } catch (_) {}
+    }
+
     async function inicializarDashboard() {
         const topLoader = document.getElementById('dashboard-top-loader');
+        // Evitar condición de carrera: confirmar el retorno de Stripe antes de validar sesión
+        await preconfirmarRetornoStripeSiExiste();
         await Promise.allSettled([
             cargarUsuario(),
             cargarResumen(),

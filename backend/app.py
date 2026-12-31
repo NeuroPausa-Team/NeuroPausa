@@ -64,6 +64,10 @@ from services.antibot_service import (
     is_malicious_probe_path,
     is_scanner_user_agent,
 )
+from services.stripe_payment_service import (
+    StripePaymentRepository,
+    StripePaymentService,
+)
 from services.diario_service import (
     MAPA_NUM_A_ENERGIA,
     calcular_racha_diario,
@@ -313,7 +317,7 @@ def _agregar_header_latencia(response):
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
     response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
-    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
     response.headers.setdefault(
         "Content-Security-Policy",
         "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
@@ -814,12 +818,23 @@ def login():
         if dni_doctor:
             session['dni_doctor'] = dni_doctor
 
+        plan_activo = None
+        if rol_norm == "Paciente" and (os.getenv("STRIPE_SECRET_KEY") or "").strip():
+            try:
+                reconciliado = stripe_payment_service.reconciliar_pagos_pendientes_usuario(id_usuario)
+                if reconciliado and reconciliado.get("pagado"):
+                    plan_activo = reconciliado.get("plan")
+                    session["plan_activo"] = plan_activo
+            except Exception:
+                pass
+
         return jsonify({
             "mensaje": "Login exitoso",
             "nombre": nombre,
             "etapa": etapa,
             "rol": rol_norm,
             "dniDoctor": dni_doctor,
+            "planActivo": plan_activo,
             "onboardingCompleto": True if rol_norm == "Doctor" else bool(onboarding_completo)
         }), 200
 
@@ -3697,6 +3712,13 @@ def guardar_suscripcion_usuario(id_usuario, plan, stripe_subscription_id=None, s
     }
 
 
+stripe_payment_repo = StripePaymentRepository(lambda: get_connection())
+stripe_payment_service = StripePaymentService(
+    repository=stripe_payment_repo,
+    guardar_suscripcion_fn=guardar_suscripcion_usuario,
+)
+
+
 def obtener_suscripcion_usuario(id_usuario):
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -3862,12 +3884,72 @@ def crear_sesion_pago():
             metadata={"user_id": str(session["user_id"]), "plan": plan},
         )
 
+        # Persistir checkout pendiente para autoreconciliación aunque se pierda la cookie al volver
+        try:
+            stripe_payment_repo.registrar_pago_pendiente(
+                session["user_id"],
+                checkout_session.id,
+                plan,
+            )
+        except Exception:
+            print("WARN: No se pudo registrar PagoPendienteStripe (continuando con checkout):")
+            print(traceback.format_exc())
+
         return jsonify({"id": checkout_session.id, "url": checkout_session.url}), 200
 
     except Exception as e:
         print("ERROR EN /api/crear-sesion-pago:")
         print(traceback.format_exc())
         return jsonify({"error": "No se pudo iniciar la sesión de pago en este momento."}), 500
+
+
+@app.route("/api/confirmar-pago-retorno", methods=["POST"])
+@limiter.limit("20 per minute")
+def confirmar_pago_retorno():
+    """
+    Confirma el retorno desde Stripe Checkout incluso si el navegador perdió la
+    cookie de sesión durante la redirección cross-site.
+    - Si hay sesión activa: valida pertenencia directa (IDOR) y actualiza la sesión.
+    - Si no hay cookie: valida contra PagoPendienteStripe emitido por este servidor
+      y contra la API de Stripe, activa la suscripción en BD y devuelve requiereLogin=True
+      sin exponer datos personales.
+    """
+    try:
+        datos = request.get_json(silent=True) or {}
+        session_id = (datos.get("sessionId") or datos.get("session_id") or "").strip()
+        if not session_id:
+            return jsonify({"error": "Falta el parámetro sessionId"}), 400
+
+        autenticado = "user_id" in session
+        expected_uid = session["user_id"] if autenticado else None
+
+        res, err_msg, code = stripe_payment_service.reconciliar_pago_por_session_id(
+            session_id,
+            expected_user_id=expected_uid,
+            require_pending_record_if_unauth=not autenticado,
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), code
+
+        if autenticado and res.get("pagado"):
+            session["plan_activo"] = res["plan"]
+            if res.get("stripeSubscriptionId"):
+                session["stripe_subscription_id"] = res["stripeSubscriptionId"]
+            session.modified = True
+
+        return jsonify({
+            "pagado": bool(res.get("pagado")),
+            "plan": res.get("plan") if res.get("pagado") else "free",
+            "fechaInicio": res.get("fechaInicio") if autenticado else None,
+            "fechaFin": res.get("fechaFin") if autenticado else None,
+            "diasRestantes": res.get("diasRestantes", 0) if autenticado else 0,
+            "estado": res.get("estado"),
+            "requiereLogin": not autenticado,
+        }), 200
+    except Exception:
+        print("ERROR EN /api/confirmar-pago-retorno:")
+        print(traceback.format_exc())
+        return jsonify({"error": "No se pudo confirmar el retorno del pago en este momento."}), 500
 
 
 @app.route("/api/verificar-pago", methods=["GET"])
@@ -3880,36 +3962,21 @@ def verificar_pago():
         if not session_id:
             return jsonify({"error": "Falta el parámetro session_id"}), 400
 
-        import stripe
-        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
-        if not stripe_secret:
-            return jsonify({"error": "Pasarela de pagos no disponible temporalmente"}), 503
+        res, err_msg, code = stripe_payment_service.reconciliar_pago_por_session_id(
+            session_id,
+            expected_user_id=session["user_id"],
+            require_pending_record_if_unauth=False,
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), code
 
-        stripe.api_key = stripe_secret
-        checkout_session = stripe.checkout.Session.retrieve(session_id)
-        pagado = checkout_session.payment_status == "paid" or checkout_session.status == "complete"
-        metadata = checkout_session.metadata.to_dict() if checkout_session.metadata else {}
-
-        # Seguridad IDOR: verificar que la sesión de pago pertenezca estrictamente al usuario autenticado
-        owner_user_id = str(metadata.get("user_id") or "").strip()
-        if not owner_user_id or owner_user_id != str(session["user_id"]):
-            return jsonify({"error": "Esta sesión de pago no pertenece a tu cuenta."}), 403
-
-        plan = metadata.get("plan", "mensual")
-
-        info_suscripcion = None
+        pagado = bool(res.get("pagado"))
         if pagado:
-            sub_id = getattr(checkout_session, "subscription", None)
-            info_suscripcion = guardar_suscripcion_usuario(
-                session["user_id"],
-                plan,
-                stripe_subscription_id=sub_id,
-                stripe_session_id=session_id,
-            )
-            session["plan_activo"] = plan
-            if sub_id:
-                session["stripe_subscription_id"] = sub_id
+            session["plan_activo"] = res["plan"]
+            if res.get("stripeSubscriptionId"):
+                session["stripe_subscription_id"] = res["stripeSubscriptionId"]
             session.modified = True
+            info_suscripcion = res
         else:
             info_suscripcion = obtener_suscripcion_usuario(session["user_id"])
 
@@ -3919,7 +3986,7 @@ def verificar_pago():
             "fechaInicio": info_suscripcion.get("fechaInicio"),
             "fechaFin": info_suscripcion.get("fechaFin"),
             "diasRestantes": info_suscripcion.get("diasRestantes", 0),
-            "estado": checkout_session.payment_status
+            "estado": res.get("estado")
         }), 200
     except Exception:
         print("ERROR EN /api/verificar-pago:")
@@ -3933,6 +4000,16 @@ def estado_suscripcion():
         return jsonify({"error": "No hay sesión activa"}), 401
     try:
         info = obtener_suscripcion_usuario(session["user_id"])
+        # Si figura como free, autoreconciliar cualquier checkout pendiente ya pagado en Stripe
+        if info["plan"] == "free" and (os.getenv("STRIPE_SECRET_KEY") or "").strip():
+            try:
+                reconciliado = stripe_payment_service.reconciliar_pagos_pendientes_usuario(session["user_id"])
+                if reconciliado and reconciliado.get("pagado"):
+                    info = obtener_suscripcion_usuario(session["user_id"])
+            except Exception:
+                print("WARN al autoreconciliar pagos pendientes en /api/estado-suscripcion:")
+                print(traceback.format_exc())
+
         session["plan_activo"] = info["plan"]
         if info.get("stripeSubscriptionId"):
             session["stripe_subscription_id"] = info["stripeSubscriptionId"]
@@ -4015,6 +4092,10 @@ def stripe_webhook():
                     stripe_subscription_id=data_obj.get("subscription"),
                     stripe_session_id=data_obj.get("id"),
                 )
+                try:
+                    stripe_payment_repo.marcar_pago_confirmado(data_obj.get("id"))
+                except Exception:
+                    pass
             print(f"[Stripe Webhook] Pago completado para user_id={user_id_str} plan={plan}")
 
         return jsonify({"recibido": True}), 200
