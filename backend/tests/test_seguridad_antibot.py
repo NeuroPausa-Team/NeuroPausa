@@ -192,6 +192,26 @@ class SeguridadYAntiBotTests(unittest.TestCase):
             res = self.client.get("/api/verificar-pago?session_id=cs_test_other_user")
             self.assertEqual(res.status_code, 403)
 
+    def test_confirmar_pago_retorno_rechaza_session_id_desconocido_sin_sesion(self):
+        fake_stripe = SimpleNamespace(
+            api_key="",
+            checkout=SimpleNamespace(
+                Session=SimpleNamespace(
+                    retrieve=lambda _sid: SimpleNamespace(
+                        payment_status="paid",
+                        status="complete",
+                        subscription="sub_x",
+                        metadata=SimpleNamespace(to_dict=lambda: {"user_id": "42", "plan": "anual"}),
+                    )
+                )
+            ),
+        )
+        with patch.object(backend_app.stripe_payment_repo, "obtener_pago_pendiente_por_session", return_value=None), \
+             patch.dict(os.environ, {"STRIPE_SECRET_KEY": "sk_test_123"}, clear=False), \
+             patch.dict(sys.modules, {"stripe": fake_stripe}):
+            res = self.client.post("/api/confirmar-pago-retorno", json={"sessionId": "cs_forged_999"})
+            self.assertEqual(res.status_code, 403)
+
     def test_revocacion_de_sesion_en_servidor_tras_logout(self):
         with self.client.session_transaction() as sess:
             sess["user_id"] = 42
@@ -210,7 +230,7 @@ class SeguridadYAntiBotTests(unittest.TestCase):
         res = self.client.get("/")
         self.assertIn("default-src 'none'", res.headers.get("Content-Security-Policy", ""))
         self.assertEqual(res.headers.get("X-Permitted-Cross-Domain-Policies"), "none")
-        self.assertEqual(res.headers.get("Cross-Origin-Opener-Policy"), "same-origin")
+        self.assertEqual(res.headers.get("Cross-Origin-Opener-Policy"), "same-origin-allow-popups")
 
         # En producción localhost NO debe ser origen permitido
         self.assertFalse(es_origen_permitido("http://localhost:5500", is_production=True))
