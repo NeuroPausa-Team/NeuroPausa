@@ -346,5 +346,31 @@ class StripeEndpointsIntegrationTests(unittest.TestCase):
             self.assertEqual(self.db["pendientes"]["cs_solo_bd"]["estado"], "confirmado")
 
 
+class StripeFrontendContractTests(unittest.TestCase):
+    def _leer(self, rel_path):
+        with open(os.path.join(ROOT_DIR, rel_path), encoding="utf-8") as f:
+            return f.read()
+
+    def test_session_js_preserva_session_id_de_stripe_al_redirigir_a_login(self):
+        src = self._leer("frontend/dashboard/application/scripts/session.js")
+        self.assertIn("guardarPagoPendiente", src)
+        self.assertIn("obtenerPagoPendiente", src)
+        self.assertIn("limpiarPagoPendiente", src)
+        self.assertIn("pago=exito&session_id=", src)
+
+    def test_login_html_confirma_y_reenvia_session_id_al_dashboard(self):
+        src = self._leer("frontend/auth/presentation/pages/login.html")
+        self.assertIn("/api/confirmar-pago-retorno", src)
+        self.assertIn("dashboard.html?pago=exito&session_id=", src)
+        self.assertIn("mensaje-pago-pendiente", src)
+
+    def test_dashboard_html_preconfirma_retorno_y_consulta_estado_sin_cache(self):
+        src = self._leer("frontend/dashboard/presentation/pages/dashboard.html")
+        self.assertIn("preconfirmarRetornoStripeSiExiste", src)
+        self.assertIn("/api/confirmar-pago-retorno", src)
+        self.assertIn("guardarPagoPendiente", src)
+        self.assertIn("cache: 'no-store'", src)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
