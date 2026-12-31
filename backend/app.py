@@ -3989,6 +3989,16 @@ def estado_suscripcion():
         return jsonify({"error": "No hay sesión activa"}), 401
     try:
         info = obtener_suscripcion_usuario(session["user_id"])
+        # Si figura como free, autoreconciliar cualquier checkout pendiente ya pagado en Stripe
+        if info["plan"] == "free" and (os.getenv("STRIPE_SECRET_KEY") or "").strip():
+            try:
+                reconciliado = stripe_payment_service.reconciliar_pagos_pendientes_usuario(session["user_id"])
+                if reconciliado and reconciliado.get("pagado"):
+                    info = obtener_suscripcion_usuario(session["user_id"])
+            except Exception:
+                print("WARN al autoreconciliar pagos pendientes en /api/estado-suscripcion:")
+                print(traceback.format_exc())
+
         session["plan_activo"] = info["plan"]
         if info.get("stripeSubscriptionId"):
             session["stripe_subscription_id"] = info["stripeSubscriptionId"]
