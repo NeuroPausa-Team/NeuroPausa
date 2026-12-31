@@ -88,6 +88,9 @@ html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
 }
 
 body {
@@ -96,8 +99,20 @@ body {
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.65;
-    overflow-x: hidden;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
     transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+main,
+section,
+header,
+footer {
+    max-width: 100%;
+    overflow-x: clip;
 }
 
 img {

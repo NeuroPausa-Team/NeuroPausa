@@ -11,6 +11,16 @@
         grid-template-columns: 1fr;
     }
 
+    .np-hero-grid > *,
+    .np-feature-showcase > *,
+    .np-app-banner > *,
+    .np-faq-layout > *,
+    .contacto-layout-grid > *,
+    .np-bento-grid > * {
+        min-width: 0;
+        max-width: 100%;
+    }
+
     .np-floating-status {
         position: static;
         width: 100%;
@@ -149,6 +159,7 @@
     .np-filter-bar {
         flex-wrap: nowrap;
         overflow-x: auto;
+        touch-action: pan-x;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
         scroll-snap-type: x proximity;
