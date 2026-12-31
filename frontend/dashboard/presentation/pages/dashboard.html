@@ -633,10 +633,19 @@
         }
 
         try {
-            const res = await fetch(`${API_URL}/api/estado-suscripcion`, { credentials: 'include' });
+            const res = await fetch(`${API_URL}/api/estado-suscripcion`, {
+                credentials: 'include',
+                cache: 'no-store'
+            });
             if (res.ok) {
                 const data = await res.json();
-                marcarPlanActivo(data.plan || 'free', data.fechaFin, data.diasRestantes);
+                const planActual = data.plan || 'free';
+                if (planActual === 'mensual' || planActual === 'anual') {
+                    if (window.NeuroPausaSession && window.NeuroPausaSession.limpiarPagoPendiente) {
+                        window.NeuroPausaSession.limpiarPagoPendiente();
+                    }
+                }
+                marcarPlanActivo(planActual, data.fechaFin, data.diasRestantes);
             } else {
                 marcarPlanActivo('free');
             }
