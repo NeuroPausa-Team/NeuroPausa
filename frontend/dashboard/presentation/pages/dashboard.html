@@ -466,7 +466,7 @@
             const data = await respuesta.json();
             if (respuesta.ok && data.url) {
                 if (data.id && window.NeuroPausaSession && window.NeuroPausaSession.guardarPagoPendiente) {
-                    window.NeuroPausaSession.guardarPagoPendiente(data.id, plan);
+                    window.NeuroPausaSession.guardarPagoPendiente(data.id, plan, data.returnToken || '');
                 }
                 window.location.href = data.url;
             } else {
@@ -706,17 +706,28 @@
         const sessionId = (paramsPago.get('session_id') || '').trim();
         if (estadoPago !== 'exito' || !sessionId) return;
 
+        const guardado = (window.NeuroPausaSession && window.NeuroPausaSession.obtenerPagoPendiente)
+            ? window.NeuroPausaSession.obtenerPagoPendiente()
+            : null;
+        const returnToken = (guardado && guardado.sessionId === sessionId && guardado.returnToken)
+            ? guardado.returnToken
+            : '';
+
         if (window.NeuroPausaSession && window.NeuroPausaSession.guardarPagoPendiente) {
             window.NeuroPausaSession.guardarPagoPendiente(sessionId);
         }
 
         try {
-            await fetch(`${API_URL}/api/confirmar-pago-retorno`, {
+            const res = await fetch(`${API_URL}/api/confirmar-pago-retorno`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ sessionId })
+                body: JSON.stringify({ sessionId, returnToken })
             });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.sesionRestaurada && window.NeuroPausaSession) {
+                window.NeuroPausaSession.marcarSesionActiva();
+            }
         } catch (_) {}
     }
 
