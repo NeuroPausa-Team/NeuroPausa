@@ -4092,6 +4092,10 @@ def stripe_webhook():
                     stripe_subscription_id=data_obj.get("subscription"),
                     stripe_session_id=data_obj.get("id"),
                 )
+                try:
+                    stripe_payment_repo.marcar_pago_confirmado(data_obj.get("id"))
+                except Exception:
+                    pass
             print(f"[Stripe Webhook] Pago completado para user_id={user_id_str} plan={plan}")
 
         return jsonify({"recibido": True}), 200
