@@ -1,15 +1,14 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <!-- Google Tag Manager -->
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-W7Y46SZSDK"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
+      gtag('config', 'G-W7Y46SZSDK');
     </script>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TDWQTQHX"></script>
-    <!-- End Google Tag Manager -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro - NeuroPausa</title>
@@ -227,7 +226,7 @@
                 const data = await respuesta.json();
 
                 if (respuesta.ok) {
-                    try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: 'sign_up', method: 'email' }); } catch (_) {}
+                    try { if (typeof gtag === 'function') gtag('event', 'sign_up', { method: 'email' }); } catch (_) {}
                     alert("¡Bienvenida a NeuroPausa! Tu cuenta fue creada con éxito. Revisa tu correo electrónico.");
                     window.location.href = "login.html";
                 } else {
