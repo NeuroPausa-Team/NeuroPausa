@@ -4,6 +4,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import traceback
+import html as html_lib
 import os
 import sys
 import json
@@ -50,11 +51,18 @@ from services.integridad_service import (
 from services.auth_security_service import (
     LoginAttemptTracker,
     RecoveryTokenStore,
+    SessionRevocationStore,
     normalizar_correo,
     normalizar_etapa,
     validar_correo,
     validar_dni,
     validar_password,
+)
+from services.antibot_service import (
+    AntiBotGuard,
+    IPReputationGuard,
+    is_malicious_probe_path,
+    is_scanner_user_agent,
 )
 from services.diario_service import (
     MAPA_NUM_A_ENERGIA,
@@ -93,6 +101,7 @@ from services.security_privacy_service import (
     construir_dashboard_url,
     es_origen_permitido,
     es_ruta_datos_sensibles,
+    get_allowed_origins,
     hash_password_seguro,
     obtener_origen_permitido,
     validar_reset_base_url,
@@ -140,6 +149,7 @@ app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "None" if IS_PRODUCTION else "Lax"
 app.config["SESSION_COOKIE_SECURE"] = IS_PRODUCTION
 app.config["SESSION_COOKIE_PARTITIONED"] = IS_PRODUCTION
+app.config["MAX_CONTENT_LENGTH"] = max(65536, int(os.getenv("MAX_CONTENT_LENGTH_BYTES", str(1 * 1024 * 1024))))
 app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(
     hours=max(1, int(os.getenv("SESSION_LIFETIME_HOURS", "12")))
 )
@@ -153,7 +163,45 @@ login_attempt_tracker = LoginAttemptTracker(
     max_attempts=LOGIN_MAX_FAILED_ATTEMPTS,
     lockout_seconds=LOGIN_LOCKOUT_SECONDS,
 )
-recovery_token_store = RecoveryTokenStore(ttl_seconds=RECOVERY_CODE_TTL_SECONDS)
+recovery_token_store = RecoveryTokenStore(ttl_seconds=RECOVERY_CODE_TTL_SECONDS, max_verify_attempts=5)
+session_revocation_store = SessionRevocationStore(
+    ttl_seconds=int(app.config["PERMANENT_SESSION_LIFETIME"].total_seconds())
+)
+ip_reputation_guard = IPReputationGuard(
+    max_strikes=int(os.getenv("IP_BAN_MAX_STRIKES", "6")),
+    strike_window_seconds=int(os.getenv("IP_BAN_WINDOW_SECONDS", "600")),
+    ban_seconds=int(os.getenv("IP_BAN_DURATION_SECONDS", "900")),
+)
+antibot_guard = AntiBotGuard(
+    secret_key_provider=lambda: str(app.secret_key or ""),
+    ttl_seconds=900,
+    default_difficulty=int(os.getenv("ANTIBOT_POW_DIFFICULTY", "12")),
+    default_min_delay_ms=int(os.getenv("ANTIBOT_MIN_DELAY_MS", "800")),
+)
+
+
+def _antibot_enforce_enabled() -> bool:
+    if app.config.get("TESTING"):
+        return bool(app.config.get("ANTIBOT_ENFORCE_IN_TESTS", False))
+    return os.getenv("ANTIBOT_ENFORCE", "true").strip().lower() != "false"
+
+
+def _validar_antibot(datos, min_delay_ms_override=None):
+    ok, err_msg, code = antibot_guard.validate_submission(
+        datos,
+        enforce=_antibot_enforce_enabled(),
+        min_delay_ms_override=min_delay_ms_override,
+        remote_ip=_ip_cliente(),
+    )
+    if not ok:
+        ip_reputation_guard.record_strike(_ip_cliente(), weight=2 if code == 403 else 1)
+        return jsonify({"error": err_msg}), code
+    return None
+
+
+@app.errorhandler(413)
+def _payload_demasiado_grande(_err):
+    return jsonify({"error": "La solicitud excede el tamaño máximo permitido."}), 413
 
 # ===========================================================
 # RATE LIMITING (Protección contra ráfagas y saturación de CPU)
@@ -185,21 +233,69 @@ SLOW_REQUEST_THRESHOLD_MS = float(os.getenv("SLOW_REQUEST_THRESHOLD_MS", "1500")
 @app.before_request
 def _registrar_inicio_peticion():
     g._request_started_at = time.perf_counter()
+
+    # Límite estricto de tamaño de payload antes de llegar a las rutas
+    max_len = app.config.get("MAX_CONTENT_LENGTH")
+    if max_len and request.content_length and request.content_length > max_len:
+        return jsonify({"error": "La solicitud excede el tamaño máximo permitido."}), 413
+
+    # Protección anti-bots / escáneres y bloqueo temporal por reputación de IP
+    if request.path not in ("/health", "/ping"):
+        client_ip = _ip_cliente()
+        banned, retry_after = ip_reputation_guard.check_banned(client_ip)
+        if banned:
+            return jsonify({
+                "error": "Acceso bloqueado temporalmente por actividad automatizada sospechosa.",
+                "retryAfterSeconds": retry_after,
+            }), 403
+
+        ua = request.headers.get("User-Agent", "")
+        if is_scanner_user_agent(ua):
+            ip_reputation_guard.record_strike(client_ip, weight=3)
+            return jsonify({"error": "Solicitud bloqueada por política de seguridad."}), 403
+
+        qs = request.query_string.decode("utf-8", errors="ignore") if request.query_string else ""
+        if is_malicious_probe_path(request.path, qs):
+            ip_reputation_guard.record_strike(client_ip, weight=2)
+            return jsonify({"error": "Recurso no encontrado."}), 404
+
+    # Revocación de sesiones en servidor (logout / cambio de contraseña / cambio de rol)
+    if "user_id" in session:
+        if session_revocation_store.is_revoked(
+            session.get("user_id"),
+            session.get("session_jti"),
+            session.get("session_iat"),
+        ):
+            session.clear()
+            if request.path.startswith("/api/") and request.path not in ("/api/login", "/api/registrar", "/api/logout"):
+                return jsonify({"error": "Tu sesión ha expirado o fue cerrada. Inicia sesión nuevamente."}), 401
+
     # RNF-06: Exigir HTTPS en producción (detrás del reverse proxy de Render)
     if IS_PRODUCTION and request.path not in ("/health", "/ping"):
         proto = (request.headers.get("X-Forwarded-Proto") or request.scheme or "").split(",")[0].strip().lower()
         if proto and proto != "https":
             return jsonify({"error": "Todas las comunicaciones deben realizarse por HTTPS."}), 403
 
-    # RNF-08: Rechazar peticiones mutadoras con Origin no autorizado
+    # RNF-08: Rechazar peticiones mutadoras con Origin no autorizado (y exigir Origin/Referer en producción)
     if (
         request.method in ("POST", "PUT", "DELETE", "PATCH")
         and request.path.startswith("/api/")
         and request.path != "/api/stripe-webhook"
     ):
         origin_hdr = (request.headers.get("Origin") or "").strip()
-        if origin_hdr and not es_origen_permitido(origin_hdr):
-            return jsonify({"error": "Origen no autorizado por política CORS."}), 403
+        if origin_hdr:
+            if not es_origen_permitido(origin_hdr, is_production=IS_PRODUCTION):
+                return jsonify({"error": "Origen no autorizado por política CORS."}), 403
+        elif IS_PRODUCTION:
+            referer_hdr = (request.headers.get("Referer") or "").strip()
+            ref_origin = ""
+            if referer_hdr:
+                from urllib.parse import urlparse as _urlparse
+                _p = _urlparse(referer_hdr)
+                if _p.scheme and _p.netloc:
+                    ref_origin = f"{_p.scheme}://{_p.netloc}"
+            if not es_origen_permitido(ref_origin, is_production=True):
+                return jsonify({"error": "Origen requerido y autorizado por política de seguridad."}), 403
 
 
 @app.after_request
@@ -216,6 +312,12 @@ def _agregar_header_latencia(response):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    )
     if IS_PRODUCTION or request.is_secure:
         response.headers.setdefault(
             "Strict-Transport-Security",
@@ -232,8 +334,18 @@ def _agregar_header_latencia(response):
 CORS(
     app,
     supports_credentials=True,
-    origins=list(ALLOWED_ORIGINS),
+    origins=list(get_allowed_origins(IS_PRODUCTION)),
 )
+
+
+@app.route("/api/security/challenge", methods=["GET"])
+@limiter.limit("60 per minute")
+def obtener_challenge_antibot():
+    """Emite un challenge firmado + PoW ligero para formularios públicos y de autenticación."""
+    challenge = antibot_guard.issue_challenge()
+    resp = jsonify(challenge)
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp, 200
 
 
 # Pool acotado de hilos para envío asíncrono de correos (evita bloquear workers HTTP)
@@ -367,6 +479,7 @@ if os.getenv("DISABLE_REMINDER_SCHEDULER", "false").lower() != "true":
 
 
 def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
+    nombre_safe = html_lib.escape(str(nombre_paciente or "Usuaria"))
     html = f"""
         <html>
         <body style="margin:0;padding:0;background:#F5F0E8;font-family:Arial, sans-serif;">
@@ -381,7 +494,7 @@ def enviar_bienvenida_paciente(correo_paciente, nombre_paciente):
         </td></tr>
 
         <tr><td style="padding:40px 30px;">
-        <h2 style="color:#2C3E50;margin-top:0;">¡Hola, {nombre_paciente}!</h2>
+        <h2 style="color:#2C3E50;margin-top:0;">¡Hola, {nombre_safe}!</h2>
         <p style="color:#555;font-size:16px;line-height:1.5;">
             Nos alegra mucho darte la bienvenida a <b>NeuroPausa</b>. Tu cuenta ha sido creada exitosamente y ya puedes acceder a todas nuestras herramientas diseñadas para ayudarte a encontrar el equilibrio y la tranquilidad en tu día a día.
         </p>
@@ -422,6 +535,9 @@ def _password_signature(password_hash):
 
 
 def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_link):
+    nombre_safe = html_lib.escape(str(nombre_paciente or "Usuaria"))
+    codigo_safe = html_lib.escape(str(codigo or ""))
+    reset_link_safe = html_lib.escape(str(reset_link or ""), quote=True)
     html = f"""
         <html>
         <body style="margin:0;padding:0;background:#F5F0E8;font-family:Arial, sans-serif;">
@@ -436,14 +552,14 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
         </td></tr>
 
         <tr><td style="padding:36px 30px;">
-        <h2 style="color:#2C3E50;margin-top:0;">Hola, {nombre_paciente}</h2>
+        <h2 style="color:#2C3E50;margin-top:0;">Hola, {nombre_safe}</h2>
         <p style="color:#555;font-size:15px;line-height:1.6;">
             Recibimos una solicitud para restablecer la contraseña de tu cuenta en <b>NeuroPausa</b>.
             Usa el siguiente código de verificación (válido por 15 minutos):
         </p>
 
         <div style="background:#F3F8F5;border:2px dashed #6B9E7E;padding:18px;margin:22px 0;border-radius:10px;text-align:center;">
-            <span style="font-size:32px;letter-spacing:8px;font-weight:bold;color:#08551F;">{codigo}</span>
+            <span style="font-size:32px;letter-spacing:8px;font-weight:bold;color:#08551F;">{codigo_safe}</span>
         </div>
 
         <p style="color:#555;font-size:15px;line-height:1.6;margin-bottom:24px;">
@@ -451,7 +567,7 @@ def enviar_correo_recuperacion(correo_paciente, nombre_paciente, codigo, reset_l
         </p>
 
         <div style="text-align:center;margin-bottom:24px;">
-            <a href="{reset_link}" style="background:#08551F;color:white;padding:14px 28px;text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;display:inline-block;">Restablecer contraseña</a>
+            <a href="{reset_link_safe}" style="background:#08551F;color:white;padding:14px 28px;text-decoration:none;border-radius:8px;font-weight:bold;font-size:15px;display:inline-block;">Restablecer contraseña</a>
         </div>
 
         <p style="color:#888;font-size:13px;line-height:1.5;">
@@ -487,6 +603,10 @@ def registrar_paciente():
         datos = request.get_json()
         if not datos:
             return jsonify({"error": "No se recibieron datos JSON"}), 400
+
+        err_bot = _validar_antibot(datos)
+        if err_bot:
+            return err_bot
 
         nombre = (datos.get("nombre") or "").strip()
         apellidos = (datos.get("apellidos") or "").strip()
@@ -614,6 +734,10 @@ def login():
         if not datos:
             return jsonify({"error": "No se recibieron datos JSON"}), 400
 
+        err_bot = _validar_antibot(datos, min_delay_ms_override=0)
+        if err_bot:
+            return err_bot
+
         correo_norm = normalizar_correo(datos.get("correo"))
         password = datos.get("password") or ""
 
@@ -685,6 +809,8 @@ def login():
         session['nombre'] = nombre
         session['etapa'] = etapa
         session['rol'] = rol_norm
+        session['session_jti'] = secrets.token_urlsafe(16)
+        session['session_iat'] = time.time()
         if dni_doctor:
             session['dni_doctor'] = dni_doctor
 
@@ -711,6 +837,7 @@ def login():
 
 @app.route("/api/logout", methods=["POST"])
 def logout():
+    session_revocation_store.revoke_session(session.get("session_jti"))
     session.clear()
     response = jsonify({"mensaje": "Sesión cerrada"})
     response.delete_cookie(
@@ -737,9 +864,15 @@ def solicitar_recuperacion():
         if not datos:
             return jsonify({"error": "No se recibieron datos JSON"}), 400
 
+        err_bot = _validar_antibot(datos)
+        if err_bot:
+            return err_bot
+
         correo = normalizar_correo(datos.get("correo"))
-        if not correo:
-            return jsonify({"error": "Ingresa tu correo electrónico"}), 400
+        if not correo or not validar_correo(correo):
+            return jsonify({"error": "Ingresa un correo electrónico válido"}), 400
+
+        mensaje_generico = "Si el correo está registrado, te enviamos un código de verificación de 6 dígitos a tu correo electrónico."
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
@@ -749,19 +882,33 @@ def solicitar_recuperacion():
                 )
                 usuario = cursor.fetchone()
 
+        serializer = get_recovery_serializer()
+
+        # Anti-enumeración: si el correo no existe, responder 200 con mensaje idéntico
+        # y un token señuelo que nunca podrá validarse en el servidor.
         if not usuario:
-            return jsonify({"error": "No existe una cuenta registrada con ese correo"}), 404
+            dummy_token = serializer.dumps(
+                {
+                    "correo": correo,
+                    "pwd_sig": secrets.token_hex(12),
+                    "jti": secrets.token_urlsafe(16),
+                },
+                salt="recuperar-contrasena"
+            )
+            return jsonify({
+                "mensaje": mensaje_generico,
+                "recoveryToken": dummy_token,
+            }), 200
 
         _, nombre, password_hash = usuario
         codigo = f"{secrets.randbelow(900000) + 100000}"
-        code_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
-        jti = recovery_token_store.issue(correo)
+        # Seguridad crítica: el hash del código se guarda EXCLUSIVAMENTE en el servidor,
+        # nunca dentro del token enviado al cliente (evita crackeo offline de 6 dígitos).
+        jti = recovery_token_store.issue(correo, codigo=codigo, secret_key=str(app.secret_key or ""))
 
-        serializer = get_recovery_serializer()
         token = serializer.dumps(
             {
                 "correo": correo,
-                "code_hash": code_hash,
                 "pwd_sig": _password_signature(password_hash),
                 "jti": jti,
             },
@@ -778,7 +925,7 @@ def solicitar_recuperacion():
             return jsonify({"error": "No se pudo enviar el correo de recuperación. Intenta nuevamente en unos minutos."}), 500
 
         return jsonify({
-            "mensaje": "Te enviamos un código de verificación de 6 dígitos a tu correo electrónico.",
+            "mensaje": mensaje_generico,
             "recoveryToken": token
         }), 200
 
@@ -797,6 +944,10 @@ def restablecer_contrasena():
         datos = request.get_json()
         if not datos:
             return jsonify({"error": "No se recibieron datos JSON"}), 400
+
+        err_bot = _validar_antibot(datos, min_delay_ms_override=0)
+        if err_bot:
+            return err_bot
 
         token = (datos.get("token") or "").strip()
         codigo = str(datos.get("codigo") or "").strip()
@@ -828,14 +979,15 @@ def restablecer_contrasena():
         correo = normalizar_correo(payload.get("correo"))
         jti = payload.get("jti")
 
-        # RF-05: Verificar invalidación inmediata por uso previo o reemplazo
-        valido_jti, motivo_jti = recovery_token_store.is_valid(correo, jti)
-        if not valido_jti:
-            return jsonify({"error": motivo_jti or "Este código ya no es válido. Solicita uno nuevo."}), 400
-
-        code_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
-        if not secrets.compare_digest(code_hash, payload.get("code_hash") or ""):
-            return jsonify({"error": "El código de verificación es incorrecto"}), 400
+        # RF-05 + Seguridad crítica: verificar código contra el servidor (con límite de 5 intentos)
+        codigo_ok, motivo_codigo = recovery_token_store.verify_code(
+            correo,
+            jti,
+            codigo,
+            secret_key=str(app.secret_key or ""),
+        )
+        if not codigo_ok:
+            return jsonify({"error": motivo_codigo or "El código de verificación es incorrecto"}), 400
 
         with get_connection() as conn:
             with conn.cursor() as cursor:
@@ -846,7 +998,7 @@ def restablecer_contrasena():
                 usuario = cursor.fetchone()
 
                 if not usuario:
-                    return jsonify({"error": "Cuenta no encontrada"}), 404
+                    return jsonify({"error": "El código de verificación es incorrecto"}), 400
 
                 if _password_signature(usuario[1]) != payload.get("pwd_sig"):
                     recovery_token_store.mark_used(correo, jti)
@@ -859,9 +1011,10 @@ def restablecer_contrasena():
                 )
             conn.commit()
 
-        # RF-05: Invalidar inmediatamente tras su uso + desbloquear intentos de login (RF-09)
+        # RF-05: Invalidar código, desbloquear intentos de login y revocar sesiones anteriores
         recovery_token_store.mark_used(correo, jti)
         login_attempt_tracker.reset(correo)
+        session_revocation_store.revoke_all_for_user(usuario[0])
 
         return jsonify({
             "mensaje": "Contraseña actualizada correctamente. Ya puedes iniciar sesión."
@@ -2716,6 +2869,9 @@ def solicitar_cita_publica():
     """
     try:
         datos = request.get_json() or {}
+        err_bot = _validar_antibot(datos)
+        if err_bot:
+            return err_bot
         nombre = (datos.get("nombre") or "").strip()
         edad_raw = datos.get("edad")
         correo = normalizar_correo(datos.get("correo") or "")
@@ -3711,7 +3867,7 @@ def crear_sesion_pago():
     except Exception as e:
         print("ERROR EN /api/crear-sesion-pago:")
         print(traceback.format_exc())
-        return jsonify({"error": f"Error al iniciar pago con Stripe: {str(e)}"}), 500
+        return jsonify({"error": "No se pudo iniciar la sesión de pago en este momento."}), 500
 
 
 @app.route("/api/verificar-pago", methods=["GET"])
@@ -3720,19 +3876,25 @@ def verificar_pago():
         if 'user_id' not in session:
             return jsonify({"error": "No hay sesión activa"}), 401
 
-        session_id = request.args.get("session_id")
+        session_id = (request.args.get("session_id") or "").strip()
         if not session_id:
             return jsonify({"error": "Falta el parámetro session_id"}), 400
 
         import stripe
         stripe_secret = os.getenv("STRIPE_SECRET_KEY")
         if not stripe_secret:
-            return jsonify({"error": "STRIPE_SECRET_KEY no está configurada"}), 503
+            return jsonify({"error": "Pasarela de pagos no disponible temporalmente"}), 503
 
         stripe.api_key = stripe_secret
         checkout_session = stripe.checkout.Session.retrieve(session_id)
         pagado = checkout_session.payment_status == "paid" or checkout_session.status == "complete"
         metadata = checkout_session.metadata.to_dict() if checkout_session.metadata else {}
+
+        # Seguridad IDOR: verificar que la sesión de pago pertenezca estrictamente al usuario autenticado
+        owner_user_id = str(metadata.get("user_id") or "").strip()
+        if not owner_user_id or owner_user_id != str(session["user_id"]):
+            return jsonify({"error": "Esta sesión de pago no pertenece a tu cuenta."}), 403
+
         plan = metadata.get("plan", "mensual")
 
         info_suscripcion = None
@@ -3759,10 +3921,10 @@ def verificar_pago():
             "diasRestantes": info_suscripcion.get("diasRestantes", 0),
             "estado": checkout_session.payment_status
         }), 200
-    except Exception as e:
+    except Exception:
         print("ERROR EN /api/verificar-pago:")
         print(traceback.format_exc())
-        return jsonify({"error": f"No se pudo verificar el pago: {str(e)}"}), 500
+        return jsonify({"error": "No se pudo verificar el pago en este momento."}), 500
 
 
 @app.route("/api/estado-suscripcion", methods=["GET"])
@@ -3818,24 +3980,28 @@ def cancelar_suscripcion():
             "plan": "free",
             "mensaje": "Tu suscripción Premium ha sido cancelada. Has vuelto al plan Free."
         }), 200
-    except Exception as e:
+    except Exception:
         print("ERROR EN /api/cancelar-suscripcion:")
         print(traceback.format_exc())
-        return jsonify({"error": f"No se pudo cancelar el plan: {str(e)}"}), 500
+        return jsonify({"error": "No se pudo cancelar el plan en este momento."}), 500
 
 
 @app.route("/api/stripe-webhook", methods=["POST"])
 def stripe_webhook():
     payload = request.get_data(as_text=True)
-    sig_header = request.headers.get("Stripe-Signature")
-    webhook_secret = os.getenv("STRIPE_WEBHOOK_SECRET")
+    sig_header = (request.headers.get("Stripe-Signature") or "").strip()
+    webhook_secret = (os.getenv("STRIPE_WEBHOOK_SECRET") or "").strip()
+
+    # Seguridad crítica: NUNCA aceptar eventos de Stripe sin secreto configurado y firma válida
+    if not webhook_secret:
+        print("ERROR SEGURIDAD /api/stripe-webhook: STRIPE_WEBHOOK_SECRET no configurado.")
+        return jsonify({"error": "Webhook no configurado."}), 503
+    if not sig_header:
+        return jsonify({"error": "Firma Stripe-Signature ausente."}), 400
 
     try:
         import stripe
-        if webhook_secret and sig_header:
-            event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
-        else:
-            event = request.get_json(silent=True) or {}
+        event = stripe.Webhook.construct_event(payload, sig_header, webhook_secret)
 
         if event.get("type") == "checkout.session.completed":
             data_obj = (event.get("data") or {}).get("object") or {}
@@ -3854,7 +4020,7 @@ def stripe_webhook():
         return jsonify({"recibido": True}), 200
     except Exception as e:
         print("ERROR EN /api/stripe-webhook:", str(e))
-        return jsonify({"error": str(e)}), 400
+        return jsonify({"error": "Firma o evento de webhook inválido."}), 400
 
 
 # ===========================================================
@@ -4208,7 +4374,8 @@ def _requiere_rol_admin():
 
 
 def _ip_cliente():
-    return (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+    # ProxyFix (x_for=1) ya resuelve de forma segura request.remote_addr detrás de Render
+    return (request.remote_addr or "").strip()
 
 
 @app.route("/api/admin/especialidades", methods=["GET"])
@@ -4442,6 +4609,7 @@ def admin_cambiar_rol_usuario(id_usuario):
         if err_msg:
             return jsonify({"error": err_msg}), code
 
+        session_revocation_store.revoke_all_for_user(id_usuario)
         auditoria_service.registrar_evento(
             tipo_evento="CAMBIO_ROL",
             id_usuario=session.get("user_id"),

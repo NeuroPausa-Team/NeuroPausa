@@ -153,6 +153,7 @@ class Modulo1AuthTests(unittest.TestCase):
         backend_app.app.config["TESTING"] = True
         backend_app.login_attempt_tracker.clear_all()
         backend_app.recovery_token_store.clear_all()
+        backend_app.session_revocation_store.clear_all()
         self.client = backend_app.app.test_client()
 
         self.patch_conn = patch.object(backend_app, "get_connection", side_effect=lambda: FakeConnection(self.db))
@@ -163,6 +164,7 @@ class Modulo1AuthTests(unittest.TestCase):
     def tearDown(self):
         self.patch_conn.stop()
         self.patch_welcome.stop()
+        backend_app.session_revocation_store.clear_all()
 
     def _registrar_base(self, correo="Maria@NeuroPausa.pe", dni="12345678", etapa="Perimenopausia"):
         return self.client.post(
