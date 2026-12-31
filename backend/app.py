@@ -3884,18 +3884,26 @@ def crear_sesion_pago():
             metadata={"user_id": str(session["user_id"]), "plan": plan},
         )
 
-        # Persistir checkout pendiente para autoreconciliación aunque se pierda la cookie al volver
+        return_token = secrets.token_urlsafe(32)
+        return_token_hash = StripePaymentRepository.hash_return_token(return_token)
+
+        # Persistir checkout pendiente + hash de returnToken (un solo uso, nunca en URL)
         try:
             stripe_payment_repo.registrar_pago_pendiente(
                 session["user_id"],
                 checkout_session.id,
                 plan,
+                return_token_hash=return_token_hash,
             )
         except Exception:
             print("WARN: No se pudo registrar PagoPendienteStripe (continuando con checkout):")
             print(traceback.format_exc())
 
-        return jsonify({"id": checkout_session.id, "url": checkout_session.url}), 200
+        return jsonify({
+            "id": checkout_session.id,
+            "url": checkout_session.url,
+            "returnToken": return_token,
+        }), 200
 
     except Exception as e:
         print("ERROR EN /api/crear-sesion-pago:")
@@ -3917,6 +3925,7 @@ def confirmar_pago_retorno():
     try:
         datos = request.get_json(silent=True) or {}
         session_id = (datos.get("sessionId") or datos.get("session_id") or "").strip()
+        return_token = (datos.get("returnToken") or "").strip()
         if not session_id:
             return jsonify({"error": "Falta el parámetro sessionId"}), 400
 
@@ -3930,6 +3939,47 @@ def confirmar_pago_retorno():
         )
         if err_msg:
             return jsonify({"error": err_msg}), code
+
+        sesion_restaurada = False
+        if not autenticado and res.get("pagado") and return_token:
+            # Restaurar sesión solo si presenta el returnToken criptográfico de un solo uso
+            # emitido exclusivamente al navegador que inició este checkout.
+            try:
+                if stripe_payment_repo.consumir_return_token(session_id, return_token):
+                    owner_uid = int(res["ownerUserId"])
+                    with get_connection() as conn:
+                        with conn.cursor() as cursor:
+                            cursor.execute(
+                                """
+                                SELECT u.IdUsuario, u.Nombre, u.Etapa,
+                                       COALESCE(r.NombreRol, 'Paciente') AS NombreRol,
+                                       COALESCE(u.Activo, TRUE) AS Activo
+                                FROM Usuario u
+                                LEFT JOIN Rol r ON r.IdRol = u.IdRol
+                                WHERE u.IdUsuario = %s
+                                """,
+                                (owner_uid,),
+                            )
+                            u_row = cursor.fetchone()
+                    if u_row and u_row[4]:
+                        rol_norm = normalizar_rol(u_row[3])
+                        session.clear()
+                        session.permanent = True
+                        session["user_id"] = u_row[0]
+                        session["nombre"] = u_row[1]
+                        session["etapa"] = u_row[2]
+                        session["rol"] = rol_norm
+                        session["session_jti"] = secrets.token_urlsafe(16)
+                        session["session_iat"] = time.time()
+                        session["plan_activo"] = res["plan"]
+                        if res.get("stripeSubscriptionId"):
+                            session["stripe_subscription_id"] = res["stripeSubscriptionId"]
+                        session.modified = True
+                        autenticado = True
+                        sesion_restaurada = True
+            except Exception:
+                print("WARN al restaurar sesión con returnToken en /api/confirmar-pago-retorno:")
+                print(traceback.format_exc())
 
         if autenticado and res.get("pagado"):
             session["plan_activo"] = res["plan"]
@@ -3945,6 +3995,7 @@ def confirmar_pago_retorno():
             "diasRestantes": res.get("diasRestantes", 0) if autenticado else 0,
             "estado": res.get("estado"),
             "requiereLogin": not autenticado,
+            "sesionRestaurada": sesion_restaurada,
         }), 200
     except Exception:
         print("ERROR EN /api/confirmar-pago-retorno:")

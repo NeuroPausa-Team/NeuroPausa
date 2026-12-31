@@ -1,4 +1,6 @@
 import datetime
+import hashlib
+import hmac
 import os
 import threading
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -87,10 +89,18 @@ class StripePaymentRepository:
                         IdUsuario INTEGER NOT NULL REFERENCES Usuario(IdUsuario) ON DELETE CASCADE,
                         Plan VARCHAR(20) NOT NULL DEFAULT 'mensual',
                         Estado VARCHAR(20) NOT NULL DEFAULT 'pendiente',
+                        ReturnTokenHash TEXT,
+                        ReturnTokenUsado BOOLEAN NOT NULL DEFAULT FALSE,
                         CreadoEn TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                         ConfirmadoEn TIMESTAMPTZ
                     )
                     """
+                )
+                cursor.execute(
+                    "ALTER TABLE PagoPendienteStripe ADD COLUMN IF NOT EXISTS ReturnTokenHash TEXT"
+                )
+                cursor.execute(
+                    "ALTER TABLE PagoPendienteStripe ADD COLUMN IF NOT EXISTS ReturnTokenUsado BOOLEAN NOT NULL DEFAULT FALSE"
                 )
                 cursor.execute(
                     """
@@ -105,7 +115,17 @@ class StripePaymentRepository:
                     cursor.close()
                     conn.close()
 
-    def registrar_pago_pendiente(self, id_usuario: int, stripe_session_id: str, plan: str) -> None:
+    @staticmethod
+    def hash_return_token(return_token: str) -> str:
+        return hashlib.sha256(str(return_token).encode("utf-8")).hexdigest()
+
+    def registrar_pago_pendiente(
+        self,
+        id_usuario: int,
+        stripe_session_id: str,
+        plan: str,
+        return_token_hash: Optional[str] = None,
+    ) -> None:
         if not stripe_session_id:
             return
         plan_norm = normalizar_plan_stripe(plan)
@@ -114,14 +134,58 @@ class StripePaymentRepository:
                 self.asegurar_esquema(conn, cursor)
                 cursor.execute(
                     """
-                    INSERT INTO PagoPendienteStripe (StripeSessionId, IdUsuario, Plan, Estado, CreadoEn)
-                    VALUES (%s, %s, %s, 'pendiente', NOW())
+                    INSERT INTO PagoPendienteStripe
+                        (StripeSessionId, IdUsuario, Plan, Estado, ReturnTokenHash, ReturnTokenUsado, CreadoEn)
+                    VALUES (%s, %s, %s, 'pendiente', %s, FALSE, NOW())
                     ON CONFLICT (StripeSessionId) DO UPDATE SET
-                        Plan = EXCLUDED.Plan
+                        Plan = EXCLUDED.Plan,
+                        ReturnTokenHash = COALESCE(EXCLUDED.ReturnTokenHash, PagoPendienteStripe.ReturnTokenHash)
                     """,
-                    (stripe_session_id, int(id_usuario), plan_norm),
+                    (stripe_session_id, int(id_usuario), plan_norm, return_token_hash),
                 )
             conn.commit()
+
+    def consumir_return_token(self, stripe_session_id: str, return_token: Optional[str]) -> bool:
+        """
+        Verifica y consume de forma atómica (un solo uso, máx. 30 min) el returnToken
+        emitido al iniciar el checkout para restaurar la sesión de forma segura si el
+        navegador perdió la cookie cross-site al volver desde Stripe.
+        """
+        sid = (stripe_session_id or "").strip()
+        tok = (return_token or "").strip()
+        if not sid or len(tok) < 20:
+            return False
+        candidate_hash = self.hash_return_token(tok)
+        with self._get_connection() as conn:
+            with conn.cursor() as cursor:
+                self.asegurar_esquema(conn, cursor)
+                cursor.execute(
+                    """
+                    SELECT ReturnTokenHash, COALESCE(ReturnTokenUsado, FALSE)
+                    FROM PagoPendienteStripe
+                    WHERE StripeSessionId = %s
+                      AND CreadoEn >= (NOW() - INTERVAL '30 minutes')
+                    """,
+                    (sid,),
+                )
+                fila = cursor.fetchone()
+                if not fila:
+                    return False
+                stored_hash, ya_usado = fila[0], bool(fila[1])
+                if ya_usado or not stored_hash:
+                    return False
+                if not hmac.compare_digest(str(stored_hash), candidate_hash):
+                    return False
+                cursor.execute(
+                    """
+                    UPDATE PagoPendienteStripe
+                    SET ReturnTokenUsado = TRUE
+                    WHERE StripeSessionId = %s AND COALESCE(ReturnTokenUsado, FALSE) = FALSE
+                    """,
+                    (sid,),
+                )
+            conn.commit()
+        return True
 
     def obtener_pago_pendiente_por_session(self, stripe_session_id: str) -> Optional[Dict[str, Any]]:
         if not stripe_session_id:
