@@ -50,6 +50,7 @@
                 </button>
             </div>
 
+            <p id="mensaje-pago-pendiente" role="status" aria-live="polite" style="display: none; background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; text-align: left;"></p>
             <p id="mensaje-error" role="alert" aria-live="assertive" style="color: var(--np-error-text); display: none;"></p>
 
             <a href="recuperar.html" class="forgot">¿Olvidaste tu contraseña?</a>
@@ -80,6 +81,25 @@
         ? window.NeuroPausaConfig.API_URL
         : ((['127.0.0.1', 'localhost', '::1', '[::1]'].includes(window.location.hostname)) ? 'http://127.0.0.1:5000' : 'https://neuropausa-backend-v2.onrender.com');
     // const API_URL = 'https://neuropausa-backend-v2.onrender.com'; // producción
+
+    const _loginParams = new URLSearchParams(window.location.search || '');
+    const _pendingPagoEstado = _loginParams.get('pago');
+    const _pendingStripeSessionId = (_loginParams.get('session_id') || '').trim();
+
+    if (_pendingPagoEstado === 'exito' && _pendingStripeSessionId) {
+        const pagoBanner = document.getElementById('mensaje-pago-pendiente');
+        if (pagoBanner) {
+            pagoBanner.textContent = '¡Pago recibido con Stripe! Inicia sesión para continuar y ver tu plan NeuroPausa Premium activo.';
+            pagoBanner.style.display = 'block';
+        }
+        // Confirmar en segundo plano contra Stripe para que el plan quede guardado en BD de inmediato
+        fetch(`${API_URL}/api/confirmar-pago-retorno`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ sessionId: _pendingStripeSessionId })
+        }).catch(() => {});
+    }
 
     document.querySelectorAll('.toggle-password').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -134,7 +154,10 @@ if (respuesta.ok) {
     } else if (!data.onboardingCompleto) {
         window.location.href = "onboarding.html";
     } else {
-        window.location.href = "../../../dashboard/presentation/pages/dashboard.html";
+        const dashUrl = (_pendingPagoEstado === 'exito' && _pendingStripeSessionId)
+            ? `../../../dashboard/presentation/pages/dashboard.html?pago=exito&session_id=${encodeURIComponent(_pendingStripeSessionId)}`
+            : "../../../dashboard/presentation/pages/dashboard.html";
+        window.location.href = dashUrl;
     }
 } else if (respuesta.status === 429) {
     errorMsg.textContent = data.error || "Demasiados intentos fallidos. Tu cuenta fue bloqueada temporalmente.";
