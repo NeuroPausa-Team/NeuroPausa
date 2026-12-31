@@ -3951,36 +3951,21 @@ def verificar_pago():
         if not session_id:
             return jsonify({"error": "Falta el parámetro session_id"}), 400
 
-        import stripe
-        stripe_secret = os.getenv("STRIPE_SECRET_KEY")
-        if not stripe_secret:
-            return jsonify({"error": "Pasarela de pagos no disponible temporalmente"}), 503
+        res, err_msg, code = stripe_payment_service.reconciliar_pago_por_session_id(
+            session_id,
+            expected_user_id=session["user_id"],
+            require_pending_record_if_unauth=False,
+        )
+        if err_msg:
+            return jsonify({"error": err_msg}), code
 
-        stripe.api_key = stripe_secret
-        checkout_session = stripe.checkout.Session.retrieve(session_id)
-        pagado = checkout_session.payment_status == "paid" or checkout_session.status == "complete"
-        metadata = checkout_session.metadata.to_dict() if checkout_session.metadata else {}
-
-        # Seguridad IDOR: verificar que la sesión de pago pertenezca estrictamente al usuario autenticado
-        owner_user_id = str(metadata.get("user_id") or "").strip()
-        if not owner_user_id or owner_user_id != str(session["user_id"]):
-            return jsonify({"error": "Esta sesión de pago no pertenece a tu cuenta."}), 403
-
-        plan = metadata.get("plan", "mensual")
-
-        info_suscripcion = None
+        pagado = bool(res.get("pagado"))
         if pagado:
-            sub_id = getattr(checkout_session, "subscription", None)
-            info_suscripcion = guardar_suscripcion_usuario(
-                session["user_id"],
-                plan,
-                stripe_subscription_id=sub_id,
-                stripe_session_id=session_id,
-            )
-            session["plan_activo"] = plan
-            if sub_id:
-                session["stripe_subscription_id"] = sub_id
+            session["plan_activo"] = res["plan"]
+            if res.get("stripeSubscriptionId"):
+                session["stripe_subscription_id"] = res["stripeSubscriptionId"]
             session.modified = True
+            info_suscripcion = res
         else:
             info_suscripcion = obtener_suscripcion_usuario(session["user_id"])
 
@@ -3990,7 +3975,7 @@ def verificar_pago():
             "fechaInicio": info_suscripcion.get("fechaInicio"),
             "fechaFin": info_suscripcion.get("fechaFin"),
             "diasRestantes": info_suscripcion.get("diasRestantes", 0),
-            "estado": checkout_session.payment_status
+            "estado": res.get("estado")
         }), 200
     except Exception:
         print("ERROR EN /api/verificar-pago:")
