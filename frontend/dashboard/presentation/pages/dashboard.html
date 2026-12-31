@@ -669,8 +669,30 @@
         });
     })();
 
+    async function preconfirmarRetornoStripeSiExiste() {
+        const paramsPago = new URLSearchParams(window.location.search || '');
+        const estadoPago = paramsPago.get('pago');
+        const sessionId = (paramsPago.get('session_id') || '').trim();
+        if (estadoPago !== 'exito' || !sessionId) return;
+
+        if (window.NeuroPausaSession && window.NeuroPausaSession.guardarPagoPendiente) {
+            window.NeuroPausaSession.guardarPagoPendiente(sessionId);
+        }
+
+        try {
+            await fetch(`${API_URL}/api/confirmar-pago-retorno`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ sessionId })
+            });
+        } catch (_) {}
+    }
+
     async function inicializarDashboard() {
         const topLoader = document.getElementById('dashboard-top-loader');
+        // Evitar condición de carrera: confirmar el retorno de Stripe antes de validar sesión
+        await preconfirmarRetornoStripeSiExiste();
         await Promise.allSettled([
             cargarUsuario(),
             cargarResumen(),
